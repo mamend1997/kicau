@@ -72,6 +72,26 @@
     .checkout-event-arrow:hover{background:#a90c10;transform:translateY(-50%) scale(1.08)}
     .checkout-event-arrow:disabled{opacity:.35;cursor:not-allowed}
     .checkout-event-arrow svg{width:22px;height:22px}
+    .checkout-event-card>img,.checkout-event-details{transition:transform 420ms cubic-bezier(.22,1,.36,1),opacity 420ms cubic-bezier(.22,1,.36,1)}
+    .checkout-event-card.is-sliding-next>img,.checkout-event-card.is-sliding-next .checkout-event-details{transform:translateX(-24px);opacity:.18}
+    .checkout-event-card.is-sliding-prev>img,.checkout-event-card.is-sliding-prev .checkout-event-details{transform:translateX(24px);opacity:.18}
+    .checkout-event-card.is-enter-next>img,.checkout-event-card.is-enter-next .checkout-event-details{animation:checkoutEnterNext 420ms cubic-bezier(.22,1,.36,1) both}
+    .checkout-event-card.is-enter-prev>img,.checkout-event-card.is-enter-prev .checkout-event-details{animation:checkoutEnterPrev 420ms cubic-bezier(.22,1,.36,1) both}
+    @keyframes checkoutEnterNext{from{transform:translateX(28px);opacity:.15}to{transform:translateX(0);opacity:1}}
+    @keyframes checkoutEnterPrev{from{transform:translateX(-28px);opacity:.15}to{transform:translateX(0);opacity:1}}
+    .checkout-event-dots{position:absolute;z-index:4;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:6px;padding:4px 7px;border-radius:20px;background:#0003}
+    .checkout-event-dot{width:7px;height:7px;border:0;border-radius:50%;padding:0;background:#fff8;transition:width .25s ease,background .25s ease}
+    .checkout-event-dot.active{width:18px;border-radius:8px;background:#ffeb00}
+    .checkout-event-card.is-event-changing{pointer-events:none}
+    .table-wrap.is-event-changing,.summary-bar.is-event-changing{opacity:.38;transform:translateY(8px);transition:opacity 180ms ease,transform 180ms ease}
+    .table-wrap.is-event-entering,.summary-bar.is-event-entering{animation:checkoutContentEnter 400ms cubic-bezier(.22,1,.36,1) both}
+    @keyframes checkoutContentEnter{from{opacity:.35;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+    #classes-body tr{animation:checkoutRowEnter 380ms cubic-bezier(.22,1,.36,1) both}
+    #classes-body tr:nth-child(2){animation-delay:35ms}#classes-body tr:nth-child(3){animation-delay:70ms}#classes-body tr:nth-child(4){animation-delay:105ms}#classes-body tr:nth-child(5){animation-delay:140ms}
+    @keyframes checkoutRowEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .qty-value.qty-pulse,.total-cell.qty-pulse,.summary-piece strong.qty-pulse{animation:qtyPulse 300ms cubic-bezier(.22,1,.36,1)}
+    @keyframes qtyPulse{0%{transform:scale(1)}45%{transform:scale(1.16);color:#b51217}100%{transform:scale(1)}}
+    @media(prefers-reduced-motion:reduce){.checkout-event-card>img,.checkout-event-details,.table-wrap,.summary-bar,#classes-body tr,.qty-pulse{animation:none!important;transition:none!important}}
     .checkout-event-arrow-prev{left:12px}
     .checkout-event-arrow-next{left:auto;right:12px}
     .checkout-event-details{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:20px 28px}
@@ -612,7 +632,7 @@
           <div class="admin-events-toolbar"><label class="admin-select-all"><input id="select-all-events" type="checkbox"><span>Pilih semua</span></label><div><button class="admin-danger-button" id="delete-selected-events" type="button" disabled><i data-lucide="trash-2"></i>Hapus terpilih</button><button class="admin-primary-button" id="add-event-list" type="button"><i data-lucide="plus"></i>Tambahkan event</button></div></div>
           <div class="admin-event-table-wrap"><table class="admin-event-table"><thead><tr><th class="select-column"><span class="sr-only">Pilih</span></th><th>No</th><th>Nama event</th><th>Tanggal</th><th>Lokasi</th><th>Kelas</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="admin-events-list"></tbody></table></div>
         </section>
-        <section class="checkout-event-card" aria-label="Informasi event"><img src="/event-poster.png" alt="Poster event RMC ARENA"><div class="checkout-event-details"><strong id="checkout-event-title">SEPTEMBER CERIA - RMC ARENA</strong><span><i data-lucide="calendar-days"></i><span id="checkout-event-date">20 September 2026</span></span><span><i data-lucide="map-pin"></i><span id="checkout-event-location">Gunung Cupu Sindangkasih Jawa Barat</span></span></div><button class="checkout-event-arrow checkout-event-arrow-prev" type="button" data-event-step="-1" aria-label="Event sebelumnya"><i data-lucide="chevron-left"></i></button><button class="checkout-event-arrow checkout-event-arrow-next" type="button" data-event-step="1" aria-label="Event berikutnya"><i data-lucide="chevron-right"></i></button></section>
+        <section class="checkout-event-card" id="checkout-event-card" aria-label="Informasi event"><img src="/event-poster.png" alt="Poster event RMC ARENA"><div class="checkout-event-details"><strong id="checkout-event-title">SEPTEMBER CERIA - RMC ARENA</strong><span><i data-lucide="calendar-days"></i><span id="checkout-event-date">20 September 2026</span></span><span><i data-lucide="map-pin"></i><span id="checkout-event-location">Gunung Cupu Sindangkasih Jawa Barat</span></span></div><button class="checkout-event-arrow checkout-event-arrow-prev" type="button" data-event-step="-1" aria-label="Event sebelumnya"><i data-lucide="chevron-left"></i></button><button class="checkout-event-arrow checkout-event-arrow-next" type="button" data-event-step="1" aria-label="Event berikutnya"><i data-lucide="chevron-right"></i></button><div class="checkout-event-dots" id="checkout-event-dots" aria-label="Pilihan event"></div></section>
         <div class="event-tools"><label class="event-select-wrap"><span>Event aktif</span><select class="event-select" id="event-selector" aria-label="Pilih event aktif"></select></label><div class="event-tool-actions"><span class="account-chip" id="account-chip"></span><button class="manage-classes-btn" id="manage-classes-button" type="button"><i data-lucide="settings-2" style="width:15px"></i> Kelas</button><button class="manage-classes-btn" id="duplicate-event-button" type="button"><i data-lucide="copy" style="width:15px"></i> Duplikasi</button><button class="manage-classes-btn" id="edit-event-button" type="button"><i data-lucide="pencil" style="width:15px"></i> Edit Event</button><button class="add-event-btn" id="add-event-top" type="button"><i data-lucide="plus" style="width:16px;height:16px"></i> Event Baru</button></div></div>
         <form id="order-form">
           <div class="order-layout"><div class="order-primary">
@@ -743,7 +763,7 @@
     function setText(id, value) { const el = getEl(id); if (el) el.textContent = value; }
     function setHtml(id, value) { const el = getEl(id); if (el) el.innerHTML = value; }
     function setValue(id, value) { const el = getEl(id); if (el) el.value = value; }
-    function onEl(id, eventName, handler) { const el = getEl(id); if (el) el.addEventListener(eventName, handler); }
+    function onEl(id, eventName, handler, options) { const el = getEl(id); if (el) el.addEventListener(eventName, handler, options); }
     let classes = [];
     let selectedQuantities = new Map();
     let activeEvent = null;
@@ -779,6 +799,7 @@
     let isSubmittingOrder = false;
     let checkoutOwner = null;
     let paymentMethods = null;
+    let eventTransitionLock = false;
     let pendingProfilePhoto = '';
     let toastTimer;
     const buyerPageRoutes = {
@@ -964,8 +985,8 @@
         const item = classes.find((entry) => entry.id === Number(row.dataset.id));
         if (item) row.querySelector('[data-subtotal]').textContent = formatRupiah(item.harga * (selectedQuantities.get(item.id) || 0));
       });
-      document.getElementById('ticket-count').textContent = tickets;
-      document.getElementById('grand-total').textContent = formatRupiah(total);
+      setText('ticket-count', tickets);
+      setText('grand-total', formatRupiah(total));
       const limit = activeEvent?.max_tickets_per_order || 99;
       document.querySelectorAll('#classes-body tr[data-id]').forEach((row) => {
         const item = classes.find((entry) => entry.id === Number(row.dataset.id));
@@ -985,6 +1006,11 @@
       selectedQuantities.set(item.id, Math.max(0, Math.min(99, next)));
       renderClasses();
       updateTotals();
+      const changedRow = document.querySelector(`#classes-body tr[data-id="${item.id}"]`);
+      changedRow?.querySelector('[data-quantity]')?.classList.add('qty-pulse');
+      changedRow?.querySelector('[data-subtotal]')?.classList.add('qty-pulse');
+      document.querySelectorAll('.summary-piece strong').forEach((element) => element.classList.add('qty-pulse'));
+      setTimeout(() => document.querySelectorAll('.qty-pulse').forEach((element) => element.classList.remove('qty-pulse')), 320);
     });
 
     async function loadNextCode() {
@@ -1298,6 +1324,7 @@
       if (previousEventId && previousEventId !== activeEvent.id) selectedQuantities.clear();
       setHtml('event-selector', eventOptions.map((event) => `<option value="${event.id}">${escapeHtml(event.title)}${isEventFinished(event) ? ' · Selesai' : ''}</option>`).join(''));
       setValue('event-selector', activeEvent.id);
+      updateCheckoutDots();
       document.querySelectorAll('.checkout-event-arrow').forEach((button) => { button.disabled = eventOptions.length < 2; });
       document.getElementById('event-title').textContent = activeEvent.title;
       document.getElementById('event-date').textContent = formatEventDate(activeEvent.event_date);
@@ -1438,13 +1465,90 @@
         await loadActiveEventData();
       }
     });
-    document.querySelectorAll('.checkout-event-arrow').forEach((button) => button.addEventListener('click', () => {
-      const selector = document.getElementById('event-selector');
-      const eventCount = selector.options.length;
-      if (eventCount < 2) return;
-      selector.selectedIndex = (selector.selectedIndex + Number(button.dataset.eventStep) + eventCount) % eventCount;
+    function updateCheckoutDots() {
+      const selector = getEl('event-selector');
+      const dots = getEl('checkout-event-dots');
+      if (!selector || !dots) return;
+      dots.innerHTML = Array.from(selector.options).map((option, index) => `<button class="checkout-event-dot ${index === selector.selectedIndex ? 'active' : ''}" type="button" aria-label="Event ${index + 1}" data-event-dot-index="${index}"></button>`).join('');
+      dots.querySelectorAll('[data-event-dot-index]').forEach((dot) => dot.addEventListener('click', () => {
+        if (eventTransitionLock) return;
+        const targetIndex = Number(dot.dataset.eventDotIndex);
+        const step = targetIndex > selector.selectedIndex ? 1 : -1;
+        navigateCheckoutEventTo(targetIndex, step);
+      }));
+    }
+
+    async function navigateCheckoutEventTo(targetIndex, step) {
+      if (eventTransitionLock) return;
+      const selector = getEl('event-selector');
+      if (!selector || selector.options.length < 2) return;
+      eventTransitionLock = true;
+      const card = getEl('checkout-event-card');
+      const tableWrap = document.querySelector('#view-order .table-wrap');
+      const summary = document.querySelector('#view-order .summary-bar');
+      card?.classList.add(step > 0 ? 'is-sliding-next' : 'is-sliding-prev', 'is-event-changing');
+      tableWrap?.classList.add('is-event-changing');
+      summary?.classList.add('is-event-changing');
+      await new Promise((resolve) => setTimeout(resolve, 210));
+      selector.selectedIndex = targetIndex;
       selector.dispatchEvent(new Event('change', { bubbles: true }));
-    }));
+      await new Promise((resolve) => setTimeout(resolve, 420));
+      card?.classList.remove('is-sliding-next', 'is-sliding-prev', 'is-event-changing');
+      card?.classList.add(step > 0 ? 'is-enter-next' : 'is-enter-prev');
+      tableWrap?.classList.remove('is-event-changing');
+      tableWrap?.classList.add('is-event-entering');
+      summary?.classList.remove('is-event-changing');
+      summary?.classList.add('is-event-entering');
+      setTimeout(() => {
+        card?.classList.remove('is-enter-next', 'is-enter-prev');
+        tableWrap?.classList.remove('is-event-entering');
+        summary?.classList.remove('is-event-entering');
+        eventTransitionLock = false;
+      }, 420);
+    }
+
+    async function navigateCheckoutEvent(step) {
+      if (eventTransitionLock) return;
+      const selector = getEl('event-selector');
+      if (!selector || selector.options.length < 2) return;
+      eventTransitionLock = true;
+      const eventCount = selector.options.length;
+      const nextIndex = (selector.selectedIndex + Number(step) + eventCount) % eventCount;
+      const card = getEl('checkout-event-card');
+      const tableWrap = document.querySelector('#view-order .table-wrap');
+      const summary = document.querySelector('#view-order .summary-bar');
+      card?.classList.add(step > 0 ? 'is-sliding-next' : 'is-sliding-prev', 'is-event-changing');
+      tableWrap?.classList.add('is-event-changing');
+      summary?.classList.add('is-event-changing');
+      await new Promise((resolve) => setTimeout(resolve, 210));
+      selector.selectedIndex = nextIndex;
+      selector.dispatchEvent(new Event('change', { bubbles: true }));
+      updateCheckoutDots();
+      await new Promise((resolve) => setTimeout(resolve, 420));
+      card?.classList.remove('is-sliding-next', 'is-sliding-prev', 'is-event-changing');
+      card?.classList.add(step > 0 ? 'is-enter-next' : 'is-enter-prev');
+      tableWrap?.classList.remove('is-event-changing');
+      tableWrap?.classList.add('is-event-entering');
+      summary?.classList.remove('is-event-changing');
+      summary?.classList.add('is-event-entering');
+      setTimeout(() => {
+        card?.classList.remove('is-enter-next', 'is-enter-prev');
+        tableWrap?.classList.remove('is-event-entering');
+        summary?.classList.remove('is-event-entering');
+        eventTransitionLock = false;
+      }, 420);
+    }
+
+    document.querySelectorAll('.checkout-event-arrow').forEach((button) => button.addEventListener('click', () => navigateCheckoutEvent(Number(button.dataset.eventStep))));
+
+    let touchStartX = 0;
+    onEl('checkout-event-card', 'touchstart', (event) => { touchStartX = event.changedTouches[0]?.clientX || 0; }, { passive: true });
+    onEl('checkout-event-card', 'touchend', (event) => {
+      const touchEndX = event.changedTouches[0]?.clientX || 0;
+      const distance = touchEndX - touchStartX;
+      if (Math.abs(distance) < 45) return;
+      navigateCheckoutEvent(distance < 0 ? 1 : -1);
+    });
 
     async function loadPaymentMethods() {
       try {
