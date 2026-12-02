@@ -1766,7 +1766,7 @@ app.patch('/api/pesanan/:id/status', requireRole('admin'), (req, res) => {
   res.json({ success: true, ...result });
 });
 
-app.post('/api/pesanan/:id/cancel', requireRole('buyer'), (req, res) => {
+app.post('/api/pesanan/:id/cancel', requireRole('buyer', 'admin'), (req, res) => {
   const orderId = Number(req.params.id);
   if (!Number.isSafeInteger(orderId) || orderId < 1) return res.status(400).json({ error: 'ID pesanan tidak valid.' });
   const cancellationNote = typeof req.body?.catatan_pembatalan === 'string' ? req.body.catatan_pembatalan.trim() : '';
@@ -1777,13 +1777,21 @@ app.post('/api/pesanan/:id/cancel', requireRole('buyer'), (req, res) => {
     return res.status(500).json({ error: `Gagal memeriksa pesanan kedaluwarsa: ${error.message}` });
   }
   const cancelOrder = db.transaction(() => {
-    const order = db.prepare(`
+    const order = req.user.role === 'admin'
+      ? db.prepare(`
+          SELECT id, event_id, kode_urut, detail_items, status_bayar
+          FROM pesanan WHERE id = ?
+        `).get(orderId)
+      : db.prepare(`
       SELECT id, event_id, kode_urut, detail_items, status_bayar
       FROM pesanan WHERE id = ? AND user_id = ?
-    `).get(orderId, req.user.id);
+      `).get(orderId, req.user.id);
     if (!order) return { error: 'Pesanan tidak ditemukan.', status: 404 };
-    if (!['BELUM LUNAS', 'PENDING'].includes(order.status_bayar)) {
-      return { error: 'Hanya pesanan belum lunas yang dapat dibatalkan.', status: 409 };
+    if (!['BELUM LUNAS', 'PENDING', 'LUNAS'].includes(order.status_bayar)) {
+      return { error: 'Hanya pesanan belum lunas, pending, atau lunas yang dapat dibatalkan.', status: 409 };
+    }
+    if (order.status_bayar === 'LUNAS' && db.prepare('SELECT COUNT(*) AS count FROM class_tickets WHERE order_id = ? AND checked_in_at IS NOT NULL').get(orderId).count) {
+      return { error: 'Pesanan sudah digunakan untuk check-in dan tidak dapat dibatalkan.', status: 409 };
     }
     let items;
     try { items = JSON.parse(order.detail_items || '[]'); }
