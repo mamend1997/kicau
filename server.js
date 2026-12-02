@@ -203,6 +203,9 @@ addOrderColumn('bukti_transfer', "ALTER TABLE pesanan ADD COLUMN bukti_transfer 
 addOrderColumn('expires_at', 'ALTER TABLE pesanan ADD COLUMN expires_at INTEGER');
 addOrderColumn('nomor_gantangan', "ALTER TABLE pesanan ADD COLUMN nomor_gantangan TEXT NOT NULL DEFAULT ''");
 addOrderColumn('nomor_tiket', "ALTER TABLE pesanan ADD COLUMN nomor_tiket TEXT NOT NULL DEFAULT '[]'");
+addOrderColumn('metode_pembayaran', "ALTER TABLE pesanan ADD COLUMN metode_pembayaran TEXT NOT NULL DEFAULT ''");
+addOrderColumn('payment_state', "ALTER TABLE pesanan ADD COLUMN payment_state TEXT NOT NULL DEFAULT 'BELUM_BAYAR'");
+addOrderColumn('payment_rejection_reason', 'ALTER TABLE pesanan ADD COLUMN payment_rejection_reason TEXT NOT NULL DEFAULT \'\'');
 db.prepare(`
   UPDATE pesanan SET expires_at = (CAST(strftime('%s', created_at) AS INTEGER) + 86400) * 1000
   WHERE expires_at IS NULL
@@ -1227,6 +1230,7 @@ app.post('/api/pesanan', requireRole('buyer'), (req, res) => {
   const namaPemesan = typeof req.body.nama_pemesan === 'string' ? req.body.nama_pemesan.trim() : '';
   const noWa = typeof req.body.no_wa === 'string' ? req.body.no_wa.trim() : '';
   const afiliasi = typeof req.body.afiliasi === 'string' ? req.body.afiliasi.trim() : '';
+  const metodePembayaran = typeof req.body.metode_pembayaran === 'string' ? req.body.metode_pembayaran.trim() : '';
   if (!namaPemesan) return res.status(400).json({ error: 'Nama pemesan wajib diisi.' });
 
   const quantities = Array.isArray(req.body.items)
@@ -1267,9 +1271,9 @@ app.post('/api/pesanan', requireRole('buyer'), (req, res) => {
       `).get().next;
       const kodeUrut = `RMC-${String(next).padStart(3, '0')}`;
       const result = db.prepare(`
-        INSERT INTO pesanan (event_id, user_id, kode_urut, nama_pemesan, no_wa, afiliasi, total_tiket, total_bayar, detail_items, expires_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(eventId, req.user.id, kodeUrut, namaPemesan, noWa, afiliasi, totalTiket, totalBayar, JSON.stringify(detailItems), expiresAt);
+        INSERT INTO pesanan (event_id, user_id, kode_urut, nama_pemesan, no_wa, afiliasi, total_tiket, total_bayar, detail_items, expires_at, metode_pembayaran, payment_state)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'BELUM_BAYAR')
+      `).run(eventId, req.user.id, kodeUrut, namaPemesan, noWa, afiliasi, totalTiket, totalBayar, JSON.stringify(detailItems), expiresAt, metodePembayaran);
       db.prepare('UPDATE users SET display_name = ?, no_wa = ? WHERE id = ?').run(namaPemesan, noWa, req.user.id);
       writeAudit(req, 'order', result.lastInsertRowid, 'ORDER_CREATED', { event_id: eventId, kode_urut: kodeUrut, total_tiket: totalTiket, total_bayar: totalBayar, expires_at: expiresAt });
       return { id: Number(result.lastInsertRowid), event_id: eventId, event_title: event.title, kode_urut: kodeUrut, nama_pemesan: namaPemesan, no_wa: noWa, afiliasi, total_tiket: totalTiket, total_bayar: totalBayar, status_bayar: 'BELUM LUNAS', expires_at: expiresAt, detail_items: detailItems, ticket_numbers: [] };
@@ -1294,7 +1298,7 @@ app.post('/api/pesanan/:id/bukti', requireRole('buyer'), (req, res) => {
   const order = db.prepare('SELECT user_id, status_bayar FROM pesanan WHERE id = ?').get(orderId);
   if (!order || order.user_id !== req.user.id) return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
   if (order.status_bayar === 'BATAL') return res.status(409).json({ error: 'Pesanan batal tidak dapat dikonfirmasi.' });
-  db.prepare('UPDATE pesanan SET catatan_transfer = ?, bukti_transfer = ? WHERE id = ?').run(note, proof, orderId);
+  db.prepare("UPDATE pesanan SET catatan_transfer = ?, bukti_transfer = ?, payment_state = 'MENUNGGU_KONFIRMASI' WHERE id = ?").run(note, proof, orderId);
   writeAudit(req, 'order', orderId, 'ORDER_PROOF_SUBMITTED', { has_note: Boolean(note), has_proof: Boolean(proof) });
   res.json({ success: true });
 });
@@ -1347,8 +1351,8 @@ app.patch('/api/pesanan/:id/status', requireRole('admin'), (req, res) => {
       ticketNumbers = [];
     }
     const gantangan = [...new Set(ticketNumbers.map((ticket) => ticket.gantangan))].join(', ');
-    db.prepare('UPDATE pesanan SET status_bayar = ?, nomor_gantangan = ?, nomor_tiket = ? WHERE id = ?')
-      .run(status, gantangan, JSON.stringify(ticketNumbers), Number(req.params.id));
+    db.prepare("UPDATE pesanan SET status_bayar = ?, nomor_gantangan = ?, nomor_tiket = ?, payment_state = ?, payment_rejection_reason = ? WHERE id = ?")
+      .run(status, gantangan, JSON.stringify(ticketNumbers), status === 'LUNAS' ? 'DISETUJUI' : status === 'BATAL' ? 'DITOLAK' : 'MENUNGGU_KONFIRMASI', status === 'BATAL' ? 'Pembayaran ditolak panitia' : '', Number(req.params.id));
     if (status === 'LUNAS' && order.status_bayar !== 'LUNAS') {
       const ticketText = ticketNumbers.map((ticket) => ticket.ticket_code).join(', ');
       db.prepare(`

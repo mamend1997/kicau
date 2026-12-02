@@ -699,8 +699,10 @@
       <button class="nav-item" data-view="settings"><i data-lucide="sliders-horizontal"></i><span>Pengaturan</span></button>
     </nav>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <dialog class="checkout-dialog" id="checkout-dialog"><form id="checkout-form"><div class="dialog-head"><div class="dialog-title">Rincian Checkout</div><button class="dialog-close" id="close-checkout-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div id="checkout-details"></div><div class="dialog-actions"><button class="dialog-cancel" id="change-owner-button" type="button">Ubah Pemilik</button><button class="dialog-save" type="submit">Buat Pesanan</button></div></form></dialog>
+    <dialog class="checkout-dialog" id="checkout-dialog"><form id="checkout-form"><div class="dialog-head"><div class="dialog-title">Rincian Checkout</div><button class="dialog-close" id="close-checkout-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div id="checkout-details"></div><div class="dialog-actions"><button class="dialog-cancel" id="change-owner-button" type="button">Ubah Pemilik</button><button class="dialog-save" type="submit">Bayar Sekarang</button></div></form></dialog>
     <dialog class="event-dialog" id="owner-dialog"><form id="owner-form"><div class="dialog-head"><div class="dialog-title">Data Pemilik Tiket</div><button class="dialog-close" id="close-owner-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div class="checkout-owner-grid"><label><span>Nama</span><input id="owner-name" maxlength="120" required></label><label><span>Nomor HP (opsional)</span><input id="owner-phone" inputmode="tel" maxlength="30"></label><label><span>Alamat (opsional)</span><textarea id="owner-address" maxlength="240"></textarea></label></div><div class="dialog-actions"><button class="dialog-cancel" id="cancel-owner-dialog" type="button">Batal</button><button class="dialog-save" type="submit">Simpan Pemilik</button></div></form></dialog>
+    <dialog class="checkout-dialog" id="proof-dialog"><form id="proof-payment-form"><div class="dialog-head"><div class="dialog-title">Upload Bukti Transfer</div><button class="dialog-close" id="close-proof-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div id="proof-payment-detail"></div><label class="dialog-field"><span>Catatan (opsional)</span><textarea id="proof-payment-note" maxlength="2000"></textarea></label><label class="dialog-field"><span>Bukti transfer</span><input id="proof-payment-file" type="file" accept="image/jpeg,image/png,image/webp" required></label><div class="dialog-actions"><button class="dialog-save" type="submit">Kirim Bukti Transfer</button></div></form></dialog>
+    <dialog class="checkout-dialog" id="pending-dialog"><form><div class="dialog-head"><div class="dialog-title">Menunggu Konfirmasi</div><button class="dialog-close" id="close-pending-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div style="text-align:center;padding:18px"><i data-lucide="clock-3" style="width:48px;height:48px;color:#d19400"></i><h2>Pembayaran Sedang Diproses</h2><p id="pending-order-message">Pesanan menunggu konfirmasi manual oleh panitia.</p></div><div class="dialog-actions"><button class="dialog-save" id="pending-open-history" type="button">Lihat Riwayat</button></div></form></dialog>
     <dialog class="event-dialog" id="event-dialog">
       <form id="event-form">
         <div class="dialog-head"><div class="dialog-title">Tambah Event</div><button class="dialog-close" id="close-event-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div>
@@ -1457,18 +1459,49 @@
       const submit = document.getElementById('checkout-form').querySelector('.dialog-save');
       isSubmittingOrder = true;
       submit.disabled = true;
-      submit.textContent = 'MENYIMPAN...';
+      submit.textContent = 'MEMPROSES...';
       try {
         const order = await api('/api/pesanan', { method: 'POST', body: JSON.stringify({ event_id: activeEvent.id, nama_pemesan: owner.name, no_wa: owner.phone, alamat: owner.address, metode_pembayaran: payment.value, items }) });
         document.getElementById('checkout-dialog').close();
-        showToast(`Pesanan ${order.kode_urut} tersimpan.`);
         selectedQuantities.clear();
         checkoutOwner = null;
         updateTotals();
         await loadActiveEventData();
+        if (payment.value === 'gateway') {
+          const gatewayUrl = paymentMethods.gateway.url;
+          if (gatewayUrl) window.open(gatewayUrl, '_blank', 'noopener');
+          document.getElementById('pending-order-message').textContent = `Pesanan ${order.kode_urut} dibuat melalui ${paymentMethods.gateway.name || 'Kasera'} dan menunggu konfirmasi.`;
+          document.getElementById('pending-dialog').showModal();
+        } else {
+          document.getElementById('proof-payment-detail').innerHTML = payment.value === 'qris'
+            ? `${paymentMethods.qris.image ? `<img src="${paymentMethods.qris.image}" alt="QRIS" style="display:block;width:min(280px,100%);margin:0 auto 12px">` : ''}<p>Pesanan <strong>${escapeHtml(order.kode_urut)}</strong> · Total <strong>${formatRupiah(order.total_bayar)}</strong></p>`
+            : `<p>Pesanan <strong>${escapeHtml(order.kode_urut)}</strong></p><p>${escapeHtml(paymentMethods.bank.name || 'Bank')} · <strong>${escapeHtml(paymentMethods.bank.account_number)}</strong><br>a/n ${escapeHtml(paymentMethods.bank.account_name)}</p><p>Total: <strong>${formatRupiah(order.total_bayar)}</strong></p>`;
+          document.getElementById('proof-payment-form').dataset.orderId = String(order.id);
+          document.getElementById('proof-dialog').showModal();
+        }
       } catch (error) { showToast(error.message); }
-      finally { isSubmittingOrder = false; submit.disabled = false; submit.textContent = 'Buat Pesanan'; }
+      finally { isSubmittingOrder = false; submit.disabled = false; submit.textContent = 'Bayar Sekarang'; }
     });
+
+    document.getElementById('close-proof-dialog').addEventListener('click', () => document.getElementById('proof-dialog').close());
+    document.getElementById('proof-payment-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const file = document.getElementById('proof-payment-file').files[0];
+      if (!file) return showToast('Pilih bukti transfer.');
+      if (file.size > 2 * 1024 * 1024) return showToast('Ukuran bukti maksimal 2 MB.');
+      const submit = event.currentTarget.querySelector('.dialog-save');
+      submit.disabled = true;
+      try {
+        const proof = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file); });
+        await api(`/api/pesanan/${event.currentTarget.dataset.orderId}/bukti`, { method: 'POST', body: JSON.stringify({ catatan_transfer: document.getElementById('proof-payment-note').value.trim(), bukti_transfer: proof }) });
+        document.getElementById('proof-dialog').close();
+        document.getElementById('pending-order-message').textContent = 'Bukti pembayaran dikirim. Pesanan menunggu konfirmasi manual oleh panitia.';
+        document.getElementById('pending-dialog').showModal();
+      } catch (error) { showToast(error.message); }
+      finally { submit.disabled = false; }
+    });
+    document.getElementById('close-pending-dialog').addEventListener('click', () => document.getElementById('pending-dialog').close());
+    document.getElementById('pending-open-history').addEventListener('click', () => { document.getElementById('pending-dialog').close(); activateView('history'); });
 
     async function loadHistory() {
       const orders = await api('/api/pesanan');
@@ -1509,7 +1542,7 @@
           const statusClass = order.status_bayar === 'LUNAS' ? 'status-paid' : order.status_bayar === 'BATAL' ? 'status-cancelled' : 'status-unpaid';
           const assignedTickets = order.status_bayar === 'LUNAS' && order.ticket_numbers?.length ? `<div class="proof-review"><b>Nomor gantangan / tiket</b><div>${order.ticket_numbers.map((ticket) => escapeHtml(ticket.ticket_code)).join(', ')}</div></div>` : '';
           const proofReview = order.catatan_transfer || order.bukti_transfer ? `<div class="proof-review"><b>Konfirmasi transfer</b>${order.catatan_transfer ? `<p>${escapeHtml(order.catatan_transfer)}</p>` : ''}${order.bukti_transfer ? `<a href="${escapeHtml(order.bukti_transfer)}" target="_blank" rel="noreferrer"><img src="${escapeHtml(order.bukti_transfer)}" alt="Bukti transfer ${escapeHtml(order.kode_urut)}"></a>` : ''}</div>` : '';
-          const adminActions = currentUser.role === 'admin' ? `<div class="admin-status-actions">${order.status_bayar === 'BATAL' ? '' : `<select data-next-status aria-label="Status pembayaran ${escapeHtml(order.kode_urut)}"><option ${order.status_bayar === 'BELUM LUNAS' ? 'selected' : ''}>BELUM LUNAS</option><option ${order.status_bayar === 'LUNAS' ? 'selected' : ''}>LUNAS</option><option>BATAL</option></select><button class="action-btn" data-save-status>Simpan Status</button>`}<button class="action-btn danger" data-delete>Hapus</button></div>` : '';
+          const adminActions = currentUser.role === 'admin' ? `<div class="admin-status-actions">${order.status_bayar === 'BELUM LUNAS' ? `<button class="action-btn" data-approve-payment>Setujui Pembayaran</button><button class="action-btn danger" data-reject-payment>Tolak</button>` : ''}<button class="action-btn danger" data-delete>Hapus</button></div>` : '';
           const buyerActions = currentUser.role === 'buyer' ? `<div class="buyer-order-actions"><button class="action-btn" data-whatsapp>Konfirmasi WhatsApp</button><button class="action-btn" data-copy-ticket>Salin E-Tiket</button><button class="action-btn" data-print-ticket>Cetak</button></div>${order.status_bayar === 'BATAL' ? '' : `<form class="proof-form" data-proof-form><textarea data-proof-note maxlength="2000" placeholder="Catatan transfer">${escapeHtml(order.catatan_transfer || '')}</textarea><input type="file" data-proof-file accept="image/jpeg,image/png,image/webp"><button class="action-btn" type="submit">Kirim Bukti / Catatan</button></form>`}` : '';
           return `<article class="order-card" data-order-id="${order.id}"><div class="order-top"><div><div class="order-code">${escapeHtml(order.kode_urut)}</div><div class="order-date">${escapeHtml(order.event_title)} · ${escapeHtml(date)}</div></div><span class="status-badge ${statusClass}">${escapeHtml(order.status_bayar)}</span></div><div class="order-person">${escapeHtml(order.nama_pemesan)}${order.afiliasi ? ` · ${escapeHtml(order.afiliasi)}` : ''}${order.no_wa ? ` · ${escapeHtml(order.no_wa)}` : ''}</div><div class="order-lines">${details}<div style="font-weight:800;margin-top:4px">${order.total_tiket} tiket</div></div><div class="order-bottom"><span class="order-total">${formatRupiah(order.total_bayar)}</span>${adminActions}</div>${assignedTickets}${proofReview}${buyerActions}</article>`;
         }).join('');
@@ -1554,11 +1587,12 @@
       if (!card) return;
       try {
         const order = displayedOrders.find((item) => item.id === Number(card.dataset.orderId));
-        if (event.target.closest('[data-save-status]')) {
-          const status = card.querySelector('[data-next-status]').value;
+        if (event.target.closest('[data-approve-payment]') || event.target.closest('[data-reject-payment]')) {
+          const approved = Boolean(event.target.closest('[data-approve-payment]'));
+          const status = approved ? 'LUNAS' : 'BATAL';
           await api(`/api/pesanan/${card.dataset.orderId}/status`, { method: 'PATCH', body: JSON.stringify({ status_bayar: status }) });
           await loadHistory();
-          showToast(`Status pembayaran diperbarui: ${status}.`);
+          showToast(approved ? 'Pembayaran disetujui.' : 'Pembayaran ditolak.');
           return;
         }
         if (event.target.closest('[data-delete]')) {
@@ -1591,7 +1625,8 @@
       if (!printWindow) return showToast('Izinkan pop-up untuk mencetak e-tiket.');
       const itemRows = order.detail_items.map((item) => `<tr><td>${escapeHtml(item.jenis_burung)} · ${escapeHtml(item.kelas)}</td><td>${escapeHtml(item.gantangan)}</td><td>${item.quantity}</td><td>${formatRupiah(item.subtotal)}</td></tr>`).join('');
       const ticketCodes = (order.ticket_numbers || []).map((ticket) => ticket.ticket_code).join(', ');
-      printWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>E-Tiket ${escapeHtml(order.kode_urut)}</title><style>body{font:15px Arial,sans-serif;color:#171717}.ticket{max-width:700px;margin:32px auto;border:2px solid #85090d;padding:24px}.brand{color:#85090d;font-size:26px;font-weight:900}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{text-align:left;padding:9px;border-bottom:1px solid #ddd}.total{font-size:21px;font-weight:bold}.status{border:1px solid #bbb;padding:6px 10px;display:inline-block}@media print{.ticket{margin:0 auto}}</style></head><body><main class="ticket"><div class="brand">RMC ARENA</div><p>E-TIKET LOMBA KICAU</p><hr><h2>${escapeHtml(order.kode_urut)}</h2><p><b>${escapeHtml(order.nama_pemesan)}</b>${order.afiliasi ? ` · ${escapeHtml(order.afiliasi)}` : ''}</p><p>${escapeHtml(order.event_title)}</p>${ticketCodes ? `<p><b>Nomor gantangan/tiket:</b> ${escapeHtml(ticketCodes)}</p>` : ''}<table><thead><tr><th>Kelas</th><th>G</th><th>Jumlah</th><th>Total</th></tr></thead><tbody>${itemRows}</tbody></table><p>Jumlah tiket: ${order.total_tiket}</p><p class="total">${formatRupiah(order.total_bayar)}</p><span class="status">${escapeHtml(order.status_bayar)}</span></main><script>window.onload=()=>window.print()<\/script></body></html>`);
+      const barcodeValue = encodeURIComponent(ticketCodes || order.kode_urut);
+      printWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>E-Tiket ${escapeHtml(order.kode_urut)}</title><style>body{font:15px Arial,sans-serif;color:#171717}.ticket{max-width:700px;margin:32px auto;border:2px solid #85090d;padding:24px}.brand{color:#85090d;font-size:26px;font-weight:900}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{text-align:left;padding:9px;border-bottom:1px solid #ddd}.total{font-size:21px;font-weight:bold}.status{border:1px solid #bbb;padding:6px 10px;display:inline-block}.barcode{text-align:center;margin:18px 0}.barcode img{width:220px;height:220px}@media print{.ticket{margin:0 auto}}</style></head><body><main class="ticket"><div class="brand">RMC ARENA</div><p>E-TIKET LOMBA KICAU</p><hr><h2>${escapeHtml(order.kode_urut)}</h2><p><b>${escapeHtml(order.nama_pemesan)}</b>${order.afiliasi ? ` · ${escapeHtml(order.afiliasi)}` : ''}</p><p>${escapeHtml(order.event_title)}</p><div class="barcode"><img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${barcodeValue}" alt="QR tiket"><p><b>${escapeHtml(ticketCodes || order.kode_urut)}</b></p></div>${ticketCodes ? `<p><b>Nomor gantangan/tiket:</b> ${escapeHtml(ticketCodes)}</p>` : ''}<table><thead><tr><th>Kelas</th><th>G</th><th>Jumlah</th><th>Total</th></tr></thead><tbody>${itemRows}</tbody></table><p>Jumlah tiket: ${order.total_tiket}</p><p class="total">${formatRupiah(order.total_bayar)}</p><span class="status">${escapeHtml(order.status_bayar)}</span></main><script>window.onload=()=>window.print()<\/script></body></html>`);
       printWindow.document.close();
     }
 
