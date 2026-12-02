@@ -267,7 +267,7 @@ if (!orderTableSql.includes("'PENDING'") || !orderTableSql.includes("'DITOLAK'")
       payment_state TEXT NOT NULL DEFAULT 'BELUM_BAYAR',
       payment_rejection_reason TEXT NOT NULL DEFAULT '',
       catatan_pembatalan TEXT NOT NULL DEFAULT '',
-      refund_status TEXT NOT NULL DEFAULT 'NONE' CHECK (refund_status IN ('NONE', 'DIAJUKAN', 'DIPROSES', 'DIBAYARKAN', 'DITOLAK')),
+      refund_status TEXT NOT NULL DEFAULT 'NONE' CHECK (refund_status IN ('NONE', 'PERLU_PENGEMBALIAN', 'DIAJUKAN', 'DIPROSES', 'DIBAYARKAN', 'DITOLAK')),
       refund_note TEXT NOT NULL DEFAULT '',
       refund_account TEXT NOT NULL DEFAULT '',
       refund_admin_note TEXT NOT NULL DEFAULT '',
@@ -1061,7 +1061,7 @@ app.get('/api/admin/logs', requireRole('admin'), (req, res) => {
 function releaseExpiredOrders() {
   const release = db.transaction((now) => {
     const expiredOrders = db.prepare(`
-      SELECT id, event_id, kode_urut, detail_items, status_bayar FROM pesanan
+      SELECT id, event_id, kode_urut, detail_items, status_bayar, bukti_transfer, catatan_transfer FROM pesanan
       WHERE (status_bayar = 'BELUM LUNAS' AND COALESCE(bukti_transfer, '') = '' AND datetime(created_at, '+5 minutes') <= datetime('now', 'localtime'))
         OR (status_bayar = 'PENDING' AND expires_at <= ?)
     `).all(now);
@@ -1071,7 +1071,9 @@ function releaseExpiredOrders() {
     `);
     const cancelOrder = db.prepare(`
       UPDATE pesanan SET status_bayar = 'BATAL', nomor_gantangan = '', nomor_tiket = '[]',
-        payment_state = 'DITOLAK', payment_rejection_reason = ?, catatan_pembatalan = ?
+        payment_state = 'DITOLAK', payment_rejection_reason = ?, catatan_pembatalan = ?,
+        refund_status = CASE WHEN COALESCE(bukti_transfer, '') <> '' OR COALESCE(catatan_transfer, '') <> '' THEN 'PERLU_PENGEMBALIAN' ELSE refund_status END,
+        refund_updated_at = CASE WHEN COALESCE(bukti_transfer, '') <> '' OR COALESCE(catatan_transfer, '') <> '' THEN datetime('now', 'localtime') ELSE refund_updated_at END
       WHERE id = ? AND status_bayar IN ('BELUM LUNAS', 'PENDING')
     `);
     for (const order of expiredOrders) {
@@ -1081,7 +1083,7 @@ function releaseExpiredOrders() {
         : 'Melewati batas waktu pembayaran event.';
       if (cancelOrder.run(reason, reason, order.id).changes) {
         db.prepare('DELETE FROM class_tickets WHERE order_id = ?').run(order.id);
-        writeAudit(null, 'order', order.id, 'ORDER_EXPIRED', { returned_quota: true, reason });
+        writeAudit(null, 'order', order.id, 'ORDER_EXPIRED', { returned_quota: true, reason, refund_required: Boolean(order.bukti_transfer || order.catatan_transfer) });
       }
     }
     return expiredOrders.length;
@@ -1796,16 +1798,19 @@ app.post('/api/pesanan/:id/cancel', requireRole('buyer', 'admin'), (req, res) =>
   const cancelOrder = db.transaction(() => {
     const order = req.user.role === 'admin'
       ? db.prepare(`
-          SELECT id, event_id, kode_urut, detail_items, status_bayar
+          SELECT id, event_id, kode_urut, detail_items, status_bayar, bukti_transfer, catatan_transfer
           FROM pesanan WHERE id = ?
         `).get(orderId)
       : db.prepare(`
-      SELECT id, event_id, kode_urut, detail_items, status_bayar
+      SELECT id, event_id, kode_urut, detail_items, status_bayar, bukti_transfer, catatan_transfer
       FROM pesanan WHERE id = ? AND user_id = ?
       `).get(orderId, req.user.id);
     if (!order) return { error: 'Pesanan tidak ditemukan.', status: 404 };
     if (!['BELUM LUNAS', 'PENDING', 'LUNAS'].includes(order.status_bayar)) {
       return { error: 'Hanya pesanan belum lunas, pending, atau lunas yang dapat dibatalkan.', status: 409 };
+    }
+    if (order.status_bayar === 'LUNAS' && !cancellationNote) {
+      return { error: 'Alasan pembatalan wajib diisi untuk pesanan LUNAS.', status: 400 };
     }
     if (order.status_bayar === 'LUNAS' && db.prepare('SELECT COUNT(*) AS count FROM class_tickets WHERE order_id = ? AND checked_in_at IS NOT NULL').get(orderId).count) {
       return { error: 'Pesanan sudah digunakan untuk check-in dan tidak dapat dibatalkan.', status: 409 };
@@ -1826,11 +1831,12 @@ app.post('/api/pesanan/:id/cancel', requireRole('buyer', 'admin'), (req, res) =>
       }
     }
     const savedReason = cancellationNote || 'Dibatalkan oleh pemesan';
-    db.prepare("UPDATE pesanan SET status_bayar = 'BATAL', nomor_gantangan = '', nomor_tiket = '[]', payment_state = 'DITOLAK', payment_rejection_reason = ?, catatan_pembatalan = ? WHERE id = ?")
-      .run(savedReason, savedReason, order.id);
+    const refundRequired = order.status_bayar === 'LUNAS' || Boolean(order.bukti_transfer || order.catatan_transfer);
+    db.prepare("UPDATE pesanan SET status_bayar = 'BATAL', nomor_gantangan = '', nomor_tiket = '[]', payment_state = 'DITOLAK', payment_rejection_reason = ?, catatan_pembatalan = ?, refund_status = ?, refund_updated_at = CASE WHEN ? = 1 THEN datetime('now', 'localtime') ELSE refund_updated_at END WHERE id = ?")
+      .run(savedReason, savedReason, refundRequired ? 'PERLU_PENGEMBALIAN' : 'NONE', refundRequired ? 1 : 0, order.id);
     db.prepare('DELETE FROM class_tickets WHERE order_id = ?').run(order.id);
-    writeAudit(req, 'order', order.id, 'ORDER_CANCELLED_BY_BUYER', { kode_urut: order.kode_urut, catatan_pembatalan: savedReason, returned_quota: true });
-    return { success: true };
+    writeAudit(req, 'order', order.id, 'ORDER_CANCELLED_BY_BUYER', { kode_urut: order.kode_urut, catatan_pembatalan: savedReason, returned_quota: true, refund_required: refundRequired });
+    return { success: true, refund_status: refundRequired ? 'PERLU_PENGEMBALIAN' : 'NONE' };
   });
   let result;
   try { result = cancelOrder.immediate(); }
@@ -1850,15 +1856,16 @@ app.post('/api/pesanan/:id/refund', requireRole('buyer'), (req, res) => {
   if (!Number.isSafeInteger(orderId) || orderId < 1) return res.status(400).json({ error: 'ID pesanan tidak valid.' });
   if (note.length > 1000 || account.length > 240) return res.status(400).json({ error: 'Catatan maksimal 1.000 karakter dan rekening maksimal 240 karakter.' });
   const submitRefund = db.transaction(() => {
-    const order = db.prepare('SELECT kode_urut, total_bayar, status_bayar, bukti_transfer, refund_status FROM pesanan WHERE id = ? AND user_id = ?').get(orderId, req.user.id);
+    const order = db.prepare('SELECT kode_urut, total_bayar, status_bayar, bukti_transfer, catatan_transfer, refund_status FROM pesanan WHERE id = ? AND user_id = ?').get(orderId, req.user.id);
     if (!order) return { error: 'Pesanan tidak ditemukan.', status: 404 };
     if (order.status_bayar !== 'BATAL') return { error: 'Pengajuan pengembalian hanya tersedia untuk pesanan berstatus BATAL.', status: 409 };
-    if (!order.bukti_transfer) return { error: 'Bukti transfer tidak ditemukan pada pesanan ini.', status: 409 };
-    if (order.refund_status && order.refund_status !== 'NONE') return { error: 'Pengajuan pengembalian pesanan ini sudah tercatat.', status: 409 };
+    const hasTransferEvidence = Boolean(order.bukti_transfer || order.catatan_transfer);
+    if (!hasTransferEvidence && order.refund_status !== 'PERLU_PENGEMBALIAN') return { error: 'Bukti atau catatan transfer tidak ditemukan pada pesanan ini.', status: 409 };
+    if (!['NONE', 'PERLU_PENGEMBALIAN'].includes(order.refund_status || 'NONE')) return { error: 'Pengajuan pengembalian pesanan ini sudah tercatat.', status: 409 };
     db.prepare(`
       UPDATE pesanan SET refund_status = 'DIAJUKAN', refund_note = ?, refund_account = ?,
         refund_admin_note = '', refund_requested_at = datetime('now', 'localtime'), refund_updated_at = datetime('now', 'localtime')
-      WHERE id = ? AND user_id = ? AND status_bayar = 'BATAL' AND refund_status = 'NONE'
+      WHERE id = ? AND user_id = ? AND status_bayar = 'BATAL' AND refund_status IN ('NONE', 'PERLU_PENGEMBALIAN')
     `).run(note, account, orderId, req.user.id);
     writeAudit(req, 'order', orderId, 'REFUND_REQUESTED', { kode_urut: order.kode_urut, amount: order.total_bayar });
     return { success: true, refund_status: 'DIAJUKAN' };
@@ -1881,10 +1888,10 @@ app.patch('/api/pesanan/:id/refund', requireRole('admin'), (req, res) => {
   if (!['DIPROSES', 'DIBAYARKAN', 'DITOLAK'].includes(status)) return res.status(400).json({ error: 'Status pengembalian tidak valid.' });
   if (note.length > 1000) return res.status(400).json({ error: 'Catatan admin maksimal 1.000 karakter.' });
   const updateRefund = db.transaction(() => {
-    const order = db.prepare('SELECT kode_urut, status_bayar, bukti_transfer, refund_status FROM pesanan WHERE id = ?').get(orderId);
+    const order = db.prepare('SELECT kode_urut, status_bayar, bukti_transfer, catatan_transfer, refund_status FROM pesanan WHERE id = ?').get(orderId);
     if (!order) return { error: 'Pesanan tidak ditemukan.', status: 404 };
-    if (order.status_bayar !== 'BATAL' || !order.bukti_transfer) return { error: 'Pesanan ini tidak memenuhi syarat pengembalian.', status: 409 };
-    const allowed = order.refund_status === 'DIAJUKAN'
+    if (order.status_bayar !== 'BATAL' || (!order.bukti_transfer && !order.catatan_transfer && order.refund_status !== 'PERLU_PENGEMBALIAN')) return { error: 'Pesanan ini tidak memenuhi syarat pengembalian.', status: 409 };
+    const allowed = ['DIAJUKAN', 'PERLU_PENGEMBALIAN'].includes(order.refund_status)
       ? ['DIPROSES', 'DITOLAK']
       : order.refund_status === 'DIPROSES' ? ['DIBAYARKAN', 'DITOLAK'] : [];
     if (!allowed.includes(status)) return { error: `Perubahan status pengembalian ${order.refund_status} menjadi ${status} tidak diizinkan.`, status: 409 };

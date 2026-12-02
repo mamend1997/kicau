@@ -662,6 +662,15 @@
     .admin-session.admin-ticket-session #view-order>.event-tools{width:100%;align-items:stretch}
     .admin-session.admin-ticket-session #view-order>.event-tools .event-select-wrap{width:100%;max-width:none;flex:1 1 100%}
     .admin-session.admin-ticket-session #view-order>.event-tools .event-select{width:100%}
+    .recap-quick-status{grid-column:span 2}
+    .recap-quick-search{grid-column:span 4}
+    .recap-filter-panel .recap-quick-status select,.recap-filter-panel .recap-quick-search input{width:100%;min-width:0;height:38px;border:1px solid #cbc4c1;border-radius:6px;padding:0 8px;background:#fff;font-size:12px}
+    .admin-status-actions,.buyer-order-actions,.owner-qr-options{min-width:0;max-width:100%;flex-wrap:wrap}
+    .admin-status-actions .action-btn,.buyer-order-actions .action-btn,.owner-qr-options .action-btn{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+    @media(max-width:1100px){.recap-quick-search{grid-column:span 3}}
+    @media(max-width:700px){.recap-quick-status,.recap-quick-search{grid-column:span 2}}
+    @media(max-width:520px){.admin-status-actions,.buyer-order-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.admin-status-actions .action-btn,.buyer-order-actions .action-btn{width:100%;min-width:0}.order-bottom{align-items:stretch;flex-direction:column}.owner-qr-options .action-btn{max-width:calc(50% - 4px)}}
+    @media(max-width:420px){.recap-quick-status,.recap-quick-search{grid-column:auto}}
     .header-popover.notification-popover{overflow-x:hidden;overflow-y:auto}
     .notification-item{display:flex!important;align-items:flex-start!important;gap:12px!important;box-sizing:border-box!important;min-width:0!important;overflow:hidden;padding:11px 10px!important}
     .notification-item-icon{flex:0 0 34px!important;width:34px!important;height:34px!important;margin:0!important}
@@ -683,9 +692,11 @@
     .checkout-ticket-slot.is-invalid{border:1px solid #b91c1c!important;background:#fff7f7!important;box-shadow:0 0 0 2px #b91c1c22}
     .checkout-ticket-slot.is-invalid [data-slot-name],.checkout-ticket-slot.is-invalid [data-slot-phone]{border-color:#b91c1c!important}
     .checkout-slot-validation-error{grid-column:1/-1;color:#b91c1c;font-size:11px;font-weight:700}
-    .proof-countdown{display:flex;align-items:center;gap:7px;margin:9px 0;padding:8px 10px;border:1px solid #f1d29d;border-radius:6px;background:#fff8e9;color:#80520b;font-size:12px;font-weight:700}
+    .proof-countdown{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:9px 0;padding:8px 10px;border:1px solid #f1d29d;border-radius:6px;background:#fff8e9;color:#80520b;font-size:12px;font-weight:700}
     .proof-countdown strong{font-variant-numeric:tabular-nums;font-size:14px}
+    .proof-countdown small{display:block;flex:1 1 100%;font-size:10px;font-weight:500;line-height:1.35}
     .proof-countdown.expired{border-color:#e6b9ba;background:#fff1f1;color:#a10c10}
+    .proof-deadline-note{margin:8px 0 0;color:#8a5a08;font-size:12px;line-height:1.4}
     .refund-status-actions{margin-top:8px}
   </style>
 </head>
@@ -820,6 +831,8 @@
           <label><span>Sampai Tanggal</span><input id="recap-filter-to" type="date"></label>
           <label><span>Urutkan</span><select id="recap-filter-sort"><option value="newest">Terbaru</option><option value="oldest">Terlama</option></select></label>
           <button type="button" id="recap-filter-reset" class="recap-reset-button" title="Reset Filter" aria-label="Reset Filter"><i data-lucide="rotate-ccw"></i></button>
+          <label class="recap-quick-status"><span>Status Cepat</span><select id="recap-filter-status"><option value="all">Semua</option><option value="BELUM LUNAS">Belum Lunas</option><option value="PENDING">Pending</option><option value="LUNAS">Lunas</option><option value="BATAL">Batal</option><option value="refund">Pengajuan Refund</option></select></label>
+          <label class="recap-quick-search"><span>Cari Pesanan</span><input id="recap-filter-search" type="search" placeholder="Kode, peserta/pemilik, WA, gantangan"></label>
         </div>
         <div class="report-tabs" id="admin-report-tabs" hidden><button class="active" data-report="orders">Pesanan</button><button data-report="participants">Per Peserta</button><button data-report="event">Per Event</button></div>
         <div class="stats-grid" id="admin-financial-stats">
@@ -943,7 +956,7 @@
     let eventFormMode = 'create';
     let eventFormEventId = null;
     let reportMode = 'orders';
-    const recapFilterState = { name: '', bird: '', className: '', gantangan: '', from: '', to: '', sort: 'newest' };
+    const recapFilterState = { name: '', bird: '', className: '', gantangan: '', from: '', to: '', sort: 'newest', status: 'all', search: '' };
     let buyerTicketPeriod = 'upcoming';
     let orderProofCountdownTimer = null;
     let refreshingExpiredProofOrders = false;
@@ -1109,10 +1122,15 @@
 
     function requestCancellationNote(order) {
       const dialog = document.getElementById('cancel-order-dialog');
-      setText('cancel-order-message', `Pesanan ${order.kode_urut} akan dibatalkan dan kuota slot dikembalikan.`);
+      const isPaid = order.status_bayar === 'LUNAS';
+      setText('cancel-order-message', isPaid
+        ? `Pesanan ${order.kode_urut} sudah LUNAS. Kuota slot/gantangan akan dibuka kembali dan pengembalian dana perlu diproses.`
+        : `Pesanan ${order.kode_urut} akan dibatalkan dan kuota slot dikembalikan.`);
       setValue('cancel-order-note', '');
-      document.querySelector('#cancel-order-form .dialog-field span').textContent = 'Alasan Dibatalkan (opsional)';
-      document.getElementById('cancel-order-note').placeholder = 'Alasan dibatalkan karena apa?';
+      const reasonInput = document.getElementById('cancel-order-note');
+      reasonInput.required = isPaid;
+      document.querySelector('#cancel-order-form .dialog-field span').textContent = `Alasan Dibatalkan${isPaid ? '' : ' (opsional)'}`;
+      reasonInput.placeholder = 'Alasan dibatalkan karena apa?';
       dialog.returnValue = '';
       return new Promise((resolve) => {
         dialog.addEventListener('close', () => resolve({
@@ -2583,6 +2601,7 @@
           document.getElementById('proof-payment-detail').innerHTML = payment.value === 'qris'
             ? `${paymentMethods.qris.image ? `<img src="${paymentMethods.qris.image}" alt="QRIS" style="display:block;width:min(280px,100%);margin:0 auto 12px">` : ''}<p>Pesanan <strong>${escapeHtml(order.kode_urut)}</strong> · Total <strong>${formatRupiah(order.total_bayar)}</strong></p>`
             : `<p>Pesanan <strong>${escapeHtml(order.kode_urut)}</strong></p><p>${escapeHtml(formatBankName(paymentMethods.bank.name, 'BRI'))} · <strong>${escapeHtml(paymentMethods.bank.account_number)}</strong><br>a/n ${escapeHtml(paymentMethods.bank.account_name)}</p><p>Total: <strong>${formatRupiah(order.total_bayar)}</strong></p>`;
+          document.getElementById('proof-payment-detail').insertAdjacentHTML('beforeend', '<p class="proof-deadline-note">Upload Nanti tidak menghentikan timer 5 menit sejak pesanan dibuat. Jika habis sebelum bukti dikirim, pesanan dibatalkan otomatis.</p>');
           activeProofOrderId = Number(order?.id) || null;
       const proofForm = document.getElementById('proof-payment-form');
       if (proofForm) proofForm.dataset.orderId = String(activeProofOrderId);
@@ -2694,10 +2713,15 @@
       const bird = recapFilterState.bird.toLowerCase();
       const className = recapFilterState.className.toLowerCase();
       const gantangan = recapFilterState.gantangan.toLowerCase();
+      const search = recapFilterState.search.toLowerCase();
       const ownerNames = (order.detail_items || []).flatMap((item) => (item.slots || []).map((slot) => String(slot.nama_pemilik || '')).join(' '));
       const itemText = (order.detail_items || []).map((item) => `${item.jenis_burung || ''} ${item.kelas || ''} ${item.gantangan || ''}`).join(' ');
       const ownerText = `${order.nama_pemesan || ''} ${ownerNames.join(' ')}`.toLowerCase();
+      const searchableText = [order.kode_urut, order.nama_pemesan, order.no_wa, ...(order.detail_items || []).flatMap((item) => [item.jenis_burung, item.kelas, item.gantangan, ...(item.slots || []).flatMap((slot) => [slot.nama_pemilik, slot.nomor_wa, slot.gantangan])])].filter(Boolean).join(' ').toLowerCase();
       const date = normalizeRecapDate(order.created_at);
+      if (recapFilterState.status === 'refund' && (!order.refund_status || order.refund_status === 'NONE')) return false;
+      if (recapFilterState.status !== 'all' && recapFilterState.status !== 'refund' && order.status_bayar !== recapFilterState.status) return false;
+      if (search && !searchableText.includes(search)) return false;
       if (name && !ownerText.includes(name)) return false;
       if (bird && !itemText.toLowerCase().includes(bird)) return false;
       if (className && !itemText.toLowerCase().includes(className)) return false;
@@ -2819,7 +2843,7 @@
           const fallbackDeadline = new Date(String(order.created_at || '').replace(' ', 'T')).getTime() + 5 * 60 * 1000;
           const proofDeadline = Number(order.proof_deadline) > 0 ? Number(order.proof_deadline) : fallbackDeadline;
           const proofCountdown = order.status_bayar === 'BELUM LUNAS' && !order.bukti_transfer && Number.isFinite(proofDeadline)
-            ? `<div class="proof-countdown" data-proof-deadline="${proofDeadline}">Unggah bukti transfer dalam <strong data-proof-countdown-value>05:00</strong></div>`
+            ? `<div class="proof-countdown" data-proof-deadline="${proofDeadline}"><span>Unggah bukti transfer dalam</span><strong data-proof-countdown-value>05:00</strong><small>Upload Nanti tidak menghentikan timer. Pesanan dibatalkan otomatis saat waktu habis.</small></div>`
             : '';
           const assignedTickets = order.status_bayar === 'LUNAS' && order.ticket_numbers?.length ? `<div class="proof-review"><b>Nomor gantangan / tiket</b><div>${order.ticket_numbers.map((ticket) => `${escapeHtml(ticket.ticket_code)} · ${escapeHtml(ticket.owner_name || '-')}`).join('<br>')}</div></div>` : '';
           const proofReview = order.catatan_transfer || order.bukti_transfer ? `<div class="proof-review"><b>Konfirmasi transfer</b>${order.catatan_transfer ? `<p>${escapeHtml(order.catatan_transfer)}</p>` : ''}${order.bukti_transfer ? `<a href="${escapeHtml(order.bukti_transfer)}" data-proof-preview><img src="${escapeHtml(order.bukti_transfer)}" alt="Bukti transfer ${escapeHtml(order.kode_urut)}"></a>` : ''}</div>` : '';
@@ -2832,16 +2856,17 @@
           const adminActions = currentUser.role === 'admin' ? `<div class="admin-status-actions">${paid ? `<button class="action-btn" type="button" data-print-invoice>Cetak Invoice</button>` : ''}${canConfirm ? `<button class="action-btn" data-approve-payment>Konfirmasi</button><button class="action-btn danger" data-reject-payment>Tolak</button>` : ''}${canCancel ? `<button class="action-btn danger" type="button" data-cancel-order>Batalkan Transaksi</button>` : ''}<button class="action-btn danger" data-delete>Hapus</button></div>` : '';
           const adminOwnerQr = currentUser.role === 'admin' && paid && ownerNames.length ? `<div class="owner-qr-options"><span>Cetak QR per Pemilik</span>${ownerNames.map((name) => `<button type="button" class="action-btn" data-print-owner="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}</div>` : '';
           const refundStatus = order.refund_status || 'NONE';
-          const refundLabels = { NONE: 'Belum diajukan', DIAJUKAN: 'Diajukan', DIPROSES: 'Sedang diproses', DIBAYARKAN: 'Sudah dikembalikan', DITOLAK: 'Ditolak' };
-          const refundActions = currentUser.role === 'admin' && refundStatus === 'DIAJUKAN'
+          const refundLabels = { NONE: 'Belum diajukan', PERLU_PENGEMBALIAN: 'Perlu pengembalian', DIAJUKAN: 'Diajukan', DIPROSES: 'Sedang diproses', DIBAYARKAN: 'Sudah dikembalikan', DITOLAK: 'Ditolak' };
+          const refundActions = currentUser.role === 'admin' && ['PERLU_PENGEMBALIAN', 'DIAJUKAN'].includes(refundStatus)
             ? '<div class="admin-status-actions refund-status-actions"><button class="action-btn" data-refund-action="DIPROSES">Proses Pengembalian</button><button class="action-btn danger" data-refund-action="DITOLAK">Tolak Pengajuan</button></div>'
             : currentUser.role === 'admin' && refundStatus === 'DIPROSES'
               ? '<div class="admin-status-actions refund-status-actions"><button class="action-btn" data-refund-action="DIBAYARKAN">Tandai Dikembalikan</button><button class="action-btn danger" data-refund-action="DITOLAK">Tolak Pengajuan</button></div>'
               : '';
-          const refundReview = order.status_bayar === 'BATAL' && order.bukti_transfer
+          const hasTransferEvidence = Boolean(order.bukti_transfer || order.catatan_transfer);
+          const refundReview = order.status_bayar === 'BATAL' && (hasTransferEvidence || refundStatus === 'PERLU_PENGEMBALIAN')
             ? `<div class="proof-review"><b>Pengembalian dana · ${escapeHtml(refundLabels[refundStatus] || refundStatus)}</b><p>Nominal transfer: ${formatRupiah(order.total_bayar)}</p>${order.refund_requested_at ? `<small>Diajukan: ${escapeHtml(order.refund_requested_at)}</small>` : ''}${order.refund_account ? `<p>Rekening: ${escapeHtml(order.refund_account)}</p>` : ''}${order.refund_note ? `<p>Catatan pemohon: ${escapeHtml(order.refund_note)}</p>` : ''}${order.refund_admin_note ? `<p>Catatan panitia: ${escapeHtml(order.refund_admin_note)}</p>` : ''}${refundActions}</div>`
             : '';
-          const canRequestRefund = currentUser.role === 'buyer' && order.status_bayar === 'BATAL' && Boolean(order.bukti_transfer) && refundStatus === 'NONE';
+          const canRequestRefund = currentUser.role === 'buyer' && order.status_bayar === 'BATAL' && (hasTransferEvidence || refundStatus === 'PERLU_PENGEMBALIAN') && ['NONE', 'PERLU_PENGEMBALIAN'].includes(refundStatus);
           const buyerActions = currentUser.role === 'buyer' ? `<div class="buyer-order-actions"><button class="action-btn" data-whatsapp>Konfirmasi WhatsApp</button>${paid ? `<button class="action-btn" data-print-ticket>Buka / Cetak Invoice</button><button class="action-btn" data-print-owner-qr>Cetak QR</button>` : ''}${canCancel ? `<button class="action-btn danger" type="button" data-cancel-order>Batalkan Transaksi</button>` : ''}${canRequestRefund ? '<button class="action-btn" type="button" data-refund-request>Ajukan Pengembalian</button>' : ''}${canUploadProof ? `<button class="action-btn" type="button" data-open-proof>Upload Bukti Transfer</button>` : ''}</div>${paid && ownerNames.length ? `<div class="owner-qr-options"><span>Cetak QR per Pemilik</span>${ownerNames.map((name) => `<button type="button" class="action-btn" data-print-owner="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}</div>` : ''}` : '';
           return `<article class="order-card" data-order-id="${order.id}"><div class="order-top"><div><div class="order-code">${escapeHtml(order.kode_urut)}</div><div class="order-date">${escapeHtml(order.event_title)} · ${escapeHtml(date)}</div></div><span class="status-badge ${statusClass}">${escapeHtml(order.status_bayar)}</span></div><div class="order-person">${escapeHtml(order.nama_pemesan)}${order.afiliasi ? ` · ${escapeHtml(order.afiliasi)}` : ''}${order.no_wa ? ` · ${escapeHtml(order.no_wa)}` : ''}</div><div class="order-lines">${details}<div style="font-weight:800;margin-top:4px">${order.total_tiket} tiket</div></div>${proofCountdown}<div class="order-bottom"><span class="order-total">${formatRupiah(order.total_bayar)}</span>${adminActions}</div>${assignedTickets}${proofReview}${cancellationReview}${refundReview}${adminOwnerQr}${buyerActions}</article>`;
         }).join('');
@@ -2858,12 +2883,14 @@
       recapFilterState.from = document.getElementById('recap-filter-from')?.value || '';
       recapFilterState.to = document.getElementById('recap-filter-to')?.value || '';
       recapFilterState.sort = document.getElementById('recap-filter-sort')?.value || 'newest';
+      recapFilterState.status = document.getElementById('recap-filter-status')?.value || 'all';
+      recapFilterState.search = document.getElementById('recap-filter-search')?.value.trim() || '';
     }
 
-    for (const id of ['recap-filter-name', 'recap-filter-bird', 'recap-filter-class', 'recap-filter-gantangan', 'recap-filter-from', 'recap-filter-to', 'recap-filter-sort']) {
+    for (const id of ['recap-filter-name', 'recap-filter-bird', 'recap-filter-class', 'recap-filter-gantangan', 'recap-filter-from', 'recap-filter-to', 'recap-filter-sort', 'recap-filter-status', 'recap-filter-search']) {
       const field = document.getElementById(id);
       if (!field) continue;
-      field.addEventListener(id === 'recap-filter-sort' || id.includes('from') || id.includes('to') ? 'change' : 'input', () => {
+      field.addEventListener(id === 'recap-filter-sort' || id === 'recap-filter-status' || id.includes('from') || id.includes('to') ? 'change' : 'input', () => {
         syncRecapFilterState();
         if (currentUser?.role === 'admin') loadHistory().catch((error) => showToast(error.message));
       });
@@ -2876,10 +2903,11 @@
       });
     }
     document.getElementById('recap-filter-reset')?.addEventListener('click', () => {
-      for (const id of ['recap-filter-name', 'recap-filter-bird', 'recap-filter-class', 'recap-filter-gantangan', 'recap-filter-from', 'recap-filter-to']) {
+      for (const id of ['recap-filter-name', 'recap-filter-bird', 'recap-filter-class', 'recap-filter-gantangan', 'recap-filter-from', 'recap-filter-to', 'recap-filter-search']) {
         const field = document.getElementById(id); if (field) field.value = '';
       }
       const sort = document.getElementById('recap-filter-sort'); if (sort) sort.value = 'newest';
+      const status = document.getElementById('recap-filter-status'); if (status) status.value = 'all';
       syncRecapFilterState();
       if (currentUser?.role === 'admin') loadHistory().catch((error) => showToast(error.message));
     });
