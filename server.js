@@ -1522,15 +1522,32 @@ app.get('/api/pesanan', requireAuth, (req, res) => {
       : db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date FROM pesanan p LEFT JOIN events e ON e.id = p.event_id ORDER BY p.id DESC').all())
     : db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date FROM pesanan p LEFT JOIN events e ON e.id = p.event_id WHERE p.user_id = ? ORDER BY p.id DESC').all(req.user.id);
 
+  const masterClassMetadata = db.prepare('SELECT sesi, waktu, keterangan FROM kelas_lomba WHERE id = ? AND event_id = ?');
+  const resolveMetadata = (...values) => {
+    const value = values.find((candidate) => {
+      const text = String(candidate ?? '').trim();
+      return text && !/^[-–—]+$/.test(text);
+    });
+    return value === undefined ? '' : String(value).trim();
+  };
   res.json(rows.map((order) => {
     const ticketNumbers = JSON.parse(order.nomor_tiket || '[]');
     const checkedTickets = db.prepare('SELECT ticket_code, owner_name, checked_in_at, checked_in_by FROM class_tickets WHERE order_id = ?').all(order.id);
     const checkedByCode = new Map(checkedTickets.map((ticket) => [ticket.ticket_code, ticket]));
     const createdAt = new Date(String(order.created_at || '').replace(' ', 'T')).getTime();
+    const detailItems = JSON.parse(order.detail_items || '[]').map((item) => {
+      const master = masterClassMetadata.get(Number(item.id), order.event_id) || {};
+      return {
+        ...item,
+        sesi: resolveMetadata(item.sesi, item.session, master.sesi),
+        waktu: resolveMetadata(item.waktu, item.jadwal, item.jam, item.schedule, master.waktu),
+        keterangan: resolveMetadata(item.keterangan, item.catatan, item.hadiah, master.keterangan)
+      };
+    });
     return {
       ...order,
       proof_deadline: Number.isFinite(createdAt) ? createdAt + 5 * 60 * 1000 : null,
-      detail_items: JSON.parse(order.detail_items || '[]'),
+      detail_items: detailItems,
       ticket_numbers: ticketNumbers.map((ticket) => ({ ...ticket, ...(checkedByCode.get(ticket.ticket_code) || {}) }))
     };
   }));
@@ -1562,7 +1579,7 @@ app.post('/api/pesanan', requireRole('buyer', 'admin'), (req, res) => {
   try {
     const createOrder = db.transaction(() => {
       const classes = db.prepare(`
-        SELECT id, no_urut, jenis_burung, kelas, harga, gantangan, kuota_total, kuota_tersisa
+        SELECT id, no_urut, jenis_burung, kelas, harga, gantangan, kuota_total, kuota_tersisa, sesi, waktu, keterangan
         FROM kelas_lomba WHERE id = ? AND event_id = ?
       `);
       const reserveQuota = db.prepare(`
@@ -1970,8 +1987,9 @@ app.get('/api/rekap/event/:id', requireRole('admin'), (req, res) => {
   `).all(eventId);
 
   const orders = db.prepare(`
-    SELECT p.*, e.title AS event_title
+    SELECT p.*, e.title AS event_title, u.address AS account_address
     FROM pesanan p JOIN events e ON e.id = p.event_id
+    LEFT JOIN users u ON u.id = p.user_id
     WHERE p.event_id = ? ORDER BY p.id DESC
   `).all(eventId);
 
@@ -1992,6 +2010,7 @@ app.get('/api/rekap/event/:id', requireRole('admin'), (req, res) => {
             nama_pemilik: slotOwner.nama_pemilik || '-',
             nomor_wa: slotOwner.nomor_wa || '-',
             keterangan: slotOwner.keterangan || '-',
+            alamat: slotOwner.alamat || slotOwner.address || order.account_address || '',
             status_pembayaran: order.status_bayar,
             kode_pesanan: order.kode_urut,
             nama_pemesan: order.nama_pemesan,
@@ -2000,7 +2019,7 @@ app.get('/api/rekap/event/:id', requireRole('admin'), (req, res) => {
           break;
         }
       }
-      slots.push(occupied || { nomor_slot: slotNo, nama_pemilik: '-', nomor_wa: '-', keterangan: '-', status_pembayaran: 'KOSONG', kode_pesanan: '-', nama_pemesan: '-', ticket_code: '-' });
+      slots.push(occupied || { nomor_slot: slotNo, nama_pemilik: '-', nomor_wa: '-', keterangan: '-', alamat: '', status_pembayaran: 'KOSONG', kode_pesanan: '-', nama_pemesan: '-', ticket_code: '-' });
     }
     return { ...item, total_terjual: item.kuota_total - item.kuota_tersisa, slot: slots };
   });

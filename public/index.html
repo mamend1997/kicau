@@ -2811,7 +2811,8 @@
             const quantity = safeNumber(item.quantity);
             const subtotal = safeNumber(item.subtotal);
             const slots = (item.slots || []).map((slot) => `<small>Slot ${safeNumber(slot.slot)}: ${escapeHtml(slot.nama_pemilik || '-')}${slot.nomor_wa ? ` · WA ${escapeHtml(slot.nomor_wa)}` : ''}${slot.keterangan ? ` · ${escapeHtml(slot.keterangan)}` : ''}</small>`).join('<br>');
-            return `<div>${escapeHtml(item.jenis_burung)} · ${escapeHtml(item.kelas)} · ${escapeHtml(item.gantangan)} × ${quantity} ${slots ? `<br>${slots}` : ''}<span style="float:right">${formatRupiah(subtotal)}</span></div>`;
+            const metadata = formatTicketClassMetadataHtml(item);
+            return `<div>${escapeHtml(item.jenis_burung)} · ${escapeHtml(item.kelas)} · ${escapeHtml(item.gantangan)} × ${quantity}${metadata ? `<br><small>${metadata}</small>` : ''} ${slots ? `<br>${slots}` : ''}<span style="float:right">${formatRupiah(subtotal)}</span></div>`;
           }).join('');
           const date = new Date(order.created_at.replace(' ', 'T')).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
           const statusClass = order.status_bayar === 'LUNAS' ? 'status-paid' : ['BATAL', 'DITOLAK'].includes(order.status_bayar) ? 'status-cancelled' : 'status-unpaid';
@@ -2893,6 +2894,13 @@
       loadHistory().catch((error) => showToast(error.message));
     }));
 
+    function formatEventSlotRemarks(slot) {
+      const remarks = [slot?.keterangan, slot?.alamat, slot?.address]
+        .map((value) => String(value ?? '').trim())
+        .filter((value) => value && !/^[-–—]+$/.test(value));
+      return [...new Set(remarks)].join(' · ') || '-';
+    }
+
     async function renderRecapEvent(eventId) {
       const target = document.getElementById('recap-event-content');
       if (!target) return;
@@ -2900,7 +2908,7 @@
         const data = await api(`/api/rekap/event/${eventId}`);
         const summaryCards = `<div class="recap-event-summary"><article><span>Total Tiket Terjual</span><strong>${new Intl.NumberFormat('id-ID').format(data.summary.total_tiket)}</strong></article><article><span>Sisa Slot</span><strong>${new Intl.NumberFormat('id-ID').format(data.summary.sisa_slot)}</strong></article><article><span>Dana Lunas</span><strong>${formatRupiah(data.summary.dana_lunas)}</strong></article><article><span>Dana Belum Lunas</span><strong>${formatRupiah(data.summary.dana_belum_lunas)}</strong></article></div>`;
         const classCards = data.classes.map((item) => {
-          const slots = item.slot.map((slot) => `<tr><td>${slot.nomor_slot}</td><td><span class="recap-slot-status ${slot.status_pembayaran === 'KOSONG' ? 'empty' : 'filled'}">${slot.status_pembayaran === 'KOSONG' ? 'Kosong' : 'Terisi'}</span></td><td>${escapeHtml(slot.nama_pemilik)}</td><td>${escapeHtml(slot.nomor_wa)}</td><td>${escapeHtml(slot.keterangan)}</td><td>${escapeHtml(slot.status_pembayaran)}</td></tr>`).join('');
+          const slots = item.slot.map((slot) => `<tr><td>${slot.nomor_slot}</td><td><span class="recap-slot-status ${slot.status_pembayaran === 'KOSONG' ? 'empty' : 'filled'}">${slot.status_pembayaran === 'KOSONG' ? 'Kosong' : 'Terisi'}</span></td><td>${escapeHtml(slot.nama_pemilik)}</td><td>${escapeHtml(slot.nomor_wa)}</td><td>${escapeHtml(formatEventSlotRemarks(slot))}</td><td>${escapeHtml(slot.status_pembayaran)}</td></tr>`).join('');
           return `<section class="recap-class-card"><header><div><strong>${escapeHtml(item.jenis_burung)} · ${escapeHtml(item.kelas)}</strong><small>Gantangan ${escapeHtml(item.gantangan)} · Terjual ${item.total_terjual}/${item.kuota_total}</small></div><strong>${formatRupiah(item.harga)}</strong></header><div class="report-table-wrap"><table class="report-table recap-slot-table"><thead><tr><th>Nomor Slot</th><th>Status</th><th>Nama Pemilik</th><th>Nomor WA</th><th>Keterangan</th><th>Status Pembayaran</th></tr></thead><tbody>${slots}</tbody></table></div></section>`;
         }).join('');
         target.innerHTML = summaryCards + classCards;
@@ -3048,12 +3056,12 @@
 
     function getTicketClassMetadata(item) {
       return [
-        ['Sesi', item?.sesi],
-        ['Waktu / Jadwal', item?.waktu],
-        ['Keterangan / Hadiah', item?.keterangan]
-      ].flatMap(([label, rawValue]) => {
-        const value = String(rawValue ?? '').trim();
-        return !value || /^[-–—]+$/.test(value) ? [] : [{ label, value }];
+        ['Sesi', [item?.sesi, item?.session]],
+        ['Waktu / Jadwal', [item?.waktu, item?.jadwal, item?.jam, item?.schedule]],
+        ['Keterangan / Hadiah', [item?.keterangan, item?.catatan, item?.hadiah]]
+      ].flatMap(([label, values]) => {
+        const value = values.map((rawValue) => String(rawValue ?? '').trim()).find((text) => text && !/^[-–—]+$/.test(text));
+        return value ? [{ label, value }] : [];
       });
     }
 
@@ -3169,7 +3177,7 @@
           ];
           data.classes.forEach((item) => item.slot.forEach((slot) => rows.push([
             item.jenis_burung, item.kelas, item.gantangan, item.total_terjual, item.kuota_total, slot.nomor_slot,
-            slot.status_pembayaran, slot.nama_pemilik, slot.nomor_wa, slot.keterangan, slot.status_pembayaran,
+            slot.status_pembayaran, slot.nama_pemilik, slot.nomor_wa, formatEventSlotRemarks(slot), slot.status_pembayaran,
             slot.kode_pesanan, slot.ticket_code
           ])));
           if (!window.XLSX) throw new Error('Pustaka Excel belum tersedia. Periksa koneksi internet lalu coba lagi.');
@@ -3180,12 +3188,6 @@
           window.XLSX.writeFile(workbook, `rekap-pembayaran-per-event-${new Date().toISOString().slice(0, 10)}.xlsx`);
           showToast('Rekap event berhasil diekspor.', 'success');
           return;
-        }
-        const orders = activeFilteredRecapRows.length ? activeFilteredRecapRows : await api('/api/pesanan');
-        let rows;
-        if (reportMode === 'classes') {
-          const data = await api('/api/rekap/kelas');
-          rows = [['Event','No','Jenis Burung','Kelas','Sesi','Gantangan','Tiket Terjual','Tagihan','Peserta'], ...data.map((row) => [row.event_title,row.no_urut,row.jenis_burung,row.kelas,row.sesi || '-',row.gantangan,row.tiket_terjual,row.total_tagihan,(row.pemilik_tiket || []).join(', ') || row.peserta])];
         } else if (reportMode === 'participants') {
           const data = await api('/api/rekap/peserta');
           rows = [['Event','Tanggal','Nama Pemesan','Nama Pemilik Tiket','BC/SF','No. WhatsApp','Transaksi','Tiket','Lunas','Belum Lunas'], ...data.map((row) => [row.event_title,row.tanggal ? new Date(row.tanggal.replace(' ', 'T')).toLocaleDateString('id-ID') : '-',row.nama_pemesan,(row.pemilik_tiket || []).join(', ') || row.nama_pemesan,row.afiliasi || '-',row.no_wa || '-',row.total_transaksi,row.total_tiket,row.dana_lunas,row.dana_belum_lunas])];
@@ -3211,7 +3213,7 @@
           const selectedEventId = document.getElementById('event-report').dataset.selectedEventId;
           if (!selectedEventId) throw new Error('Pilih event yang akan dicetak.');
           const data = await api(`/api/rekap/event/${selectedEventId}`);
-          const rows = data.classes.flatMap((item) => item.slot.map((slot) => `<tr><td>${escapeHtml(item.jenis_burung)}</td><td>${escapeHtml(item.kelas)}</td><td>${escapeHtml(item.gantangan)}</td><td>${slot.nomor_slot}</td><td>${escapeHtml(slot.status_pembayaran)}</td><td>${escapeHtml(slot.nama_pemilik)}</td><td>${escapeHtml(slot.nomor_wa)}</td><td>${escapeHtml(slot.keterangan)}</td><td>${escapeHtml(slot.kode_pesanan)}</td><td>${escapeHtml(slot.ticket_code)}</td></tr>`)).join('');
+          const rows = data.classes.flatMap((item) => item.slot.map((slot) => `<tr><td>${escapeHtml(item.jenis_burung)}</td><td>${escapeHtml(item.kelas)}</td><td>${escapeHtml(item.gantangan)}</td><td>${slot.nomor_slot}</td><td>${escapeHtml(slot.status_pembayaran)}</td><td>${escapeHtml(slot.nama_pemilik)}</td><td>${escapeHtml(slot.nomor_wa)}</td><td>${escapeHtml(formatEventSlotRemarks(slot))}</td><td>${escapeHtml(slot.kode_pesanan)}</td><td>${escapeHtml(slot.ticket_code)}</td></tr>`)).join('');
           printWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Rekap Pembayaran Per Event · ${escapeHtml(data.event.title)}</title><style>body{font:13px Arial,sans-serif;color:#171717;padding:24px}h1{color:#8f0b0d}h2{margin-bottom:6px}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{text-align:left;padding:7px;border:1px solid #ccc;font-size:11px}.totals{display:flex;flex-wrap:wrap;gap:18px;margin-top:14px;font-weight:bold}@media print{body{padding:0}}</style></head><body><h1>Rekap Pembayaran Per Event</h1><h2>${escapeHtml(data.event.title)}</h2><p>Dicetak: ${new Date().toLocaleString('id-ID')}</p><div class="totals"><span>Total tiket terjual: ${data.summary.total_tiket}</span><span>Sisa slot: ${data.summary.sisa_slot}</span><span>Dana lunas: ${formatRupiah(data.summary.dana_lunas)}</span><span>Dana belum lunas: ${formatRupiah(data.summary.dana_belum_lunas)}</span></div><table><thead><tr><th>Jenis Burung</th><th>Kelas</th><th>Gantangan</th><th>Slot</th><th>Status</th><th>Nama Pemilik</th><th>Nomor WA</th><th>Keterangan</th><th>Kode Pesanan</th><th>Nomor Tiket</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>window.print()<\/script></body></html>`);
           printWindow.document.close();
           return;
