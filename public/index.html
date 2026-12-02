@@ -828,7 +828,14 @@
 
     async function api(url, options = {}) {
       const response = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...options });
-      const data = await response.json();
+      const contentType = response.headers.get('content-type') || '';
+      let data;
+      if (contentType.includes('application/json')) {
+        data = await response.json();
+      } else {
+        const text = await response.text();
+        throw new Error(response.ok ? 'Server mengembalikan respons bukan JSON.' : (text.includes('<') ? 'Halaman API tidak ditemukan.' : text || 'Terjadi kesalahan.'));
+      }
       if (!response.ok) throw new Error(data.error || 'Terjadi kesalahan.');
       return data;
     }
@@ -2318,12 +2325,20 @@
       const localNumber = digits.startsWith('62') ? digits.slice(2) : digits.startsWith('0') ? digits.slice(1) : digits;
       input.value = localNumber.slice(0, 13);
     }));
+    document.getElementById('login-form').setAttribute('novalidate', 'novalidate');
+    document.getElementById('admin-login-form').setAttribute('novalidate', 'novalidate');
+    document.getElementById('register-form').setAttribute('novalidate', 'novalidate');
+
     document.getElementById('login-form').addEventListener('submit', async (event) => {
       event.preventDefault();
       const errorBox = document.getElementById('auth-error');
       errorBox.textContent = '';
       try {
-        const result = await api('/api/auth/pin-login', { method: 'POST', body: JSON.stringify({ no_wa: `+62${document.getElementById('login-phone').value}`, pin: document.getElementById('login-pin').value }) });
+        const phone = document.getElementById('login-phone').value.replace(/\D/g, '');
+        const pin = document.getElementById('login-pin').value.replace(/\D/g, '');
+        if (!phone || phone.length < 8) throw new Error('Masukkan nomor HP yang valid.');
+        if (!/^[0-9]{4,6}$/.test(pin)) throw new Error('PIN harus terdiri dari 4 sampai 6 angka.');
+        const result = await api('/api/auth/pin-login', { method: 'POST', body: JSON.stringify({ no_wa: `+62${phone}`, pin }) });
         currentUser = result.user;
         await showAuthenticatedApp();
       } catch (error) { errorBox.textContent = error.message; }
@@ -2333,7 +2348,10 @@
       const errorBox = document.getElementById('admin-auth-error');
       errorBox.textContent = '';
       try {
-        const result = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username: document.getElementById('admin-login-username').value.trim(), password: document.getElementById('admin-login-password').value }) });
+        const username = document.getElementById('admin-login-username').value.trim();
+        const password = document.getElementById('admin-login-password').value;
+        if (!username || !password) throw new Error('Username dan kata sandi wajib diisi.');
+        const result = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) });
         if (result.user.role !== 'admin') {
           await api('/api/auth/logout', { method: 'POST', body: '{}' });
           throw new Error('Akun ini bukan akun admin.');
@@ -2359,8 +2377,11 @@
     });
 
     async function showAuthenticatedApp() {
+      const appShell = document.querySelector('.app-shell');
+      appShell.classList.remove('auth-locked', 'buyer-session', 'buyer-home', 'buyer-checkout', 'admin-session');
+      appShell.classList.add(currentUser.role === 'admin' ? 'admin-session' : 'buyer-session');
       document.getElementById('auth-screen').hidden = true;
-      document.querySelector('.app-shell').classList.remove('auth-locked');
+      appShell.classList.remove('auth-locked');
       document.getElementById('buyer-nav').hidden = currentUser.role !== 'buyer';
       document.getElementById('admin-nav').hidden = currentUser.role !== 'admin';
       document.getElementById('order-form').hidden = currentUser.role !== 'buyer';
@@ -2401,7 +2422,9 @@
         await loadAdminNotifications().catch(() => {});
       }
       await loadActiveEventData();
-      const route = resolvePageRoute(currentUser.role, window.location.pathname);
+      const isLoginPath = /^\/admin\/login$/.test(window.location.pathname) || /^\/login$/.test(window.location.pathname) || window.location.pathname === '/';
+      const fallbackPath = currentUser.role === 'admin' ? '/admin/beranda' : '/beranda';
+      const route = isLoginPath ? { view: 'home', path: fallbackPath } : resolvePageRoute(currentUser.role, window.location.pathname);
       if (route.path !== window.location.pathname) window.history.replaceState({ path: route.path }, '', route.path);
       eventFormMode = route.action === 'edit-event' ? 'edit' : 'create';
       eventFormEventId = route.eventId || null;

@@ -1393,6 +1393,62 @@ app.delete('/api/pesanan/:id', requireRole('admin'), (req, res) => {
   res.json({ success: true });
 });
 
+app.get('/api/rekap', requireRole('admin'), (_req, res) => {
+  releaseExpiredOrders();
+  const total = db.prepare(`
+    SELECT
+      COUNT(*) AS total_transaksi,
+      COALESCE(SUM(total_tiket), 0) AS total_tiket,
+      COALESCE(SUM(CASE WHEN status_bayar = 'LUNAS' THEN total_bayar ELSE 0 END), 0) AS dana_lunas,
+      COALESCE(SUM(CASE WHEN status_bayar = 'BELUM LUNAS' THEN total_bayar ELSE 0 END), 0) AS dana_belum_lunas
+    FROM pesanan
+  `).get();
+  res.json(total);
+});
+
+app.get('/api/rekap/kelas', requireRole('admin'), (_req, res) => {
+  releaseExpiredOrders();
+  const rows = db.prepare(`
+    SELECT
+      e.title AS event_title,
+      k.no_urut,
+      k.jenis_burung,
+      k.kelas,
+      k.gantangan,
+      COALESCE(SUM(json_extract(value.value, '$.quantity')), 0) AS tiket_terjual,
+      COALESCE(SUM(json_extract(value.value, '$.subtotal')), 0) AS total_tagihan,
+      COUNT(DISTINCT p.id) AS peserta
+    FROM pesanan p
+    JOIN events e ON e.id = p.event_id
+    JOIN json_each(p.detail_items) value
+    JOIN kelas_lomba k ON k.id = CAST(json_extract(value.value, '$.id') AS INTEGER)
+    WHERE p.status_bayar = 'LUNAS'
+    GROUP BY e.id, k.id
+    ORDER BY e.id DESC, k.no_urut ASC
+  `).all();
+  res.json(rows);
+});
+
+app.get('/api/rekap/peserta', requireRole('admin'), (_req, res) => {
+  releaseExpiredOrders();
+  const rows = db.prepare(`
+    SELECT
+      e.title AS event_title,
+      p.nama_pemesan,
+      p.afiliasi,
+      p.no_wa,
+      COUNT(*) AS total_transaksi,
+      COALESCE(SUM(p.total_tiket), 0) AS total_tiket,
+      COALESCE(SUM(CASE WHEN p.status_bayar = 'LUNAS' THEN p.total_bayar ELSE 0 END), 0) AS dana_lunas,
+      COALESCE(SUM(CASE WHEN p.status_bayar = 'BELUM LUNAS' THEN p.total_bayar ELSE 0 END), 0) AS dana_belum_lunas
+    FROM pesanan p
+    JOIN events e ON e.id = p.event_id
+    GROUP BY p.event_id, p.nama_pemesan, p.no_wa
+    ORDER BY e.id DESC, p.nama_pemesan COLLATE NOCASE
+  `).all();
+  res.json(rows);
+});
+
 app.listen(port, () => {
   console.log(`RMC ARENA berjalan di http://localhost:${port}`);
 });
