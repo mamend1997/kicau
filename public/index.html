@@ -339,6 +339,7 @@
     .account-profile{display:grid;grid-template-columns:180px minmax(0,1fr);gap:22px;align-items:center;max-width:760px;margin:0 auto;padding:12px 0 36px;color:#1b2233}
     .account-profile-avatar{width:180px!important;height:180px!important;border:2px solid #e6d7d7;border-radius:16px!important;background:#f4eeee;color:#8f0b0d}
     .account-profile-avatar img{border-radius:14px}.event-crop-dialog{width:min(94vw,760px)!important}.event-crop-content{padding:14px}.event-crop-content canvas{display:block;width:100%;aspect-ratio:16/9;height:auto;border:1px solid #ddd;border-radius:10px;background:#111827}.event-crop-zoom{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:8px;margin-top:10px;font-size:12px;font-weight:700}.event-banner-field{display:grid;gap:6px;margin-top:14px}.event-banner-field input{width:100%;min-height:42px;border:1px solid #d6d3d1;border-radius:10px;padding:6px}.event-banner-field small{color:#777;font-size:11px}.event-banner-preview{margin-top:10px}.event-banner-preview img{display:block;width:min(100%,480px);aspect-ratio:16/9;object-fit:cover;border:1px solid #e5dedb;border-radius:10px}.account-address-field{grid-column:1/-1;width:100%}.account-address-field textarea{width:100%!important;min-height:88px!important;border:1px solid #d6d3d1!important;border-radius:12px!important;padding:10px 14px!important;resize:vertical;font:inherit}.account-secret-input{position:relative}.account-secret-input input{width:100%!important;padding-right:42px!important}.account-secret-input button{position:absolute;right:5px;top:50%;width:34px;height:34px;border:0;border-radius:6px;background:transparent;color:#7a6668;display:grid;place-items:center;transform:translateY(-50%);cursor:pointer}.account-secret-input button svg{width:18px;height:18px}.account-profile-avatar svg{width:56px;height:56px}.profile-menu-action{cursor:pointer!important;pointer-events:auto!important}.account-profile .profile-menu-action{position:relative;z-index:2;min-height:42px}
+    .event-poster-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}.event-poster-grid .event-banner-preview img{width:100%;height:240px;aspect-ratio:auto;object-fit:contain;background:#17191c}.event-class-wide-field{grid-column:1/-1}.event-lightbox{width:min(96vw,1100px)!important;max-height:94dvh;border:0;padding:0;background:#111827;color:#fff;border-radius:12px}.event-lightbox::backdrop{background:#080a10de}.event-lightbox-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px}.event-lightbox-title{font-size:13px;font-weight:800}.event-lightbox-actions{display:flex;gap:7px}.event-lightbox-actions button{height:38px;min-width:38px;border:1px solid #ffffff33;border-radius:7px;background:#1f2937;color:#fff;display:grid;place-items:center;cursor:pointer}.event-lightbox-actions button svg{width:18px;height:18px}.event-lightbox-stage{position:relative;overflow:hidden;height:min(72dvh,720px);touch-action:none;background:#090b10;cursor:grab}.event-lightbox-stage.dragging{cursor:grabbing}.event-lightbox-stage img{position:absolute;left:50%;top:50%;max-width:none;max-height:none;transform-origin:center;user-select:none;-webkit-user-drag:none}.event-lightbox-nav{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:6px;padding:5px;border-radius:20px;background:#0009}.event-lightbox-nav button{width:9px;height:9px;padding:0;border:0;border-radius:50%;background:#fff7}.event-lightbox-nav button.active{width:24px;border-radius:8px;background:#facc15}@media(max-width:600px){.event-poster-grid{grid-template-columns:1fr}.event-poster-grid .event-banner-preview img{height:220px}.event-lightbox-stage{height:min(68dvh,620px)}}
     .account-profile-avatar{width:88px;height:88px;border:2px solid #e6d7d7;background:#f4eeee;color:#8f0b0d}
     .account-profile-avatar svg{width:34px;height:34px}
     .account-profile h1{font-size:25px;line-height:1.25;margin:0 0 18px;font-weight:800}
@@ -468,6 +469,7 @@
     .admin-transaction-row small{margin-top:4px;color:#758096;font-size:11px}
     .admin-transaction-total{text-align:right;font-size:13px;font-weight:700;color:#1d2939}
     .admin-transaction-status{display:inline-block;margin-top:4px;font-size:10px;font-weight:700;color:#b54708}
+    .admin-event-summary{margin:0 0 24px;padding:18px 20px;background:#fff;border:1px solid var(--admin-line);border-radius:6px}.admin-event-summary-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.admin-event-summary-head h2{margin:0;font-size:17px;color:#101828}.admin-event-summary-main{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center}.admin-event-summary-info strong{display:block;font-size:16px;color:#1d2939}.admin-event-summary-info span{display:block;margin-top:5px;color:#687386;font-size:12px}.admin-event-summary-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.admin-event-summary-meta span{padding:5px 8px;border-radius:20px;background:#f2f4f7;color:#475467;font-size:11px;font-weight:700}.admin-event-summary-meta .status-active{background:#ecfdf3;color:#067647}.admin-event-summary-action{min-height:38px!important}.admin-chart-day{position:relative}.admin-chart-day:hover .admin-chart-tooltip{opacity:1;transform:translate(-50%,0)}.admin-chart-tooltip{position:absolute;z-index:5;left:50%;bottom:calc(100% - 8px);transform:translate(-50%,5px);width:max-content;max-width:150px;padding:7px 8px;border-radius:5px;background:#101828;color:#fff;font-size:10px;text-align:center;pointer-events:none;opacity:0;transition:.16s ease}.admin-transaction-actions{display:flex;gap:6px;align-items:center}.admin-transaction-actions button{min-height:30px;border:1px solid #e1b7ba;border-radius:5px;background:#fff;color:#a10c10;font-size:10px;font-weight:800;cursor:pointer}.admin-transaction-actions button.confirm{border:0;background:#067647;color:#fff}.admin-metric-detail{margin-top:auto;padding-top:9px;color:#98a2b3;font-size:11px;line-height:1.3}
     .admin-dashboard-empty,.admin-event-empty{text-align:center;padding:32px 16px;color:#687386;font-size:14px}
     .admin-events-page{padding-bottom:30px}
     .admin-page-heading{margin-bottom:20px}
@@ -697,11 +699,12 @@
       <section class="view active" id="view-home">
         <div class="admin-dashboard" id="admin-dashboard" hidden>
           <div class="admin-dashboard-heading"><div><h1>Selamat datang di RMC Arena</h1><p>Ringkasan aktivitas tiket dan event</p></div><button class="admin-primary-button" id="dashboard-create-event" type="button"><i data-lucide="plus"></i>Buat event</button></div>
+          <section class="admin-event-summary" id="admin-event-summary"><div class="admin-event-summary-head"><h2>Event aktif / terdekat</h2><button class="admin-text-button" id="dashboard-open-event" type="button">Buka event <i data-lucide="arrow-up-right"></i></button></div><div class="admin-event-summary-main"><div class="admin-event-summary-info" id="admin-event-summary-info"><strong>Memuat event...</strong></div></div></section>
           <div class="admin-metric-grid">
-            <article class="admin-metric"><span class="admin-metric-icon revenue"><i data-lucide="circle-dollar-sign"></i></span><span class="admin-metric-label">Pendapatan tiket</span><strong id="dashboard-revenue">Rp0</strong></article>
-            <article class="admin-metric"><span class="admin-metric-icon tickets"><i data-lucide="ticket"></i></span><span class="admin-metric-label">Tiket terjual</span><strong id="dashboard-tickets">0</strong></article>
-            <article class="admin-metric"><span class="admin-metric-icon events"><i data-lucide="calendar-days"></i></span><span class="admin-metric-label">Event aktif</span><strong id="dashboard-event-count">0</strong></article>
-            <article class="admin-metric"><span class="admin-metric-icon pending"><i data-lucide="clock-3"></i></span><span class="admin-metric-label">Transaksi pending</span><strong id="dashboard-pending">0</strong></article>
+            <article class="admin-metric"><span class="admin-metric-icon revenue"><i data-lucide="circle-dollar-sign"></i></span><span class="admin-metric-label">Pendapatan tiket</span><strong id="dashboard-revenue">Rp0</strong><small class="admin-metric-detail" id="dashboard-revenue-detail">Belum ada transaksi lunas</small></article>
+            <article class="admin-metric"><span class="admin-metric-icon tickets"><i data-lucide="ticket"></i></span><span class="admin-metric-label">Tiket terjual</span><strong id="dashboard-tickets">0</strong><small class="admin-metric-detail" id="dashboard-tickets-detail">Rata-rata 0 tiket/hari</small></article>
+            <article class="admin-metric"><span class="admin-metric-icon events"><i data-lucide="calendar-days"></i></span><span class="admin-metric-label">Event aktif</span><strong id="dashboard-event-count">0</strong><small class="admin-metric-detail" id="dashboard-event-detail">Belum ada event aktif</small></article>
+            <article class="admin-metric"><span class="admin-metric-icon pending"><i data-lucide="clock-3"></i></span><span class="admin-metric-label">Transaksi pending</span><strong id="dashboard-pending">0</strong><small class="admin-metric-detail" id="dashboard-pending-detail">Tidak ada konfirmasi tertunda</small></article>
           </div>
           <div class="admin-dashboard-grid">
             <section class="admin-dashboard-panel"><header><div><h2>Tiket terjual</h2><p>7 hari terakhir</p></div><i data-lucide="ticket"></i></header><div class="admin-ticket-chart" id="admin-ticket-chart" role="img" aria-label="Tiket terjual per hari selama tujuh hari terakhir"></div></section>
@@ -721,7 +724,8 @@
           <div class="admin-events-toolbar"><label class="admin-select-all"><input id="select-all-events" type="checkbox"><span>Pilih semua</span></label><div><button class="admin-danger-button" id="delete-selected-events" type="button" disabled><i data-lucide="trash-2"></i>Hapus terpilih</button><button class="admin-primary-button" id="add-event-list" type="button"><i data-lucide="plus"></i>Tambahkan event</button></div></div>
           <div class="admin-event-table-wrap"><table class="admin-event-table"><thead><tr><th class="select-column"><span class="sr-only">Pilih</span></th><th>No</th><th>Nama event</th><th>Tanggal</th><th>Lokasi</th><th>Kelas</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="admin-events-list"></tbody></table></div>
         </section>
-        <section class="checkout-event-card" id="checkout-event-card" aria-label="Informasi event"><img src="/event-poster.png" alt="Poster event RMC ARENA"><div class="checkout-event-details"><strong id="checkout-event-title">SEPTEMBER CERIA - RMC ARENA</strong><span><i data-lucide="calendar-days"></i><span id="checkout-event-date">20 September 2026</span></span><span><i data-lucide="map-pin"></i><span id="checkout-event-location">Gunung Cupu Sindangkasih Jawa Barat</span></span></div><button class="checkout-event-arrow checkout-event-arrow-prev" type="button" data-event-step="-1" aria-label="Event sebelumnya"><i data-lucide="chevron-left"></i></button><button class="checkout-event-arrow checkout-event-arrow-next" type="button" data-event-step="1" aria-label="Event berikutnya"><i data-lucide="chevron-right"></i></button><div class="checkout-event-dots" id="checkout-event-dots" aria-label="Pilihan event"></div></section>
+        <section class="checkout-event-card" id="checkout-event-card" aria-label="Informasi event"><img id="checkout-event-image" src="/event-poster.png" alt="Poster event RMC ARENA" role="button" tabindex="0"><div class="checkout-event-details"><strong id="checkout-event-title">SEPTEMBER CERIA - RMC ARENA</strong><span><i data-lucide="calendar-days"></i><span id="checkout-event-date">20 September 2026</span></span><span><i data-lucide="map-pin"></i><span id="checkout-event-location">Gunung Cupu Sindangkasih Jawa Barat</span></span></div><button class="checkout-event-arrow checkout-event-arrow-prev" type="button" data-event-step="-1" aria-label="Event sebelumnya"><i data-lucide="chevron-left"></i></button><button class="checkout-event-arrow checkout-event-arrow-next" type="button" data-event-step="1" aria-label="Event berikutnya"><i data-lucide="chevron-right"></i></button><div class="checkout-event-dots" id="checkout-event-dots" aria-label="Pilihan event"></div></section>
+        <div class="note-box" id="event-schedule-note" hidden><div class="note-title">Catatan Event / Jadwal</div><div id="event-schedule-note-text"></div></div>
         <div class="event-tools"><label class="event-select-wrap"><span>Event aktif</span><select class="event-select" id="event-selector" aria-label="Pilih event aktif"></select></label><div class="event-tool-actions"><span class="account-chip" id="account-chip"></span><button class="manage-classes-btn" id="manage-classes-button" type="button"><i data-lucide="settings-2" style="width:15px"></i> Kelas</button><button class="manage-classes-btn" id="duplicate-event-button" type="button"><i data-lucide="copy" style="width:15px"></i> Duplikasi</button><button class="manage-classes-btn" id="edit-event-button" type="button"><i data-lucide="pencil" style="width:15px"></i> Edit Event</button><button class="add-event-btn" id="add-event-top" type="button"><i data-lucide="plus" style="width:16px;height:16px"></i> Event Baru</button></div></div>
         <form id="order-form">
           <div class="order-layout"><div class="order-primary">
@@ -746,7 +750,7 @@
             <h2>Daftar Kelas</h2>
             <div id="class-management-list"></div>
             <div class="event-classes-head"><span>Tambah Kelas</span></div>
-            <form id="new-class-form"><div class="event-class-row"><select id="new-class-bird" class="class-wide" aria-label="Jenis burung" required></select><select id="new-class-name" aria-label="Nama kelas" required></select><input id="new-class-price" class="price-input" data-price-input type="text" inputmode="numeric" maxlength="15" value="55.000" aria-label="Harga tiket" required><select id="new-class-gantangan" aria-label="Gantangan" required></select><input id="new-class-quota" type="number" min="0" value="50" aria-label="Kuota tiket" required><div class="class-row-footer"><label><input id="new-class-highlight" type="checkbox"> Sorot kelas</label><button class="add-class-btn" id="add-class-submit" type="submit">Tambah kelas</button></div></div></form>
+            <form id="new-class-form"><div class="event-class-row"><select id="new-class-bird" class="class-wide" aria-label="Jenis burung" required></select><select id="new-class-name" aria-label="Nama kelas" required></select><input id="new-class-price" class="price-input" data-price-input type="text" inputmode="numeric" maxlength="15" value="55.000" aria-label="Harga tiket" required><select id="new-class-gantangan" aria-label="Gantangan" required></select><input id="new-class-quota" type="number" min="0" value="50" aria-label="Kuota tiket" required><input id="new-class-sesi" maxlength="40" placeholder="Sesi (opsional)" aria-label="Sesi"><input id="new-class-waktu" maxlength="60" placeholder="Waktu / jam" aria-label="Waktu atau jam"><input id="new-class-keterangan" class="class-wide" maxlength="500" placeholder="Keterangan / hadiah (opsional)" aria-label="Keterangan atau hadiah"><div class="class-row-footer"><label><input id="new-class-highlight" type="checkbox"> Sorot kelas</label><button class="add-class-btn" id="add-class-submit" type="submit">Tambah kelas</button></div></div></form>
             <div class="class-page-actions"><button class="dialog-save" id="save-class-quotas" type="button"><i data-lucide="save" style="width:16px;height:16px"></i>Simpan Perubahan</button></div>
           </section>
         </div>
@@ -760,7 +764,7 @@
         <div class="admin-account-page admin-event-form-page">
           <div class="admin-page-heading"><div><h1>Tambah Event</h1><p>Isi informasi kegiatan dan daftar kelas beserta kuotanya.</p></div><button class="admin-text-button" type="button" data-back-events><i data-lucide="arrow-left"></i>Kembali ke Event</button></div>
           <form id="new-event-page-form">
-            <section class="content-panel admin-event-details-form"><h2>Informasi Kegiatan</h2><label><span>Nama Kegiatan</span><input name="title" maxlength="140" required></label><div class="event-input-grid"><label><span>Tanggal Pelaksanaan</span><input name="event_date" type="date" required></label><label><span>Lokasi Kegiatan</span><input name="location" maxlength="220" required></label></div><label class="event-banner-field"><span>Upload Banner Event</span><input id="event-page-banner-input" type="file" accept="image/jpeg,image/png,image/webp"><small>Bentuk banner 16:9. Gambar akan dibuka untuk crop.</small></label><div class="event-banner-preview"><img id="event-page-banner-preview" alt="Pratinjau banner event" hidden></div></section>
+            <section class="content-panel admin-event-details-form"><h2>Informasi Kegiatan</h2><label><span>Nama Kegiatan</span><input name="title" maxlength="140" required></label><div class="event-input-grid"><label><span>Tanggal Pelaksanaan</span><input name="event_date" type="date" required></label><label><span>Lokasi Kegiatan</span><input name="location" maxlength="220" required></label></div><label><span>Catatan Event / Info Jadwal (opsional)</span><textarea name="catatan_event" maxlength="2000" placeholder="Contoh: istirahat 12.00-13.00, pendaftaran ulang pukul 08.00, aturan lomba..."></textarea></label><label class="event-banner-field"><span>Upload Banner Event</span><input id="event-page-banner-input" type="file" accept="image/jpeg,image/png,image/webp"><small>Bentuk banner 16:9. Gambar akan dibuka untuk crop.</small></label><div class="event-banner-preview"><img id="event-page-banner-preview" alt="Pratinjau banner event" hidden></div><div class="event-poster-grid"><label class="event-banner-field"><span>Poster Brosur Hadiah (opsional)</span><input id="event-page-poster-brosur-input" type="file" accept="image/jpeg,image/png,image/webp"><small>Gambar potret tetap utuh dan dapat diperbesar.</small></label><div class="event-banner-preview"><img id="event-page-poster-brosur-preview" alt="Pratinjau brosur hadiah" hidden></div><label class="event-banner-field"><span>Poster Jadwal Lomba (opsional)</span><input id="event-page-poster-jadwal-input" type="file" accept="image/jpeg,image/png,image/webp"><small>Gambar potret tetap utuh dan dapat diperbesar.</small></label><div class="event-banner-preview"><img id="event-page-poster-jadwal-preview" alt="Pratinjau jadwal lomba" hidden></div></div></section>
             <section class="content-panel admin-event-classes-form"><div class="event-classes-head"><h2>Daftar Kelas dan Kuota</h2><button class="admin-primary-button" id="event-page-add-class" type="button"><i data-lucide="plus"></i>Tambah Kelas</button></div><div id="event-page-class-rows"></div><p class="master-data-hint" id="event-master-data-hint" hidden><span>Tambahkan pilihan terlebih dahulu di menu Master Data.</span><button class="admin-text-button" data-go-master-data type="button">Buka Master Data</button></p></section>
             <div class="event-page-actions"><button class="admin-primary-button" type="submit"><i data-lucide="save"></i>Simpan Event</button></div>
           </form>
@@ -830,6 +834,9 @@
         <label class="dialog-field"><span>Judul Banner Event</span><input name="title" maxlength="140" placeholder="Contoh: Lomba Kicau Piala RMC" required></label>
         <label class="dialog-field"><span>Tanggal Event</span><input name="event_date" type="date" required></label>
         <label class="dialog-field"><span>Lokasi Event</span><input name="location" maxlength="220" placeholder="Nama lokasi dan alamat" required></label>
+        <label class="dialog-field"><span>Catatan Event / Info Jadwal (opsional)</span><textarea name="catatan_event" maxlength="2000"></textarea></label>
+        <label class="dialog-field"><span>Poster Brosur Hadiah (opsional)</span><input id="event-modal-poster-brosur-input" type="file" accept="image/jpeg,image/png,image/webp"></label>
+        <label class="dialog-field"><span>Poster Jadwal Lomba (opsional)</span><input id="event-modal-poster-jadwal-input" type="file" accept="image/jpeg,image/png,image/webp"></label>
         <div class="event-settings-row"><label class="dialog-field"><span>Batas tiket per transaksi</span><input name="max_tickets_per_order" type="number" min="1" max="999" value="99" required></label><label class="dialog-field"><span>Durasi hold (menit)</span><input name="hold_minutes" type="number" min="5" max="10080" value="1440" required></label></div>
         <div class="hold-note">Pesanan belum lunas otomatis dibatalkan setelah durasi hold.</div>
         <div id="new-event-class-editor"><div class="event-classes-head"><span>Daftar Kelas & Kuota</span><button class="add-class-btn" id="add-class-row" type="button">+ Tambah Kelas</button></div><div id="event-class-fields"></div></div>
@@ -837,6 +844,7 @@
       </form>
     </dialog>
     <dialog class="event-dialog event-crop-dialog" id="event-banner-crop-dialog"><div class="dialog-head"><div class="dialog-title">Crop Banner Event</div><button class="dialog-close" id="close-event-banner-crop" type="button" aria-label="Tutup"><i data-lucide="x"></i></button></div><div class="event-crop-content"><canvas id="event-banner-crop-canvas" width="960" height="540" aria-label="Pratinjau crop banner"></canvas><label class="event-crop-zoom"><span>Perbesar</span><input id="event-banner-crop-zoom" type="range" min="1" max="3" step="0.01" value="1"></label></div><div class="dialog-actions"><button class="dialog-cancel" id="cancel-event-banner-crop" type="button">Batal</button><button class="dialog-save" id="apply-event-banner-crop" type="button">Gunakan Banner</button></div></dialog>
+    <dialog class="event-lightbox" id="event-lightbox" aria-label="Preview foto event"><div class="event-lightbox-head"><div class="event-lightbox-title" id="event-lightbox-title">Preview Event</div><div class="event-lightbox-actions"><button type="button" id="event-lightbox-zoom-out" aria-label="Perbesar posisi"><i data-lucide="zoom-out"></i></button><button type="button" id="event-lightbox-zoom-in" aria-label="Perbesar gambar"><i data-lucide="zoom-in"></i></button><button type="button" id="event-lightbox-download" aria-label="Unduh gambar"><i data-lucide="download"></i></button><button type="button" id="event-lightbox-close" aria-label="Tutup preview"><i data-lucide="x"></i></button></div></div><div class="event-lightbox-stage" id="event-lightbox-stage"><img id="event-lightbox-image" alt="Preview gambar event"><div class="event-lightbox-nav" id="event-lightbox-nav"></div></div></dialog>
     <dialog class="event-dialog" id="user-manager-dialog"><form><div class="dialog-head"><div class="dialog-title">Akun Pembeli</div><button class="dialog-close" id="close-user-manager" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div id="user-management-list"></div></form></dialog>
     <dialog class="event-dialog" id="admin-account-dialog"><form id="admin-account-form"><div class="dialog-head"><div class="dialog-title" id="admin-account-dialog-title">Tambah Akun</div><button class="dialog-close" id="close-admin-account-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><label class="dialog-field"><span>Nama Lengkap</span><input id="admin-account-name" maxlength="120" required></label><div id="admin-account-admin-fields"><label class="dialog-field"><span>Username</span><input id="admin-account-username" maxlength="120" autocomplete="off"></label><label class="dialog-field account-password-field"><span>Kata Sandi</span><div class="account-secret-input"><input id="admin-account-password" type="password" minlength="8" maxlength="128" autocomplete="new-password"><button type="button" data-toggle-account-secret="admin-account-password" aria-label="Tampilkan kata sandi"><i data-lucide="eye"></i></button></div></label></div><div id="admin-account-buyer-fields" hidden><label class="dialog-field"><span>Nomor WA (+62)</span><input id="admin-account-phone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="24"></label><label class="dialog-field account-address-field"><span>Alamat</span><textarea id="admin-account-address" maxlength="240"></textarea></label><label class="dialog-field account-pin-field" id="admin-account-pin-field"><span>PIN (4-6 angka)</span><div class="account-secret-input"><input id="admin-account-pin" inputmode="numeric" pattern="[0-9]*" type="password" minlength="4" maxlength="6"><button type="button" data-toggle-account-secret="admin-account-pin" aria-label="Tampilkan PIN"><i data-lucide="eye"></i></button></div></label></div><div class="auth-error" id="admin-account-error" aria-live="polite"></div><div class="dialog-actions"><button class="dialog-cancel" id="cancel-admin-account-dialog" type="button">Batal</button><button class="dialog-save" id="save-admin-account" type="submit">Simpan</button></div></form></dialog>
   </div>
@@ -925,6 +933,12 @@
     let eventTransitionLock = false;
     let pendingProfilePhoto = '';
     let pendingEventBanner = '';
+    let pendingPosterBrosur = '';
+    let pendingPosterJadwal = '';
+    let eventLightboxPhotos = [];
+    let eventLightboxIndex = 0;
+    let eventLightboxScale = 1;
+    let eventLightboxPan = { x: 0, y: 0 };
     let cropSourceImage = null;
     let cropPosition = { x: 0, y: 0 };
     let toastTimer;
@@ -1174,7 +1188,7 @@
         const lowStock = !soldOut && liveRemaining <= Math.max(2, Math.ceil(item.kuota_total * 0.1));
         const flag = soldOut ? '<span class="quota-flag sold-out">SOLD OUT</span>' : lowStock ? '<span class="quota-flag">HAMPIR HABIS</span>' : '';
         return `<tr data-id="${item.id}" class="${item.is_highlight ? 'highlight' : ''}">
-          <td class="col-no">${item.no_urut}</td><td class="col-bird" title="${escapeHtml(item.jenis_burung)}">${escapeHtml(item.jenis_burung)}</td><td class="col-class" title="${escapeHtml(item.kelas)}">${escapeHtml(item.kelas)}</td><td class="col-price price-cell">${rupiahTableCell(item.harga)}</td><td class="col-g">${escapeHtml(item.gantangan)}</td><td class="col-quota">${liveRemaining}/${safeNumber(item.kuota_total)}${flag}</td>
+          <td class="col-no">${item.no_urut}</td><td class="col-bird" title="${escapeHtml(item.jenis_burung)}">${escapeHtml(item.jenis_burung)}</td><td class="col-class" title="${escapeHtml([item.sesi ? `Sesi ${item.sesi}` : '', item.waktu, item.keterangan].filter(Boolean).join(' · '))}">${escapeHtml(item.kelas)}${item.sesi || item.waktu ? `<small style="display:block;color:#777">${escapeHtml([item.sesi ? `Sesi ${item.sesi}` : '', item.waktu].filter(Boolean).join(' · '))}</small>` : ''}</td><td class="col-price price-cell">${rupiahTableCell(item.harga)}</td><td class="col-g">${escapeHtml(item.gantangan)}</td><td class="col-quota">${liveRemaining}/${safeNumber(item.kuota_total)}${flag}</td>
           <td class="col-qty"><div class="qty-control"><button type="button" class="qty-btn qty-minus" aria-label="Kurangi ${escapeHtml(item.jenis_burung)}" data-change="-1" ${quantity === 0 ? 'disabled' : ''}>−</button><span class="qty-value" data-quantity>${quantity}</span><button type="button" class="qty-btn qty-plus" aria-label="Tambah ${escapeHtml(item.jenis_burung)}" data-change="1" ${liveRemaining === 0 ? 'disabled' : ''}>+</button></div></td><td class="col-total total-cell" data-subtotal>${rupiahTableCell(safeNumber(item.harga) * quantity)}</td>
         </tr>`;
       }).join('') || '<tr><td colspan="8" class="empty-state">Kelas tidak ditemukan.</td></tr>';
@@ -1354,11 +1368,18 @@
         form.elements.event_date.value = eventItem.event_date;
         form.elements.location.value = eventItem.location;
         pendingEventBanner = eventItem.banner_data || '';
+        pendingPosterBrosur = eventItem.poster_brosur_data || '';
+        pendingPosterJadwal = eventItem.poster_jadwal_data || '';
+        form.elements.catatan_event.value = eventItem.catatan_event || '';
         const preview = document.getElementById('event-page-banner-preview');
         if (preview) {
           preview.src = pendingEventBanner;
           preview.hidden = !pendingEventBanner;
         }
+        const posterBrosurPreview = document.getElementById('event-page-poster-brosur-preview');
+        const posterJadwalPreview = document.getElementById('event-page-poster-jadwal-preview');
+        if (posterBrosurPreview) { posterBrosurPreview.src = pendingPosterBrosur; posterBrosurPreview.hidden = !pendingPosterBrosur; }
+        if (posterJadwalPreview) { posterJadwalPreview.src = pendingPosterJadwal; posterJadwalPreview.hidden = !pendingPosterJadwal; }
         title.textContent = 'Edit Event';
         subtitle.textContent = 'Perbarui informasi kegiatan, kelas, harga, dan kuota.';
         submit.innerHTML = '<i data-lucide="save"></i>Simpan Perubahan';
@@ -1371,9 +1392,19 @@
           harga: item.harga,
           kuota: item.kuota_total,
           sold: item.kuota_total - item.kuota_tersisa,
-          is_highlight: item.is_highlight
+          is_highlight: item.is_highlight,
+          sesi: item.sesi || '',
+          waktu: item.waktu || '',
+          keterangan: item.keterangan || ''
         }));
       } else {
+        pendingEventBanner = '';
+        pendingPosterBrosur = '';
+        pendingPosterJadwal = '';
+        const posterBrosurPreview = document.getElementById('event-page-poster-brosur-preview');
+        const posterJadwalPreview = document.getElementById('event-page-poster-jadwal-preview');
+        if (posterBrosurPreview) posterBrosurPreview.hidden = true;
+        if (posterJadwalPreview) posterJadwalPreview.hidden = true;
         title.textContent = 'Tambah Event';
         subtitle.textContent = 'Isi informasi kegiatan dan daftar kelas beserta kuotanya.';
         submit.innerHTML = '<i data-lucide="save"></i>Simpan Event';
@@ -1390,7 +1421,7 @@
       if (values.id) row.dataset.classId = values.id;
       row.dataset.sold = Number(values.sold || 0);
       row.dataset.isHighlight = values.is_highlight ? '1' : '0';
-      row.innerHTML = `<label><span>Jenis Burung</span><select data-event-field="jenis_burung" required>${masterDataOptions('bird', values.jenis_burung || '')}</select></label><label><span>Nama Kelas</span><select data-event-field="kelas" required>${masterDataOptions('class', values.kelas || '')}</select></label><label><span>Gantangan</span><select data-event-field="gantangan" required>${masterDataOptions('gantangan', values.gantangan || '')}</select></label><label><span>Harga</span><input class="price-input" data-price-input data-event-field="harga" type="text" inputmode="numeric" maxlength="15" value="${formatPriceInput(values.harga ?? 55000)}" required></label><label><span>Kuota</span><input data-event-field="kuota" type="number" min="${row.dataset.sold}" max="1000000" value="${Number(values.kuota ?? 50)}" required></label><div class="event-page-row-actions"><button class="admin-icon-button" type="button" data-duplicate-event-class title="Duplikat Kelas" aria-label="Duplikat kelas"><i data-lucide="copy"></i><span>Duplikat Kelas</span></button><button class="admin-icon-button danger" type="button" data-remove-event-class title="Hapus kelas" aria-label="Hapus kelas"><i data-lucide="trash-2"></i></button></div>`;
+      row.innerHTML = `<label><span>Jenis Burung</span><select data-event-field="jenis_burung" required>${masterDataOptions('bird', values.jenis_burung || '')}</select></label><label><span>Nama Kelas</span><select data-event-field="kelas" required>${masterDataOptions('class', values.kelas || '')}</select></label><label><span>Gantangan</span><select data-event-field="gantangan" required>${masterDataOptions('gantangan', values.gantangan || '')}</select></label><label><span>Harga</span><input class="price-input" data-price-input data-event-field="harga" type="text" inputmode="numeric" maxlength="15" value="${formatPriceInput(values.harga ?? 55000)}" required></label><label><span>Kuota</span><input data-event-field="kuota" type="number" min="${row.dataset.sold}" max="1000000" value="${Number(values.kuota ?? 50)}" required></label><label><span>Sesi (opsional)</span><input data-event-field="sesi" maxlength="40" placeholder="Contoh: 1" value="${escapeHtml(values.sesi || '')}"></label><label><span>Waktu / Jam (opsional)</span><input data-event-field="waktu" maxlength="60" placeholder="10.00 - 10.20" value="${escapeHtml(values.waktu || '')}"></label><label class="event-class-wide-field"><span>Keterangan / Hadiah (opsional)</span><input data-event-field="keterangan" maxlength="500" placeholder="Info hadiah atau penyesuaian kuota" value="${escapeHtml(values.keterangan || '')}"></label><div class="event-page-row-actions"><button class="admin-icon-button" type="button" data-duplicate-event-class title="Duplikat Kelas" aria-label="Duplikat kelas"><i data-lucide="copy"></i><span>Duplikat Kelas</span></button><button class="admin-icon-button danger" type="button" data-remove-event-class title="Hapus kelas" aria-label="Hapus kelas"><i data-lucide="trash-2"></i></button></div>`;
       document.getElementById('event-page-class-rows').append(row);
       row.classList.add('is-new');
       setTimeout(() => row.classList.remove('is-new'), 400);
@@ -1509,12 +1540,15 @@
           gantangan: value('gantangan'),
           harga: parsePriceInput(value('harga')),
           kuota: Number(value('kuota')),
-          is_highlight: row.dataset.isHighlight === '1'
+          is_highlight: row.dataset.isHighlight === '1',
+          sesi: value('sesi'),
+          waktu: value('waktu'),
+          keterangan: value('keterangan')
         };
       });
       submit.disabled = true;
       try {
-        const eventDetails = { title: formData.get('title').trim(), event_date: formData.get('event_date'), location: formData.get('location').trim(), banner_data: pendingEventBanner, classes: eventClasses };
+        const eventDetails = { title: formData.get('title').trim(), event_date: formData.get('event_date'), location: formData.get('location').trim(), banner_data: pendingEventBanner, poster_brosur_data: pendingPosterBrosur, poster_jadwal_data: pendingPosterJadwal, catatan_event: formData.get('catatan_event')?.trim() || '', classes: eventClasses };
         const result = eventFormMode === 'edit'
           ? await api(`/api/events/${eventFormEventId}`, { method: 'PATCH', body: JSON.stringify(eventDetails) })
           : await api('/api/events', { method: 'POST', body: JSON.stringify(eventDetails) });
@@ -1539,6 +1573,22 @@
         return `<button class="home-event-card ${finished ? 'is-finished' : ''}" type="button" data-home-event-id="${event.id}" data-event-finished="${finished}" style="--card-delay:${Math.min(index * 70, 490)}ms" aria-label="${finished ? 'Lihat event selesai' : 'Pilih event'} ${escapeHtml(event.title)}"><img src="${escapeHtml(banner)}" alt="Banner ${escapeHtml(event.title)}">${finished ? '<span class="home-event-status">SELESAI</span>' : ''}<span class="home-event-info"><span class="home-event-marquee" data-marquee><span class="seamless-track" data-marquee-track><strong class="home-event-title">${title}</strong><strong class="home-event-title marquee-copy" aria-hidden="true">${title}</strong></span></span><span class="home-event-meta"><i data-lucide="calendar-days"></i><span>${escapeHtml(formatEventDate(event.event_date))}</span></span><span class="home-event-meta"><i data-lucide="map-pin"></i><span class="home-event-marquee-location" data-marquee-location><span class="seamless-track" data-marquee-track><span>${location}</span><span class="marquee-copy" aria-hidden="true">${location}</span></span></span></span></span></button>`;
       }).join('');
       grid.querySelectorAll('.home-event-card').forEach((card) => {
+        const eventItem = visibleEvents.find((item) => String(item.id) === card.dataset.homeEventId);
+        const photos = getEventPhotos(eventItem);
+        const image = card.querySelector('img');
+        let photoIndex = 0;
+        if (photos.length > 1) {
+          const timer = window.setInterval(() => {
+            photoIndex = (photoIndex + 1) % photos.length;
+            if (image) { image.style.opacity = '0'; setTimeout(() => { image.src = photos[photoIndex]; image.style.opacity = '1'; }, 180); }
+          }, 3000);
+          card.dataset.photoTimer = String(timer);
+        }
+        image?.addEventListener('click', (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          openEventLightbox(eventItem, photoIndex);
+        });
         card.addEventListener('animationend', () => {
           card.style.animation = 'none';
         }, { once: true });
@@ -1552,6 +1602,131 @@
       document.getElementById('home-empty').hidden = visibleEvents.length > 0;
       lucide.createIcons();
     }
+
+    function getEventPhotos(eventItem) {
+      if (!eventItem) return ['/event-poster.png'];
+      return [...new Set([
+        eventItem.banner_data || '',
+        eventItem.poster_brosur_data || '',
+        eventItem.poster_jadwal_data || ''
+      ].filter(Boolean))];
+    }
+
+    let checkoutPhotoIndex = 0;
+    let checkoutPhotoTimer = null;
+    let checkoutPhotoList = [];
+
+    function resetCheckoutPhotoTimer() {
+      if (checkoutPhotoTimer) clearInterval(checkoutPhotoTimer);
+      checkoutPhotoTimer = null;
+      if (checkoutPhotoList.length <= 1) return;
+      checkoutPhotoTimer = window.setInterval(() => {
+        checkoutPhotoIndex = (checkoutPhotoIndex + 1) % checkoutPhotoList.length;
+        showCheckoutEventPhoto(checkoutPhotoIndex);
+      }, 3000);
+    }
+
+    function showCheckoutEventPhoto(index) {
+      const image = document.getElementById('checkout-event-image');
+      if (!image || !checkoutPhotoList.length) return;
+      checkoutPhotoIndex = (index + checkoutPhotoList.length) % checkoutPhotoList.length;
+      image.style.opacity = '0';
+      image.style.transform = 'translateX(18px)';
+      setTimeout(() => {
+        image.src = checkoutPhotoList[checkoutPhotoIndex];
+        image.style.opacity = '1';
+        image.style.transform = 'translateX(0)';
+      }, 180);
+      resetCheckoutPhotoTimer();
+    }
+
+    function syncCheckoutEventPhotos() {
+      checkoutPhotoList = getEventPhotos(activeEvent);
+      checkoutPhotoIndex = 0;
+      const image = document.getElementById('checkout-event-image');
+      if (image) {
+        image.src = checkoutPhotoList[0] || '/event-poster.png';
+        image.onclick = () => openEventLightbox(activeEvent, checkoutPhotoIndex);
+        image.onkeydown = (event) => { if (event.key === 'Enter' || event.key === ' ') openEventLightbox(activeEvent, checkoutPhotoIndex); };
+      }
+      resetCheckoutPhotoTimer();
+    }
+
+    function openEventLightbox(eventItem, index = 0) {
+      const dialog = document.getElementById('event-lightbox');
+      eventLightboxPhotos = getEventPhotos(eventItem);
+      eventLightboxIndex = (index + eventLightboxPhotos.length) % eventLightboxPhotos.length;
+      eventLightboxScale = 1;
+      eventLightboxPan = { x: 0, y: 0 };
+      document.getElementById('event-lightbox-title').textContent = eventItem?.title || 'Preview Event';
+      if (checkoutPhotoTimer) clearInterval(checkoutPhotoTimer);
+      document.querySelectorAll('[data-photo-timer]').forEach((card) => {
+        const timer = Number(card.dataset.photoTimer);
+        if (timer) clearInterval(timer);
+      });
+      renderEventLightboxPhoto();
+      if (!dialog.open) dialog.showModal();
+    }
+
+    function renderEventLightboxPhoto() {
+      const image = document.getElementById('event-lightbox-image');
+      const stage = document.getElementById('event-lightbox-stage');
+      if (!image || !stage) return;
+      image.onload = () => {
+        const scale = Math.min((stage.clientWidth * 0.92) / image.naturalWidth, (stage.clientHeight * 0.92) / image.naturalHeight);
+        image.dataset.baseScale = String(Math.max(scale, 0.1));
+        applyEventLightboxTransform();
+      };
+      image.src = eventLightboxPhotos[eventLightboxIndex] || '/event-poster.png';
+      const nav = document.getElementById('event-lightbox-nav');
+      nav.innerHTML = eventLightboxPhotos.length > 1 ? eventLightboxPhotos.map((_, index) => `<button type="button" class="${index === eventLightboxIndex ? 'active' : ''}" data-lightbox-index="${index}" aria-label="Foto ${index + 1}"></button>`).join('') : '';
+      nav.querySelectorAll('[data-lightbox-index]').forEach((button) => button.addEventListener('click', () => {
+        eventLightboxIndex = Number(button.dataset.lightboxIndex);
+        eventLightboxScale = 1; eventLightboxPan = { x: 0, y: 0 }; renderEventLightboxPhoto();
+      }));
+    }
+
+    function applyEventLightboxTransform() {
+      const image = document.getElementById('event-lightbox-image');
+      if (!image) return;
+      const base = Number(image.dataset.baseScale || 1);
+      image.style.width = `${image.naturalWidth * base * eventLightboxScale}px`;
+      image.style.height = `${image.naturalHeight * base * eventLightboxScale}px`;
+      image.style.transform = `translate(calc(-50% + ${eventLightboxPan.x}px), calc(-50% + ${eventLightboxPan.y}px))`;
+    }
+
+    document.getElementById('event-lightbox-zoom-in')?.addEventListener('click', () => { eventLightboxScale = Math.min(5, eventLightboxScale * 1.25); applyEventLightboxTransform(); });
+    document.getElementById('event-lightbox-zoom-out')?.addEventListener('click', () => { eventLightboxScale = Math.max(0.5, eventLightboxScale / 1.25); applyEventLightboxTransform(); });
+    document.getElementById('event-lightbox-close')?.addEventListener('click', () => { document.getElementById('event-lightbox').close(); resetCheckoutPhotoTimer(); });
+    document.getElementById('event-lightbox')?.addEventListener('click', (event) => { if (event.target === event.currentTarget) { event.currentTarget.close(); resetCheckoutPhotoTimer(); } });
+    document.getElementById('event-lightbox')?.addEventListener('close', async () => {
+      resetCheckoutPhotoTimer();
+      try { renderHomeEvents(await api('/api/events')); } catch (error) { console.error(error); }
+    });
+    document.getElementById('event-lightbox')?.addEventListener('cancel', () => resetCheckoutPhotoTimer());
+
+    document.getElementById('event-lightbox-download')?.addEventListener('click', async () => {
+      const source = eventLightboxPhotos[eventLightboxIndex];
+      if (!source) return;
+      try {
+        const response = await fetch(source);
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `RMC-Arena-${document.getElementById('event-lightbox-title').textContent.replace(/[^a-z0-9]+/gi, '-')}-${eventLightboxIndex + 1}.jpg`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch { showToast('Gambar tidak dapat diunduh.', 'error'); }
+    });
+
+    const lightboxStage = document.getElementById('event-lightbox-stage');
+    let lightboxDragging = false;
+    let lightboxStart = null;
+    lightboxStage?.addEventListener('pointerdown', (event) => { lightboxDragging = true; lightboxStart = { x: event.clientX - eventLightboxPan.x, y: event.clientY - eventLightboxPan.y }; lightboxStage.setPointerCapture(event.pointerId); lightboxStage.classList.add('dragging'); });
+    lightboxStage?.addEventListener('pointermove', (event) => { if (!lightboxDragging) return; eventLightboxPan = { x: event.clientX - lightboxStart.x, y: event.clientY - lightboxStart.y }; applyEventLightboxTransform(); });
+    lightboxStage?.addEventListener('pointerup', () => { lightboxDragging = false; lightboxStage.classList.remove('dragging'); });
+    lightboxStage?.addEventListener('wheel', (event) => { event.preventDefault(); eventLightboxScale = Math.max(0.5, Math.min(5, eventLightboxScale + (event.deltaY < 0 ? 0.12 : -0.12))); applyEventLightboxTransform(); }, { passive: false });
 
     document.getElementById('home-search').addEventListener('input', async () => {
       try { renderHomeEvents(await api('/api/events')); }
@@ -1602,6 +1777,13 @@
       document.getElementById('checkout-event-title').textContent = activeEvent.title;
       document.getElementById('checkout-event-date').textContent = formatEventDate(activeEvent.event_date);
       document.getElementById('checkout-event-location').textContent = activeEvent.location.replace(/\s+-\s+/g, ' ');
+      const scheduleNote = document.getElementById('event-schedule-note');
+      const scheduleText = document.getElementById('event-schedule-note-text');
+      if (scheduleNote && scheduleText) {
+        scheduleText.textContent = activeEvent.catatan_event || '';
+        scheduleNote.hidden = !activeEvent.catatan_event;
+      }
+      syncCheckoutEventPhotos();
       classes = await api(`/api/kelas?event_id=${activeEvent.id}`);
       renderClasses();
       const eventFinished = isEventFinished(activeEvent);
@@ -1647,10 +1829,44 @@
         if (day) day.tickets += Number(order.total_tiket) || 0;
       });
       const maxTickets = Math.max(1, ...days.map((day) => day.tickets));
-      setHtml('admin-ticket-chart', days.map((day) => `<div class="admin-chart-day"><span class="admin-chart-value">${number.format(day.tickets)}</span><div class="admin-chart-track"><span class="admin-chart-bar" style="height:${Math.max(4, day.tickets / maxTickets * 100)}%"></span></div><span>${escapeHtml(day.label)}</span></div>`).join(''));
+      setHtml('admin-ticket-chart', days.map((day) => {
+        const dateText = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${day.key}T00:00:00`));
+        return `<div class="admin-chart-day" title="${escapeHtml(dateText)}: ${number.format(day.tickets)} tiket"><span class="admin-chart-tooltip">${escapeHtml(dateText)}<br>${number.format(day.tickets)} tiket</span><span class="admin-chart-value">${number.format(day.tickets)}</span><div class="admin-chart-track"><span class="admin-chart-bar" style="height:${Math.max(4, day.tickets / maxTickets * 100)}%"></span></div><span>${escapeHtml(day.label)}</span></div>`;
+      }).join(''));
+      const averageTickets = Math.round(days.reduce((sum, day) => sum + day.tickets, 0) / 7);
+      setText('dashboard-revenue-detail', `${number.format(summary.total_transaksi || 0)} transaksi tercatat`);
+      setText('dashboard-tickets-detail', `Rata-rata ${number.format(averageTickets)} tiket/hari`);
+      setText('dashboard-pending-detail', `${number.format(orders.filter((order) => order.status_bayar === 'BELUM LUNAS').length)} menunggu konfirmasi`);
+
+      const activeOrNearest = [...events]
+        .filter((event) => !event.is_archived)
+        .sort((a, b) => {
+          const aActive = a.is_active === 1 ? 0 : 1;
+          const bActive = b.is_active === 1 ? 0 : 1;
+          return aActive - bActive || String(a.event_date).localeCompare(String(b.event_date));
+        })[0];
+      if (activeOrNearest) {
+        let remaining = 0;
+        try {
+          const classes = await api(`/api/kelas?event_id=${activeOrNearest.id}`);
+          remaining = classes.reduce((sum, item) => sum + (Number(item.kuota_tersisa) || 0), 0);
+        } catch (error) { console.error('Gagal memuat kuota event dashboard:', error); }
+        const status = activeOrNearest.is_active === 1 ? 'Aktif' : (activeOrNearest.event_date >= new Date().toISOString().slice(0, 10) ? 'Terjadwal' : 'Selesai');
+        setHtml('admin-event-summary-info', `<strong>${escapeHtml(activeOrNearest.title)}</strong><span>${escapeHtml(formatEventDate(activeOrNearest.event_date))} · ${escapeHtml(activeOrNearest.location)}</span><div class="admin-event-summary-meta"><span class="${activeOrNearest.is_active === 1 ? 'status-active' : ''}">${status}</span><span>Sisa slot ${number.format(remaining)}</span></div>`);
+        document.getElementById('admin-event-summary').dataset.eventId = String(activeOrNearest.id);
+        setText('dashboard-event-detail', `${number.format(remaining)} slot tersisa`);
+      } else {
+        setHtml('admin-event-summary-info', '<strong>Belum ada event terdekat</strong><span>Buat event baru untuk memulai operasional.</span>');
+        setText('dashboard-event-detail', 'Belum ada event aktif');
+      }
+
       const recent = orders.slice(0, 5);
       setHtml('admin-recent-transactions', recent.length
-        ? recent.map((order) => `<article class="admin-transaction-row"><div><strong>${escapeHtml(order.nama_pemesan)}</strong><small>${escapeHtml(order.kode_urut)} · ${escapeHtml(order.event_title || 'Event')}</small></div><div class="admin-transaction-total">${formatRupiah(order.total_bayar)}<small class="admin-transaction-status">${escapeHtml(order.status_bayar)}</small></div></article>`).join('')
+        ? recent.map((order) => {
+          const waiting = order.status_bayar === 'BELUM LUNAS';
+          const ownerName = order.nama_pemesan || '-';
+          return `<article class="admin-transaction-row" data-dashboard-order-id="${order.id}"><div><strong>${escapeHtml(ownerName)}</strong><small>${escapeHtml(order.kode_urut)} · ${escapeHtml(order.event_title || 'Event')} · ${number.format(order.total_tiket || 0)} tiket</small></div><div><div class="admin-transaction-total">${formatRupiah(order.total_bayar)}<small class="admin-transaction-status">${escapeHtml(order.status_bayar)}</small></div><div class="admin-transaction-actions"><button type="button" class="${waiting ? 'confirm' : ''}" data-dashboard-order-action="${waiting ? 'approve' : 'open'}">${waiting ? 'Konfirmasi' : 'Buka Rekap'}</button></div></div></article>`;
+        }).join('')
         : '<div class="admin-dashboard-empty">Belum ada transaksi.</div>');
       lucide.createIcons();
     }
@@ -2676,7 +2892,7 @@
     function addEventClassRow() {
       const row = document.createElement('div');
       row.className = 'event-class-row';
-      row.innerHTML = `<input data-field="jenis_burung" class="class-wide" placeholder="Jenis burung" maxlength="80" required><input data-field="kelas" placeholder="Nama kelas" maxlength="80" required><input data-field="harga" type="number" min="0" step="1000" value="55000" aria-label="Harga tiket" required><input data-field="gantangan" placeholder="Gantangan (G24)" maxlength="30" required><input data-field="kuota" type="number" min="0" max="1000000" value="50" aria-label="Kuota tiket" required><div class="class-row-footer"><label><input data-field="is_highlight" type="checkbox"> Sorot kelas</label><button class="remove-class-btn" type="button" data-remove-class>Hapus kelas</button></div>`;
+      row.innerHTML = `<input data-field="jenis_burung" class="class-wide" placeholder="Jenis burung" maxlength="80" required><input data-field="kelas" placeholder="Nama kelas" maxlength="80" required><input data-field="harga" type="number" min="0" step="1000" value="55000" aria-label="Harga tiket" required><input data-field="gantangan" placeholder="Gantangan (G24)" maxlength="30" required><input data-field="kuota" type="number" min="0" max="1000000" value="50" aria-label="Kuota tiket" required><input data-field="sesi" placeholder="Sesi (opsional)" maxlength="40"><input data-field="waktu" placeholder="Waktu 10.00 - 10.20" maxlength="60"><input data-field="keterangan" class="class-wide" placeholder="Keterangan / hadiah (opsional)" maxlength="500"><div class="class-row-footer"><label><input data-field="is_highlight" type="checkbox"> Sorot kelas</label><button class="remove-class-btn" type="button" data-remove-class>Hapus kelas</button></div>`;
       eventClassFields.append(row);
     }
     function openEventDialog(mode = 'create', sourceEvent = activeEvent) {
@@ -2691,6 +2907,9 @@
       const holdMinutesInput = form.querySelector('[name="hold_minutes"]');
       const submit = form.querySelector('[type="submit"]');
       pendingEventBanner = mode === 'edit' || mode === 'duplicate' ? (sourceEvent.banner_data || '') : '';
+      pendingPosterBrosur = mode === 'edit' || mode === 'duplicate' ? (sourceEvent.poster_brosur_data || '') : '';
+      pendingPosterJadwal = mode === 'edit' || mode === 'duplicate' ? (sourceEvent.poster_jadwal_data || '') : '';
+      form.querySelector('[name="catatan_event"]').value = mode === 'edit' || mode === 'duplicate' ? (sourceEvent.catatan_event || '') : '';
       const preview = document.getElementById('event-page-banner-preview');
       if (preview) {
         preview.src = pendingEventBanner;
@@ -2753,6 +2972,29 @@
       reader.readAsDataURL(file);
     });
 
+    function attachPosterInput(inputId, targetSetter, previewId) {
+      document.getElementById(inputId)?.addEventListener('change', (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
+          showToast('Pilih poster JPG, PNG, atau WebP maksimal 8 MB.', 'warning');
+          event.target.value = '';
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          targetSetter(String(reader.result));
+          const preview = document.getElementById(previewId);
+          if (preview) { preview.src = String(reader.result); preview.hidden = false; }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    attachPosterInput('event-page-poster-brosur-input', (value) => { pendingPosterBrosur = value; }, 'event-page-poster-brosur-preview');
+    attachPosterInput('event-page-poster-jadwal-input', (value) => { pendingPosterJadwal = value; }, 'event-page-poster-jadwal-preview');
+    attachPosterInput('event-modal-poster-brosur-input', (value) => { pendingPosterBrosur = value; });
+    attachPosterInput('event-modal-poster-jadwal-input', (value) => { pendingPosterJadwal = value; });
+
     document.getElementById('event-banner-crop-zoom')?.addEventListener('input', drawEventBannerCrop);
     const cropCanvas = document.getElementById('event-banner-crop-canvas');
     let cropDragging = false;
@@ -2774,6 +3016,32 @@
 
     document.getElementById('add-event-top').addEventListener('click', openNewEventPage);
     document.getElementById('dashboard-create-event').addEventListener('click', openNewEventPage);
+    document.getElementById('dashboard-open-event')?.addEventListener('click', () => {
+      const eventId = document.getElementById('admin-event-summary')?.dataset.eventId;
+      if (!eventId) return openNewEventPage();
+      activateView('order');
+      const selector = document.getElementById('event-selector');
+      if (selector) {
+        selector.value = eventId;
+        selector.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+    document.getElementById('admin-recent-transactions')?.addEventListener('click', async (event) => {
+      const row = event.target.closest('[data-dashboard-order-id]');
+      const action = event.target.closest('[data-dashboard-order-action]');
+      if (!row || !action) return;
+      if (action.dataset.dashboardOrderAction === 'open') {
+        activateView('history');
+        return;
+      }
+      const orderId = Number(row.dataset.dashboardOrderId);
+      const order = (await api('/api/pesanan')).find((item) => item.id === orderId);
+      if (!order) return;
+      if (!await confirmAction('Konfirmasi Pembayaran?', `Pesanan ${order.kode_urut} · ${order.nama_pemesan || '-'} · ${formatRupiah(order.total_bayar)}`, 'Konfirmasi')) return;
+      await api(`/api/pesanan/${orderId}/status`, { method: 'PATCH', body: JSON.stringify({ status_bayar: 'LUNAS' }) });
+      await loadAdminDashboard();
+      showToast('Pembayaran berhasil dikonfirmasi.');
+    });
     document.getElementById('add-event-list').addEventListener('click', openNewEventPage);
     document.querySelectorAll('[data-back-events]').forEach((button) => button.addEventListener('click', () => activateView('order')));
     document.getElementById('dashboard-open-report').addEventListener('click', () => activateView('history'));
@@ -2797,12 +3065,15 @@
         harga: Number(row.querySelector('[data-field="harga"]').value),
         gantangan: row.querySelector('[data-field="gantangan"]').value.trim(),
         kuota: Number(row.querySelector('[data-field="kuota"]').value),
-        is_highlight: row.querySelector('[data-field="is_highlight"]').checked
+        is_highlight: row.querySelector('[data-field="is_highlight"]').checked,
+        sesi: row.querySelector('[data-field="sesi"]')?.value.trim() || '',
+        waktu: row.querySelector('[data-field="waktu"]')?.value.trim() || '',
+        keterangan: row.querySelector('[data-field="keterangan"]')?.value.trim() || ''
       }));
       const saveButton = form.querySelector('[type="submit"]');
       saveButton.disabled = true;
       try {
-        const eventDetails = { title: formData.get('title'), event_date: formData.get('event_date'), location: formData.get('location'), banner_data: pendingEventBanner, max_tickets_per_order: Number(formData.get('max_tickets_per_order')), hold_minutes: Number(formData.get('hold_minutes')) };
+        const eventDetails = { title: formData.get('title'), event_date: formData.get('event_date'), location: formData.get('location'), banner_data: pendingEventBanner, poster_brosur_data: pendingPosterBrosur, poster_jadwal_data: pendingPosterJadwal, catatan_event: formData.get('catatan_event')?.trim() || '', max_tickets_per_order: Number(formData.get('max_tickets_per_order')), hold_minutes: Number(formData.get('hold_minutes')) };
         if (eventDialogMode === 'create') {
           await api('/api/events', { method: 'POST', body: JSON.stringify({ ...eventDetails, classes: eventClasses }) });
         } else if (eventDialogMode === 'edit') {
@@ -3154,7 +3425,7 @@
         document.getElementById('class-event-label').textContent = activeEvent.title;
         document.getElementById('class-management-list').innerHTML = eventClasses.map((item) => {
           const sold = item.kuota_total - item.kuota_tersisa;
-          return `<div class="class-management-row" data-managed-class="${item.id}"><div class="class-edit-grid"><select class="class-wide" data-edit-field="jenis_burung" aria-label="Jenis burung">${masterDataOptions('bird', item.jenis_burung)}</select><select data-edit-field="kelas" aria-label="Nama kelas">${masterDataOptions('class', item.kelas)}</select><input class="price-input" data-price-input type="text" inputmode="numeric" maxlength="15" data-edit-field="harga" value="${formatPriceInput(item.harga)}" aria-label="Harga"><select data-edit-field="gantangan" aria-label="Gantangan">${masterDataOptions('gantangan', item.gantangan)}</select><input type="number" min="${sold}" max="1000000" data-edit-field="kuota_total" value="${item.kuota_total}" aria-label="Kuota total"></div><div class="class-management-meta"><label><input type="checkbox" data-edit-field="is_highlight" ${item.is_highlight ? 'checked' : ''}> Highlight</label><span>Terjual ${sold} · sisa ${item.kuota_tersisa}</span><button type="button" data-delete-class>Hapus</button></div></div>`;
+          return `<div class="class-management-row" data-managed-class="${item.id}"><div class="class-edit-grid"><select class="class-wide" data-edit-field="jenis_burung" aria-label="Jenis burung">${masterDataOptions('bird', item.jenis_burung)}</select><select data-edit-field="kelas" aria-label="Nama kelas">${masterDataOptions('class', item.kelas)}</select><input class="price-input" data-price-input type="text" inputmode="numeric" maxlength="15" data-edit-field="harga" value="${formatPriceInput(item.harga)}" aria-label="Harga"><select data-edit-field="gantangan" aria-label="Gantangan">${masterDataOptions('gantangan', item.gantangan)}</select><input type="number" min="${sold}" max="1000000" data-edit-field="kuota_total" value="${item.kuota_total}" aria-label="Kuota total"><input maxlength="40" data-edit-field="sesi" value="${escapeHtml(item.sesi || '')}" placeholder="Sesi (opsional)" aria-label="Sesi"><input maxlength="60" data-edit-field="waktu" value="${escapeHtml(item.waktu || '')}" placeholder="Waktu / jam" aria-label="Waktu atau jam"><input class="class-wide" maxlength="500" data-edit-field="keterangan" value="${escapeHtml(item.keterangan || '')}" placeholder="Keterangan / hadiah (opsional)" aria-label="Keterangan atau hadiah"></div><div class="class-management-meta"><label><input type="checkbox" data-edit-field="is_highlight" ${item.is_highlight ? 'checked' : ''}> Highlight</label><span>Terjual ${sold} · sisa ${item.kuota_tersisa}</span><button type="button" data-delete-class>Hapus</button></div></div>`;
         }).join('');
         lucide.createIcons();
       } catch (error) { showToast(error.message); }
@@ -3171,6 +3442,9 @@
             harga: parsePriceInput(value('harga').value),
             gantangan: value('gantangan').value.trim(),
             kuota_total: Number(value('kuota_total').value),
+            sesi: value('sesi')?.value.trim() || '',
+            waktu: value('waktu')?.value.trim() || '',
+            keterangan: value('keterangan')?.value.trim() || '',
             is_highlight: value('is_highlight').checked
           }) });
         }));
@@ -3199,11 +3473,14 @@
         harga: parsePriceInput(document.getElementById('new-class-price').value),
         gantangan: document.getElementById('new-class-gantangan').value.trim(),
         kuota: Number(document.getElementById('new-class-quota').value),
+        sesi: document.getElementById('new-class-sesi').value.trim(),
+        waktu: document.getElementById('new-class-waktu').value.trim(),
+        keterangan: document.getElementById('new-class-keterangan').value.trim(),
         is_highlight: document.getElementById('new-class-highlight').checked
       };
       try {
         await api(`/api/events/${activeEvent.id}/kelas`, { method: 'POST', body: JSON.stringify(values) });
-        ['new-class-bird','new-class-name','new-class-gantangan'].forEach((id) => document.getElementById(id).value = '');
+        ['new-class-bird','new-class-name','new-class-gantangan','new-class-sesi','new-class-waktu','new-class-keterangan'].forEach((id) => document.getElementById(id).value = '');
         document.getElementById('new-class-price').value = '55.000';
         document.getElementById('new-class-highlight').checked = false;
         await loadActiveEventData();
