@@ -15,6 +15,8 @@
     html{overflow-x:hidden;overflow-y:scroll}
     *{box-sizing:border-box}
     body{margin:0;background:#e8e7e4;color:#181818;font-family:Inter,Arial,sans-serif;overflow-x:hidden}
+    body.app-bootstrap .app-shell{visibility:hidden!important}
+    .app-shell.route-loading{visibility:hidden!important}
     #top-loading-bar{position:fixed;top:0;left:0;z-index:9999;width:0;height:3px;opacity:0;pointer-events:none;background:linear-gradient(90deg,#facc15 0%,#f97316 55%,#ef4444 100%);box-shadow:0 0 10px #ef4444aa;transition:width 180ms ease-out,opacity 220ms ease}
     #top-loading-bar::after{content:"";position:absolute;inset:0 0 0 auto;width:70px;background:linear-gradient(90deg,transparent,#fff9);animation:loadingShimmer 700ms linear infinite}
     #top-loading-bar.is-active{opacity:1}
@@ -40,8 +42,9 @@
     .text-input{width:100%;height:35px;border:1px solid #bfc1c4;border-radius:6px;padding:0 10px;background:white;outline:none;box-shadow:inset 0 1px 2px #0000000a;font-size:14px}
     .text-input:focus{border-color:#b51217;box-shadow:0 0 0 2px #b5121720}.order-number{background:#e8e9eb;text-align:center;color:#555}
     .table-wrap{overflow-x:auto;overflow-y:auto;max-height:62dvh;border:1px solid #bbb;border-radius:5px;background:white;scrollbar-width:thin}
-    table{width:100%;min-width:590px;border-collapse:collapse;table-layout:fixed;font-size:12px;line-height:1.15}
-    .table-wrap th{position:sticky;top:0;z-index:20;text-align:center;font-weight:800}
+    table{width:100%;min-width:590px;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:12px;line-height:1.15}
+    .table-wrap thead,.table-wrap thead tr{background:#991b1b}
+    .table-wrap thead th{position:sticky;top:0;z-index:30;background:#991b1b!important;color:#ffffff!important;text-align:center;font-weight:700!important;border-right:1px solid #b94a4a;border-bottom:1px solid #991b1b}
     thead{background:linear-gradient(#dd2025,#a9070b);color:white;font-size:13px}th{height:28px;padding:4px 3px;border-right:1px solid #ffffff65;font-weight:800}td{height:24px;padding:2px 4px;border:1px solid #c5c5c5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}tbody tr:nth-child(even){background:#f5f5f5}tbody tr.highlight{color:#c31719;font-weight:800;background:#fff2f1}.col-no{width:34px;text-align:center}.col-bird{width:132px}.col-class{width:128px}.col-price{width:88px;text-align:right}.col-g{width:43px;text-align:center}.col-qty{width:96px;text-align:center}.col-total{width:78px;text-align:right}.price-cell,.total-cell{text-align:right;font-variant-numeric:tabular-nums}.qty-control{display:flex;align-items:center;justify-content:center;gap:4px}.qty-value{min-width:18px;text-align:center;font-weight:700}.qty-btn{width:21px;height:19px;border:0;border-radius:4px;display:grid;place-items:center;color:white;font-weight:900;line-height:1;font-size:15px}.qty-minus{background:#aeb1b5}.qty-plus{background:linear-gradient(#e82a2f,#ae080c)}
     .summary-bar{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:9px 0;background:#f5d0d0;border-radius:9px;overflow:hidden;font-size:14px;font-weight:800}.summary-piece{padding:9px 10px;display:flex;align-items:center;gap:7px;min-width:0}.summary-piece:last-child{background:linear-gradient(90deg,#c50c10,#920509);color:white;justify-content:center}.summary-piece strong{font-size:16px;white-space:nowrap}
     .note-box{background:#fff0bd;border-radius:10px;padding:9px 11px 9px 48px;position:relative;margin:8px 0 9px;font-size:11px;line-height:1.35}.note-box:before{content:"i";position:absolute;left:15px;top:10px;width:25px;height:25px;border-radius:50%;background:#c4161b;color:white;display:grid;place-items:center;font-family:Georgia,serif;font-weight:bold;font-size:18px}.note-title{color:#bd1116;font-size:16px;font-weight:900;margin-bottom:2px}.note-box ul{margin:0;padding-left:13px}
@@ -192,7 +195,7 @@
     .buyer-nav .nav-ticket.active{background:#ffeb00;color:#b51217;box-shadow:inset 0 0 0 1px #dfb600}
     .buyer-home .buyer-nav .nav-item.active:not(.nav-ticket){background:linear-gradient(#ca1318,#92070b);box-shadow:inset 0 0 0 1px #e43535;color:#fff}
     .buyer-checkout tbody td{font-weight:400}
-    .buyer-checkout .table-wrap th{position:sticky;top:0;z-index:20;text-align:center;font-weight:800!important}
+    .buyer-checkout .table-wrap th{position:sticky;top:0;z-index:30;background:#991b1b!important;color:#ffffff!important;text-align:center;font-weight:700!important}
     .buyer-checkout tbody tr.highlight{font-weight:400}
     .buyer-checkout .qty-value{font-weight:400}
     .avatar-icon i{display:block}
@@ -608,6 +611,13 @@
       .admin-primary-button,.admin-danger-button,.admin-text-button{min-height:40px!important}
     }
     @media(prefers-reduced-motion:reduce){#top-loading-bar,.view.page-enter,.admin-session .content-panel.page-enter,.event-page-class-row.is-new,.class-management-row.is-new{animation:none!important;transition:none!important}}
+    #classes-body td.col-price,#classes-body td.col-total{padding:2px 6px!important;overflow:hidden!important;text-align:right!important}
+    #classes-body td.col-price .rupiah-cell,#classes-body td.col-total .rupiah-cell{display:flex!important;align-items:center!important;justify-content:space-between!important;width:100%!important;gap:6px!important;font-variant-numeric:tabular-nums}
+    #classes-body td.col-price .rupiah-prefix,#classes-body td.col-total .rupiah-prefix{flex:none!important;text-align:left!important}
+    #classes-body td.col-price .rupiah-number,#classes-body td.col-total .rupiah-number{margin-left:auto!important;text-align:right!important}
+    .table-wrap table th{box-sizing:border-box!important}
+    .table-wrap table th,.table-wrap table td{box-sizing:border-box}
+    .table-wrap table .col-price .rupiah-cell,.table-wrap table .col-total .rupiah-cell{width:100%!important}
     .confirm-action-dialog{width:min(92vw,430px);border:0;border-radius:8px;padding:0;box-shadow:0 18px 56px #0005;color:#20191a}
     .confirm-action-dialog::backdrop{background:#1b0809a8}
     .confirm-action-content{padding:24px}
@@ -629,7 +639,7 @@
     .event-closed-table th{background:#e5e6e8;color:#555b61;font-size:10px;text-transform:uppercase}
   </style>
 </head>
-<body>
+<body class="app-bootstrap">
   <div id="top-loading-bar" aria-hidden="true"></div>
   <div class="admin-sidebar-backdrop" id="admin-sidebar-backdrop" aria-hidden="true"></div>
   <div class="app-shell">
@@ -845,6 +855,20 @@
     let reportMode = 'orders';
     let buyerTicketPeriod = 'upcoming';
     const authStorageKey = 'rmc_auth_session';
+    const activeRouteStorageKey = 'rmc_active_tab';
+    const activeRouteRoleKey = 'rmc_active_role';
+
+    function saveActiveRoute(role, path) {
+      if (!role || !path || /^\/(login|admin\/login|daftar)$/.test(path)) return;
+      localStorage.setItem(activeRouteStorageKey, path);
+      localStorage.setItem(activeRouteRoleKey, role);
+    }
+
+    function readActiveRoute(role) {
+      if (localStorage.getItem(activeRouteRoleKey) !== role) return null;
+      const path = localStorage.getItem(activeRouteStorageKey);
+      return typeof path === 'string' && path.startsWith('/') ? path : null;
+    }
 
     function saveLoginSession(token, user) {
       if (token) localStorage.setItem('rmc_auth_token', token);
@@ -904,6 +928,7 @@
 
     function pushPageSlug(path) {
       if (window.location.pathname !== path) window.history.pushState({ path }, '', path);
+      if (currentUser) saveActiveRoute(currentUser.role, path);
     }
 
     function setActiveAdminRoute(route) {
@@ -2088,7 +2113,12 @@
       document.querySelector('.app-shell').classList.toggle('admin-session', currentUser?.role === 'admin');
       document.querySelector('.app-shell').classList.toggle('buyer-home', currentUser.role === 'buyer' && viewName === 'home');
       document.querySelector('.app-shell').classList.toggle('buyer-checkout', currentUser.role === 'buyer' && viewName === 'order');
-      if (updateUrl) pushPageSlug(getPageSlug(currentUser.role, viewName));
+      if (updateUrl) {
+        const path = getPageSlug(currentUser.role, viewName);
+        pushPageSlug(path);
+      } else if (window.location.pathname && !/^\/(login|admin\/login|daftar)$/.test(window.location.pathname)) {
+        saveActiveRoute(currentUser.role, window.location.pathname);
+      }
       const titles = { home: 'BERANDA', order: currentUser.role === 'admin' ? 'MANAJEMEN EVENT' : 'FORM PEMESANAN TIKET', history: currentUser.role === 'admin' ? 'REKAP PEMBAYARAN' : 'RIWAYAT PESANAN', guide: 'PANDUAN PEMESANAN', contact: 'KONTAK PANITIA', profile: 'PROFIL RMC ARENA', accounts: 'KELOLA AKUN', classes: 'KELOLA KELAS', settings: 'PENGATURAN ADMIN', 'event-form': 'TAMBAH EVENT', 'master-data': 'MASTER DATA' };
       document.getElementById('ribbon-title').textContent = titles[viewName];
       document.getElementById('history-heading').textContent = currentUser.role === 'admin' ? 'Rekap Pembayaran' : 'Riwayat Pesanan';
@@ -2805,6 +2835,7 @@
 
     async function showAuthenticatedApp() {
       const appShell = document.querySelector('.app-shell');
+      appShell.classList.add('route-loading');
       appShell.classList.remove('auth-locked', 'buyer-session', 'buyer-home', 'buyer-checkout', 'admin-session');
       appShell.classList.add(currentUser.role === 'admin' ? 'admin-session' : 'buyer-session');
       document.getElementById('auth-screen').hidden = true;
@@ -2855,9 +2886,13 @@
       }
       try { await loadActiveEventData(); }
       catch (error) { console.error('Gagal memuat data event awal:', error); }
-      const isLoginPath = /^\/admin\/login$/.test(window.location.pathname) || /^\/login$/.test(window.location.pathname) || window.location.pathname === '/';
+      const isLoginPath = /^\/admin\/login$/.test(window.location.pathname) || /^\/login$/.test(window.location.pathname) || window.location.pathname === '/' || window.location.pathname === '/daftar';
       const fallbackPath = currentUser.role === 'admin' ? '/admin/beranda' : '/beranda';
-      const route = isLoginPath ? { view: 'home', path: fallbackPath } : resolvePageRoute(currentUser.role, window.location.pathname);
+      const savedPath = readActiveRoute(currentUser.role);
+      const initialPath = isLoginPath && savedPath ? savedPath : window.location.pathname;
+      const route = isLoginPath && !savedPath
+        ? { view: 'home', path: fallbackPath }
+        : resolvePageRoute(currentUser.role, initialPath);
       if (route.path !== window.location.pathname) window.history.replaceState({ path: route.path }, '', route.path);
       eventFormMode = route.action === 'edit-event' ? 'edit' : 'create';
       eventFormEventId = route.eventId || null;
@@ -2870,6 +2905,9 @@
         loadAdminReport('logs').catch((error) => showToast(error.message));
       }
       if (route.action === 'users') openUserManager();
+      saveActiveRoute(currentUser.role, route.path);
+      appShell.classList.remove('route-loading');
+      document.body.classList.remove('app-bootstrap');
     }
 
     function initializeApp() {
@@ -2878,8 +2916,8 @@
     const storedSession = loadLoginSession();
     if (storedSession?.user) {
       currentUser = storedSession.user;
-      document.querySelector('.app-shell').classList.remove('auth-locked');
-      document.getElementById('auth-screen').hidden = true;
+    } else {
+      document.body.classList.remove('app-bootstrap');
     }
     api('/api/auth/me').then((result) => {
       currentUser = result.user;
@@ -2891,6 +2929,8 @@
         currentUser = null;
         document.getElementById('auth-screen').hidden = false;
         document.querySelector('.app-shell').classList.add('auth-locked');
+        document.querySelector('.app-shell').classList.remove('route-loading');
+        document.body.classList.remove('app-bootstrap');
         if (window.location.pathname.startsWith('/admin/')) showAdminLogin();
         else if (window.location.pathname === '/daftar') showBuyerRegister();
         else showBuyerLogin();
@@ -2898,6 +2938,8 @@
         showAuthenticatedApp().catch((appError) => showToast(appError.message));
         showToast(error.message || 'Koneksi terganggu. Sesi login dipertahankan.');
       } else {
+        document.querySelector('.app-shell').classList.remove('route-loading');
+        document.body.classList.remove('app-bootstrap');
         showToast(error.message || 'Tidak dapat memverifikasi sesi.');
       }
     });
