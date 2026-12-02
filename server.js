@@ -259,6 +259,7 @@ db.exec(`
     ticket_no INTEGER NOT NULL,
     ticket_code TEXT NOT NULL UNIQUE,
     gantangan TEXT NOT NULL,
+    owner_name TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
     UNIQUE (class_id, ticket_no)
   );
@@ -288,6 +289,9 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read, id DESC);
 `);
+if (!db.prepare('PRAGMA table_info(class_tickets)').all().some((column) => column.name === 'owner_name')) {
+  db.exec("ALTER TABLE class_tickets ADD COLUMN owner_name TEXT NOT NULL DEFAULT ''");
+}
 db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(Date.now());
 
 const demoAccounts = [];
@@ -1254,13 +1258,22 @@ app.post('/api/pesanan', requireRole('buyer'), (req, res) => {
         WHERE id = ? AND event_id = ? AND kuota_tersisa >= ?
       `);
       const detailItems = [];
-      for (const [id, quantity] of quantities) {
+      for (let itemIndex = 0; itemIndex < quantities.length; itemIndex += 1) {
+        const [id, quantity] = quantities[itemIndex];
+        const requestItem = req.body.items[itemIndex];
+        const slots = Array.isArray(requestItem?.slots) ? requestItem.slots.map((slot, index) => ({
+          slot: index + 1,
+          nama_pemilik: typeof slot.nama_pemilik === 'string' ? slot.nama_pemilik.trim() : ''
+        })) : [];
+        if (slots.length !== quantity || slots.some((slot) => !slot.nama_pemilik)) {
+          throw Object.assign(new Error('Nama pemilik setiap slot tiket wajib diisi.'), { status: 400 });
+        }
         const eventClass = classes.get(id, eventId);
         if (!eventClass) throw Object.assign(new Error('Kelas tidak tersedia pada event ini.'), { status: 400 });
         if (reserveQuota.run(quantity, id, eventId, quantity).changes === 0) {
           throw Object.assign(new Error(`Kuota ${eventClass.jenis_burung} - ${eventClass.kelas} tidak mencukupi.`), { status: 409 });
         }
-        detailItems.push({ ...eventClass, quantity, subtotal: eventClass.harga * quantity });
+        detailItems.push({ ...eventClass, quantity, subtotal: Number(eventClass.harga) * quantity, slots });
       }
 
       const totalTiket = detailItems.reduce((sum, item) => sum + item.quantity, 0);
@@ -1308,8 +1321,8 @@ function allocateOrderTickets(orderId, eventId, detailItems) {
   const nextTicket = db.prepare('SELECT next_no FROM class_ticket_sequences WHERE class_id = ?');
   const advanceSequence = db.prepare('UPDATE class_ticket_sequences SET next_no = ? WHERE class_id = ?');
   const insertTicket = db.prepare(`
-    INSERT INTO class_tickets (order_id, event_id, class_id, ticket_no, ticket_code, gantangan)
-    VALUES (?, ?, ?, ?, ?, ?)
+    INSERT INTO class_tickets (order_id, event_id, class_id, ticket_no, ticket_code, gantangan, owner_name)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
   `);
   const allocated = [];
   for (const item of detailItems) {
@@ -1318,8 +1331,9 @@ function allocateOrderTickets(orderId, eventId, detailItems) {
     advanceSequence.run(number + item.quantity, item.id);
     for (let index = 0; index < item.quantity; index += 1) {
       const ticketCode = `E${eventId}-${item.gantangan}-${String(item.no_urut).padStart(2, '0')}-${String(number).padStart(3, '0')}`;
-      insertTicket.run(orderId, eventId, item.id, number, ticketCode, item.gantangan);
-      allocated.push({ class_id: item.id, gantangan: item.gantangan, ticket_no: number, ticket_code: ticketCode });
+      const ownerName = item.slots?.[index]?.nama_pemilik || '';
+      insertTicket.run(orderId, eventId, item.id, number, ticketCode, item.gantangan, ownerName);
+      allocated.push({ class_id: item.id, gantangan: item.gantangan, ticket_no: number, ticket_code: ticketCode, owner_name: ownerName });
       number += 1;
     }
   }
@@ -1446,7 +1460,22 @@ app.get('/api/rekap/peserta', requireRole('admin'), (_req, res) => {
     GROUP BY p.event_id, p.nama_pemesan, p.no_wa
     ORDER BY e.id DESC, p.nama_pemesan COLLATE NOCASE
   `).all();
-  res.json(rows);
+  const ownerRows = db.prepare(`
+    SELECT p.event_id, p.nama_pemesan, p.no_wa, p.detail_items
+    FROM pesanan p
+  `).all();
+  const enrichedRows = rows.map((row) => {
+    const names = [];
+    for (const order of ownerRows) {
+      const event = db.prepare('SELECT title FROM events WHERE id = ?').get(order.event_id);
+      if (event?.title !== row.event_title || order.nama_pemesan !== row.nama_pemesan || (order.no_wa || '') !== (row.no_wa || '')) continue;
+      for (const item of JSON.parse(order.detail_items || '[]')) {
+        for (const slot of item.slots || []) if (slot.nama_pemilik) names.push(slot.nama_pemilik);
+      }
+    }
+    return { ...row, pemilik_tiket: [...new Set(names)] };
+  });
+  res.json(enrichedRows);
 });
 
 app.listen(port, () => {

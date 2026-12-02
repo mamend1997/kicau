@@ -362,7 +362,7 @@
     .admin-account-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
     .admin-account-actions button.danger{color:#a20d12;border-color:#e4babb}
     .admin-account-actions button:disabled{opacity:.55;cursor:not-allowed}
-    .checkout-dialog{width:min(94vw,680px);border:0;border-radius:10px;padding:0}.checkout-dialog::backdrop{background:#1119}.checkout-dialog form{max-height:88dvh;overflow:auto;padding:16px}.checkout-owner-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.checkout-owner-grid label:last-child{grid-column:1/-1}.checkout-owner-grid input,.checkout-owner-grid textarea{width:100%;min-height:40px;border:1px solid #c9c4c0;border-radius:6px;padding:8px 10px}.checkout-owner-grid textarea{min-height:64px}.checkout-detail-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:9px 0;border-bottom:1px solid #eee}.checkout-detail-row small{display:block;color:#777}.checkout-payment-options{display:grid;gap:8px}.checkout-payment-option{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:8px;padding:11px;border:1px solid #ddd;border-radius:7px}.checkout-payment-option input{width:16px;height:16px}.payment-toggle-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #eee}.payment-toggle-row input[type=checkbox]{width:42px;height:22px}.payment-method-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 0}.payment-method-fields label{display:grid;gap:5px;font-size:12px;font-weight:700}.payment-method-fields input{height:40px;border:1px solid #c9c4c0;border-radius:6px;padding:8px}.payment-method-wide{grid-column:1/-1}@media(max-width:600px){.checkout-owner-grid,.payment-method-fields{grid-template-columns:1fr}.checkout-owner-grid label:last-child,.payment-method-wide{grid-column:auto}}
+    .checkout-dialog{width:min(94vw,680px);border:0;border-radius:10px;padding:0}.checkout-dialog[open]{animation:checkoutDialogIn 280ms cubic-bezier(.16,1,.3,1) both}.checkout-dialog.is-closing{animation:checkoutDialogOut 180ms ease both}.checkout-dialog::backdrop{background:#1119}.checkout-dialog form{max-height:88dvh;overflow:auto;padding:16px}@keyframes checkoutDialogIn{from{opacity:0;transform:scale(.94) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}@keyframes checkoutDialogOut{from{opacity:1;transform:scale(1) translateY(0)}to{opacity:0;transform:scale(.96) translateY(6px)}}.checkout-owner-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.checkout-owner-grid label:last-child{grid-column:1/-1}.checkout-owner-grid input,.checkout-owner-grid textarea{width:100%;min-height:40px;border:1px solid #c9c4c0;border-radius:6px;padding:8px 10px}.checkout-owner-grid textarea{min-height:64px}.checkout-detail-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:9px 0;border-bottom:1px solid #eee}.checkout-detail-row small{display:block;color:#777}.checkout-ticket-class{margin-top:10px;border:1px solid #e5dedc;border-radius:8px;overflow:hidden}.checkout-ticket-class-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:11px;background:#faf7f7}.checkout-ticket-class-head strong{display:block}.checkout-ticket-class-head small{display:block;margin-top:4px;color:#777}.checkout-ticket-slots{display:grid;gap:8px;padding:10px}.checkout-ticket-slot{display:grid;grid-template-columns:minmax(70px,90px) minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px;border:1px solid #eee;border-radius:7px;background:#fff;animation:zoomIn 360ms cubic-bezier(.16,1,.3,1) both}.checkout-ticket-slot label{display:grid;gap:4px;font-size:11px;font-weight:800}.checkout-ticket-slot input{width:100%;height:40px;border:1px solid #c9c4c0;border-radius:6px;padding:8px 9px}.checkout-slot-price{font-size:12px;font-weight:800;white-space:nowrap}.checkout-match-account{min-height:40px;border:1px solid #d3aeb0;border-radius:6px;background:#fff;color:#8e0b10;padding:0 10px;font-size:11px;font-weight:800;cursor:pointer}.checkout-payment-options{display:grid;gap:8px}.checkout-payment-option{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:8px;padding:11px;border:1px solid #ddd;border-radius:7px}.checkout-payment-option input{width:16px;height:16px}.checkout-bank-copy{display:flex;align-items:center;justify-content:space-between;gap:8px}.checkout-copy-account{min-height:34px;border:1px solid #c9c4c0;border-radius:5px;background:#fff;color:#8e0b10;padding:0 8px;font-size:11px;font-weight:800}.payment-toggle-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #eee}.payment-toggle-row input[type=checkbox]{width:42px;height:22px}.payment-method-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 0}.payment-method-fields label{display:grid;gap:5px;font-size:12px;font-weight:700}.payment-method-fields input{height:40px;border:1px solid #c9c4c0;border-radius:6px;padding:8px}.payment-method-wide{grid-column:1/-1}@media(max-width:600px){.checkout-owner-grid,.payment-method-fields{grid-template-columns:1fr}.checkout-owner-grid label:last-child,.payment-method-wide{grid-column:auto}.checkout-ticket-slot{grid-template-columns:68px minmax(0,1fr)}.checkout-slot-price{grid-column:2;text-align:right}.checkout-match-account{width:100%;grid-column:1/-1}.checkout-ticket-class-head{flex-direction:column}}
     .admin-account-empty{padding:18px 4px;color:#777;font-size:13px}
     .account-submenu,.settings-tabs{display:flex;gap:6px;margin:0 0 16px;overflow-x:auto;scrollbar-width:thin}
     .account-submenu button,.settings-tabs button{min-height:38px;padding:7px 12px;border:1px solid #ccc;border-radius:6px;background:#fff;color:#333;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
@@ -802,7 +802,11 @@
 
   <script>
     const ADMIN_WA = '6282221234574';
-    const formatRupiah = (value) => `Rp${new Intl.NumberFormat('id-ID').format(value)}`;
+    const safeNumber = (value) => {
+      const number = Number(value);
+      return Number.isFinite(number) ? number : 0;
+    };
+    const formatRupiah = (value) => `Rp${new Intl.NumberFormat('id-ID').format(safeNumber(value))}`;
     const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 
     function getEl(id) { return document.getElementById(id); }
@@ -812,6 +816,7 @@
     function onEl(id, eventName, handler, options) { const el = getEl(id); if (el) el.addEventListener(eventName, handler, options); }
     let classes = [];
     let selectedQuantities = new Map();
+    let ticketSlots = new Map();
     let activeEvent = null;
     let currentUser = null;
     let displayedOrders = [];
@@ -1029,7 +1034,7 @@
     function renderClasses() {
       const body = document.getElementById('classes-body');
       body.innerHTML = classes.map((item) => {
-        const quantity = selectedQuantities.get(item.id) || 0;
+        const quantity = safeNumber(selectedQuantities.get(item.id));
         const soldOut = item.kuota_tersisa === 0;
         const lowStock = !soldOut && item.kuota_tersisa <= Math.max(2, Math.ceil(item.kuota_total * 0.1));
         const flag = soldOut ? '<span class="quota-flag sold-out">SOLD OUT</span>' : lowStock ? '<span class="quota-flag">HAMPIR HABIS</span>' : '';
@@ -1041,12 +1046,23 @@
       lucide.createIcons();
     }
 
+    function syncTicketSlots(classId, quantity) {
+      const id = Number(classId);
+      const qty = Math.max(0, Number.isSafeInteger(Number(quantity)) ? Number(quantity) : 0);
+      const existing = ticketSlots.get(id) || [];
+      if (qty === 0) {
+        ticketSlots.delete(id);
+        return;
+      }
+      ticketSlots.set(id, Array.from({ length: qty }, (_, index) => String(existing[index] || '')));
+    }
+
     function updateTotals() {
       let tickets = 0;
       let total = 0;
       for (const item of classes) {
-        const quantity = selectedQuantities.get(item.id) || 0;
-        const subtotal = item.harga * quantity;
+        const quantity = safeNumber(selectedQuantities.get(item.id));
+        const subtotal = safeNumber(item.harga) * quantity;
         tickets += quantity;
         total += subtotal;
       }
@@ -1072,7 +1088,9 @@
       if (next > item.kuota_tersisa) return showToast('Jumlah melebihi sisa kuota kelas ini.');
       const totalSelected = [...selectedQuantities.values()].reduce((sum, quantity) => sum + quantity, 0);
       if (Number(button.dataset.change) > 0 && totalSelected >= activeEvent.max_tickets_per_order) return showToast(`Maksimal ${activeEvent.max_tickets_per_order} tiket per transaksi.`);
-      selectedQuantities.set(item.id, Math.max(0, Math.min(99, next)));
+      const quantity = Math.max(0, Math.min(99, next));
+      selectedQuantities.set(item.id, quantity);
+      syncTicketSlots(item.id, quantity);
       renderClasses();
       updateTotals();
       const changedRow = document.querySelector(`#classes-body tr[data-id="${item.id}"]`);
@@ -1375,6 +1393,7 @@
       }
       localStorage.setItem(`rmc-event-${currentUser.username}`, card.dataset.homeEventId);
       selectedQuantities.clear();
+      ticketSlots.clear();
       await loadActiveEventData();
       activateView('order');
     });
@@ -1392,7 +1411,10 @@
         || availableEvents[0]
         || events[0];
       if (!activeEvent) throw new Error('Belum ada event yang tersedia.');
-      if (previousEventId && previousEventId !== activeEvent.id) selectedQuantities.clear();
+      if (previousEventId && previousEventId !== activeEvent.id) {
+        selectedQuantities.clear();
+        ticketSlots.clear();
+      }
       setHtml('event-selector', eventOptions.map((event) => `<option value="${event.id}">${escapeHtml(event.title)}${isEventFinished(event) ? ' · Selesai' : ''}</option>`).join(''));
       setValue('event-selector', activeEvent.id);
       updateCheckoutDots();
@@ -1629,17 +1651,57 @@
       }
     }
 
+    function closeCheckoutDialog(dialog) {
+      if (!dialog?.open || dialog.classList.contains('is-closing')) return;
+      dialog.classList.add('is-closing');
+      setTimeout(() => { dialog.classList.remove('is-closing'); dialog.close(); }, 180);
+    }
+
     function renderCheckoutDetails() {
-      const selected = classes.filter((item) => (selectedQuantities.get(item.id) || 0) > 0);
-      const total = selected.reduce((sum, item) => sum + item.harga * selectedQuantities.get(item.id), 0);
+      const selected = classes.filter((item) => Number(selectedQuantities.get(item.id) || 0) > 0);
+      const total = selected.reduce((sum, item) => {
+        const quantity = safeNumber(selectedQuantities.get(item.id));
+        const price = safeNumber(item.harga);
+        return sum + (price * quantity);
+      }, 0);
       const activeOwner = checkoutOwner || { name: document.getElementById('customer-name').value.trim() || currentUser?.display_name || '', phone: currentUser?.no_wa || '', address: '' };
       const enabledOptions = [];
       if (paymentMethods?.qris?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="qris"><div><strong>QRIS${paymentMethods.qris.name ? ` - ${escapeHtml(paymentMethods.qris.name)}` : ''}</strong>${paymentMethods.qris.image ? `<img src="${paymentMethods.qris.image}" alt="QRIS" style="display:block;max-width:220px;max-height:220px;margin-top:8px">` : ''}</div></label>`);
-      if (paymentMethods?.bank?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="bank"><div><strong>${escapeHtml(paymentMethods.bank.name || 'Transfer Rekening')}</strong><small style="display:block;color:#777">${escapeHtml(paymentMethods.bank.account_number)} - ${escapeHtml(paymentMethods.bank.account_name)}</small></div></label>`);
+      if (paymentMethods?.bank?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="bank"><div><strong>BRI - ${escapeHtml(paymentMethods.bank.name || 'Transfer Rekening')}</strong><div class="checkout-bank-copy"><small style="display:block;color:#777"><span data-bank-account>${escapeHtml(paymentMethods.bank.account_number)}</span> - ${escapeHtml(paymentMethods.bank.account_name)}</small><button class="checkout-copy-account" type="button" data-copy-bank="${escapeHtml(paymentMethods.bank.account_number)}">Salin rekening</button></div></div></label>`);
       if (paymentMethods?.gateway?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="gateway"><div><strong>${escapeHtml(paymentMethods.gateway.name || 'Kasera')}</strong><small style="display:block;color:#777">Payment gateway</small></div></label>`);
-      document.getElementById('checkout-details').innerHTML = `<h3>Jenis dan pemilik tiket</h3><div class="checkout-detail-row"><div><strong>${escapeHtml(activeOwner.name || '-')}</strong><small>${escapeHtml(activeOwner.phone || 'Nomor HP belum diisi')} · ${escapeHtml(activeOwner.address || 'Alamat belum diisi')}</small></div><div><button class="admin-text-button" id="checkout-change-owner-inline" type="button">Ubah Pemilik</button></div></div><h3 style="margin-top:14px">Rincian tiket</h3>${selected.map((item) => `<div class="checkout-detail-row"><div><strong>${escapeHtml(item.jenis_burung)} - ${escapeHtml(item.kelas)}</strong><small>Gantangan ${escapeHtml(item.gantangan)} · ${item.quantity} tiket × ${formatRupiah(item.harga)}</small></div><strong>${formatRupiah(item.harga * item.quantity)}</strong></div>`).join('')}<div class="checkout-detail-row"><strong>Total Keseluruhan</strong><strong>${formatRupiah(total)}</strong></div><h3 style="margin-top:14px">Pilih Metode Pembayaran</h3><div class="checkout-payment-options">${enabledOptions.join('') || '<div class="admin-account-empty">Belum ada metode pembayaran aktif.</div>'}</div>`;
-      const inlineChange = document.getElementById('checkout-change-owner-inline');
-      if (inlineChange) inlineChange.addEventListener('click', openOwnerDialog);
+      const ticketRows = selected.map((item) => {
+        const quantity = safeNumber(selectedQuantities.get(item.id));
+        const price = safeNumber(item.harga);
+        const slots = ticketSlots.get(item.id) || Array.from({ length: quantity }, () => '');
+        if (!ticketSlots.has(item.id)) ticketSlots.set(item.id, slots);
+        return `<section class="checkout-ticket-class" data-checkout-class="${item.id}"><div class="checkout-ticket-class-head"><div><strong>${escapeHtml(item.jenis_burung)} - ${escapeHtml(item.kelas)}</strong><small>Gantangan ${escapeHtml(item.gantangan)} · ${quantity} tiket × ${formatRupiah(price)}</small></div><strong>${formatRupiah(price * quantity)}</strong></div><div class="checkout-ticket-slots"><button class="checkout-match-account" type="button" data-match-account="${item.id}">Samakan semua dengan akun</button>${slots.map((name, index) => `<div class="checkout-ticket-slot"><strong>Slot ${index + 1}</strong><label>Nama Pemilik Tiket<input type="text" maxlength="120" required data-ticket-owner="${item.id}" data-slot-index="${index}" value="${escapeHtml(name)}" placeholder="Nama pemilik slot"></label><strong class="checkout-slot-price">${formatRupiah(price)}</strong></div>`).join('')}</div></section>`;
+      }).join('');
+      document.getElementById('checkout-details').innerHTML = `<h3>Rincian Pemilik Tiket</h3>${ticketRows}<div class="checkout-detail-row"><strong>Total Keseluruhan</strong><strong>${formatRupiah(total)}</strong></div><h3 style="margin-top:14px">Pilih Metode Pembayaran</h3><div class="checkout-payment-options">${enabledOptions.join('') || '<div class="admin-account-empty">Belum ada metode pembayaran aktif.</div>'}</div>`;
+      document.querySelectorAll('[data-ticket-owner]').forEach((input) => {
+        input.addEventListener('input', () => {
+          const id = Number(input.dataset.ticketOwner);
+          const index = Number(input.dataset.slotIndex);
+          const slots = ticketSlots.get(id) || [];
+          slots[index] = input.value;
+          ticketSlots.set(id, slots);
+        });
+      });
+      document.querySelectorAll('[data-match-account]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const id = Number(button.dataset.matchAccount);
+          const name = String(activeOwner.name || currentUser?.display_name || '').trim();
+          const slots = ticketSlots.get(id) || [];
+          slots.fill(name);
+          ticketSlots.set(id, slots);
+          document.querySelectorAll(`[data-ticket-owner="${id}"]`).forEach((input) => { input.value = name; });
+        });
+      });
+      document.querySelectorAll('[data-copy-bank]').forEach((button) => {
+        button.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(button.dataset.copyBank); showToast('Nomor rekening BRI disalin.'); }
+          catch (error) { showToast('Nomor rekening: ' + button.dataset.copyBank); }
+        });
+      });
     }
 
     function openOwnerDialog() {
@@ -1652,14 +1714,18 @@
 
     document.getElementById('order-form').addEventListener('submit', async (event) => {
       event.preventDefault();
-      const items = [...selectedQuantities.entries()].map(([id, quantity]) => ({ id, quantity })).filter((item) => item.quantity > 0);
+      const items = [...selectedQuantities.entries()].map(([id, quantity]) => {
+        const safeQuantity = safeNumber(quantity);
+        syncTicketSlots(id, safeQuantity);
+        return { id: Number(id), quantity: safeQuantity };
+      }).filter((item) => item.quantity > 0);
       if (!items.length) return showToast('Pilih setidaknya satu tiket.');
       await loadPaymentMethods();
       renderCheckoutDetails();
       document.getElementById('checkout-dialog').showModal();
     });
 
-    document.getElementById('close-checkout-dialog').addEventListener('click', () => document.getElementById('checkout-dialog').close());
+    document.getElementById('close-checkout-dialog').addEventListener('click', () => closeCheckoutDialog(document.getElementById('checkout-dialog')));
     document.getElementById('change-owner-button').addEventListener('click', openOwnerDialog);
     document.getElementById('close-owner-dialog').addEventListener('click', () => document.getElementById('owner-dialog').close());
     document.getElementById('cancel-owner-dialog').addEventListener('click', () => document.getElementById('owner-dialog').close());
@@ -1677,17 +1743,24 @@
       if (isSubmittingOrder) return;
       const owner = checkoutOwner || { name: document.getElementById('customer-name').value.trim() || currentUser?.display_name || '', phone: currentUser?.no_wa || '', address: '' };
       if (!owner.name) return showToast('Nama pemilik tiket wajib diisi.');
+      const ownerInputs = [...document.querySelectorAll('[data-ticket-owner]')];
+      if (ownerInputs.some((input) => !input.value.trim())) return showToast('Nama pemilik setiap slot wajib diisi.');
       const payment = document.querySelector('input[name="checkout-payment"]:checked');
       if (!payment) return showToast('Pilih metode pembayaran.');
-      const items = [...selectedQuantities.entries()].map(([id, quantity]) => ({ id, quantity })).filter((item) => item.quantity > 0);
+      const items = [...selectedQuantities.entries()].map(([id, quantity]) => {
+        const safeQuantity = safeNumber(quantity);
+        const slots = (ticketSlots.get(id) || []).slice(0, safeQuantity).map((namaPemilik, index) => ({ slot: index + 1, nama_pemilik: String(namaPemilik || '').trim() }));
+        return { id: Number(id), quantity: safeQuantity, slots };
+      }).filter((item) => item.quantity > 0);
       const submit = document.getElementById('checkout-form').querySelector('.dialog-save');
       isSubmittingOrder = true;
       submit.disabled = true;
       submit.textContent = 'MEMPROSES...';
       try {
         const order = await api('/api/pesanan', { method: 'POST', body: JSON.stringify({ event_id: activeEvent.id, nama_pemesan: owner.name, no_wa: owner.phone, alamat: owner.address, metode_pembayaran: payment.value, items }) });
-        document.getElementById('checkout-dialog').close();
+        closeCheckoutDialog(document.getElementById('checkout-dialog'));
         selectedQuantities.clear();
+        ticketSlots.clear();
         checkoutOwner = null;
         updateTotals();
         await loadActiveEventData();
@@ -1761,10 +1834,15 @@
         list.innerHTML = currentUser.role === 'admin' ? '<div class="empty-state">Belum ada pesanan.</div>' : '';
       } else {
         list.innerHTML = visibleOrders.map((order) => {
-          const details = order.detail_items.map((item) => `<div>${escapeHtml(item.jenis_burung)} · ${escapeHtml(item.kelas)} · ${escapeHtml(item.gantangan)} × ${item.quantity} <span style="float:right">${formatRupiah(item.subtotal)}</span></div>`).join('');
+          const details = order.detail_items.map((item) => {
+            const quantity = safeNumber(item.quantity);
+            const subtotal = safeNumber(item.subtotal);
+            const slots = (item.slots || []).map((slot) => `<small>Slot ${safeNumber(slot.slot)}: ${escapeHtml(slot.nama_pemilik || '-')}</small>`).join('<br>');
+            return `<div>${escapeHtml(item.jenis_burung)} · ${escapeHtml(item.kelas)} · ${escapeHtml(item.gantangan)} × ${quantity} ${slots ? `<br>${slots}` : ''}<span style="float:right">${formatRupiah(subtotal)}</span></div>`;
+          }).join('');
           const date = new Date(order.created_at.replace(' ', 'T')).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
           const statusClass = order.status_bayar === 'LUNAS' ? 'status-paid' : order.status_bayar === 'BATAL' ? 'status-cancelled' : 'status-unpaid';
-          const assignedTickets = order.status_bayar === 'LUNAS' && order.ticket_numbers?.length ? `<div class="proof-review"><b>Nomor gantangan / tiket</b><div>${order.ticket_numbers.map((ticket) => escapeHtml(ticket.ticket_code)).join(', ')}</div></div>` : '';
+          const assignedTickets = order.status_bayar === 'LUNAS' && order.ticket_numbers?.length ? `<div class="proof-review"><b>Nomor gantangan / tiket</b><div>${order.ticket_numbers.map((ticket) => `${escapeHtml(ticket.ticket_code)} · ${escapeHtml(ticket.owner_name || '-')}`).join('<br>')}</div></div>` : '';
           const proofReview = order.catatan_transfer || order.bukti_transfer ? `<div class="proof-review"><b>Konfirmasi transfer</b>${order.catatan_transfer ? `<p>${escapeHtml(order.catatan_transfer)}</p>` : ''}${order.bukti_transfer ? `<a href="${escapeHtml(order.bukti_transfer)}" target="_blank" rel="noreferrer"><img src="${escapeHtml(order.bukti_transfer)}" alt="Bukti transfer ${escapeHtml(order.kode_urut)}"></a>` : ''}</div>` : '';
           const adminActions = currentUser.role === 'admin' ? `<div class="admin-status-actions">${order.status_bayar === 'BELUM LUNAS' ? `<button class="action-btn" data-approve-payment>Setujui Pembayaran</button><button class="action-btn danger" data-reject-payment>Tolak</button>` : ''}<button class="action-btn danger" data-delete>Hapus</button></div>` : '';
           const buyerActions = currentUser.role === 'buyer' ? `<div class="buyer-order-actions"><button class="action-btn" data-whatsapp>Konfirmasi WhatsApp</button><button class="action-btn" data-copy-ticket>Salin E-Tiket</button><button class="action-btn" data-print-ticket>Cetak</button></div>${order.status_bayar === 'BATAL' ? '' : `<form class="proof-form" data-proof-form><textarea data-proof-note maxlength="2000" placeholder="Catatan transfer">${escapeHtml(order.catatan_transfer || '')}</textarea><input type="file" data-proof-file accept="image/jpeg,image/png,image/webp"><button class="action-btn" type="submit">Kirim Bukti / Catatan</button></form>`}` : '';
@@ -1799,7 +1877,7 @@
         classReport.innerHTML = `<div class="report-table-wrap"><table class="report-table"><thead><tr><th>Event</th><th>No</th><th>Jenis Burung</th><th>Kelas / Sesi</th><th>G</th><th>Tiket Terjual</th><th>Tagihan</th><th>Peserta</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${escapeHtml(row.event_title)}</td><td>${row.no_urut}</td><td>${escapeHtml(row.jenis_burung)}</td><td>${escapeHtml(row.kelas)}</td><td>${escapeHtml(row.gantangan)}</td><td class="numeric">${row.tiket_terjual}</td><td class="numeric">${formatRupiah(row.total_tagihan)}</td><td class="numeric">${row.peserta}</td></tr>`).join('')}</tbody></table></div>`;
       } else if (mode === 'participants') {
         const rows = await api('/api/rekap/peserta');
-        participantReport.innerHTML = `<div class="report-table-wrap"><table class="report-table"><thead><tr><th>Event</th><th>Nama Peserta</th><th>BC / SF</th><th>No. WhatsApp</th><th>Transaksi</th><th>Tiket</th><th>Lunas</th><th>Belum Lunas</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${escapeHtml(row.event_title)}</td><td>${escapeHtml(row.nama_pemesan)}</td><td>${escapeHtml(row.afiliasi || '-')}</td><td>${escapeHtml(row.no_wa || '-')}</td><td class="numeric">${row.total_transaksi}</td><td class="numeric">${row.total_tiket}</td><td class="numeric">${formatRupiah(row.dana_lunas)}</td><td class="numeric">${formatRupiah(row.dana_belum_lunas)}</td></tr>`).join('')}</tbody></table></div>`;
+        participantReport.innerHTML = `<div class="report-table-wrap"><table class="report-table"><thead><tr><th>Event</th><th>Nama Pemesan</th><th>Nama Pemilik Tiket</th><th>BC / SF</th><th>No. WhatsApp</th><th>Transaksi</th><th>Tiket</th><th>Lunas</th><th>Belum Lunas</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${escapeHtml(row.event_title)}</td><td>${escapeHtml(row.nama_pemesan)}</td><td>${escapeHtml((row.pemilik_tiket || []).join(', ') || row.nama_pemesan)}</td><td>${escapeHtml(row.afiliasi || '-')}</td><td>${escapeHtml(row.no_wa || '-')}</td><td class="numeric">${row.total_transaksi}</td><td class="numeric">${row.total_tiket}</td><td class="numeric">${formatRupiah(row.dana_lunas)}</td><td class="numeric">${formatRupiah(row.dana_belum_lunas)}</td></tr>`).join('')}</tbody></table></div>`;
       } else {
         const logs = await api('/api/admin/logs?limit=100');
         auditReport.innerHTML = `<div class="orders-list">${logs.map((entry) => `<article class="order-card"><div class="order-top"><div><div class="order-code">${escapeHtml(entry.action)}</div><div class="order-date">${escapeHtml(entry.created_at)} · ${escapeHtml(entry.actor_name || 'Sistem')}</div></div><span class="status-badge">${escapeHtml(entry.entity_type)} #${entry.entity_id || '-'}</span></div><div class="order-lines">${escapeHtml(JSON.stringify(entry.details))}</div></article>`).join('') || '<div class="empty-state">Belum ada log aktivitas.</div>'}</div>`;
@@ -1827,7 +1905,8 @@
           return;
         }
         if (event.target.closest('[data-whatsapp]')) {
-          const message = [`Konfirmasi pembayaran RMC ARENA`, `Event: ${order.event_title}`, `No. Urut: ${order.kode_urut}`, `Nama: ${order.nama_pemesan}`, `Status: ${order.status_bayar}`, order.ticket_numbers?.length ? `Nomor tiket: ${order.ticket_numbers.map((ticket) => ticket.ticket_code).join(', ')}` : '', '', ...order.detail_items.map((item) => `- ${item.jenis_burung} / ${item.kelas} x${item.quantity} = ${formatRupiah(item.subtotal)}`), '', `Total: ${formatRupiah(order.total_bayar)}`].filter(Boolean).join('\n');
+          const slotLines = order.detail_items.flatMap((item) => (item.slots || []).map((slot) => `Slot ${safeNumber(slot.slot)} ${item.jenis_burung} / ${item.kelas} (${item.gantangan}) - ${slot.nama_pemilik || '-'}`));
+          const message = [`Konfirmasi pembayaran RMC ARENA`, `Event: ${order.event_title}`, `No. Urut: ${order.kode_urut}`, `Nama pemesan: ${order.nama_pemesan}`, `Status: ${order.status_bayar}`, order.ticket_numbers?.length ? `Nomor tiket: ${order.ticket_numbers.map((ticket) => `${ticket.ticket_code} (${ticket.owner_name || '-'})`).join(', ')}` : '', '', ...slotLines, '', `Jumlah tiket: ${safeNumber(order.total_tiket)}`, `Total: ${formatRupiah(order.total_bayar)}`].filter(Boolean).join('\n');
           window.open(`https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
         }
         if (event.target.closest('[data-copy-ticket]')) {
@@ -1841,13 +1920,17 @@
     });
 
     function ticketSummary(order) {
-      return [`RMC ARENA | E-TIKET`, `Event: ${order.event_title}`, `Kode: ${order.kode_urut}`, `Nama: ${order.nama_pemesan}`, order.afiliasi ? `BC/SF: ${order.afiliasi}` : '', order.ticket_numbers?.length ? `Nomor tiket: ${order.ticket_numbers.map((ticket) => ticket.ticket_code).join(', ')}` : '', '', ...order.detail_items.map((item) => `${item.jenis_burung} - ${item.kelas} (${item.gantangan}) x${item.quantity} | ${formatRupiah(item.subtotal)}`), '', `Jumlah tiket: ${order.total_tiket}`, `Total: ${formatRupiah(order.total_bayar)}`, `Status: ${order.status_bayar}`].filter(Boolean).join('\n');
+      const slotLines = order.detail_items.flatMap((item) => (item.slots || []).map((slot) => `Slot ${safeNumber(slot.slot)}: ${item.jenis_burung} - ${item.kelas} (${item.gantangan}) | ${slot.nama_pemilik || '-'}`));
+      return [`RMC ARENA | E-TIKET`, `Event: ${order.event_title}`, `Kode: ${order.kode_urut}`, `Nama pemesan: ${order.nama_pemesan}`, order.afiliasi ? `BC/SF: ${order.afiliasi}` : '', order.ticket_numbers?.length ? `Nomor tiket: ${order.ticket_numbers.map((ticket) => `${ticket.ticket_code} (${ticket.owner_name || '-'})`).join(', ')}` : '', '', ...slotLines, '', `Jumlah tiket: ${safeNumber(order.total_tiket)}`, `Total: ${formatRupiah(order.total_bayar)}`, `Status: ${order.status_bayar}`].filter(Boolean).join('\n');
     }
 
     function printTicket(order) {
       const printWindow = window.open('', '_blank');
       if (!printWindow) return showToast('Izinkan pop-up untuk mencetak e-tiket.');
-      const itemRows = order.detail_items.map((item) => `<tr><td>${escapeHtml(item.jenis_burung)} · ${escapeHtml(item.kelas)}</td><td>${escapeHtml(item.gantangan)}</td><td>${item.quantity}</td><td>${formatRupiah(item.subtotal)}</td></tr>`).join('');
+      const itemRows = order.detail_items.map((item) => {
+        const ownerNames = (item.slots || []).map((slot) => `Slot ${safeNumber(slot.slot)}: ${escapeHtml(slot.nama_pemilik || '-')}`).join('<br>');
+        return `<tr><td>${escapeHtml(item.jenis_burung)} · ${escapeHtml(item.kelas)}<br><small>${ownerNames}</small></td><td>${escapeHtml(item.gantangan)}</td><td>${safeNumber(item.quantity)}</td><td>${formatRupiah(item.subtotal)}</td></tr>`;
+      }).join('');
       const ticketCodes = (order.ticket_numbers || []).map((ticket) => ticket.ticket_code).join(', ');
       const barcodeValue = encodeURIComponent(ticketCodes || order.kode_urut);
       printWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>E-Tiket ${escapeHtml(order.kode_urut)}</title><style>body{font:15px Arial,sans-serif;color:#171717}.ticket{max-width:700px;margin:32px auto;border:2px solid #85090d;padding:24px}.brand{color:#85090d;font-size:26px;font-weight:900}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{text-align:left;padding:9px;border-bottom:1px solid #ddd}.total{font-size:21px;font-weight:bold}.status{border:1px solid #bbb;padding:6px 10px;display:inline-block}.barcode{text-align:center;margin:18px 0}.barcode img{width:220px;height:220px}@media print{.ticket{margin:0 auto}}</style></head><body><main class="ticket"><div class="brand">RMC ARENA</div><p>E-TIKET LOMBA KICAU</p><hr><h2>${escapeHtml(order.kode_urut)}</h2><p><b>${escapeHtml(order.nama_pemesan)}</b>${order.afiliasi ? ` · ${escapeHtml(order.afiliasi)}` : ''}</p><p>${escapeHtml(order.event_title)}</p><div class="barcode"><img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${barcodeValue}" alt="QR tiket"><p><b>${escapeHtml(ticketCodes || order.kode_urut)}</b></p></div>${ticketCodes ? `<p><b>Nomor gantangan/tiket:</b> ${escapeHtml(ticketCodes)}</p>` : ''}<table><thead><tr><th>Kelas</th><th>G</th><th>Jumlah</th><th>Total</th></tr></thead><tbody>${itemRows}</tbody></table><p>Jumlah tiket: ${order.total_tiket}</p><p class="total">${formatRupiah(order.total_bayar)}</p><span class="status">${escapeHtml(order.status_bayar)}</span></main><script>window.onload=()=>window.print()<\/script></body></html>`);
