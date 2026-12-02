@@ -2876,7 +2876,7 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function activateView(viewName, updateUrl = true) {
+    async function activateView(viewName, updateUrl = true) {
       if (viewName !== 'admin-ticket') document.querySelector('.app-shell')?.classList.remove('admin-ticket-session');
       if (currentUser?.role === 'admin') {
         const adminCustomerName = document.getElementById('customer-name');
