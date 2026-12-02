@@ -433,11 +433,15 @@
     .event-page-actions{display:flex;justify-content:flex-end;margin:16px 0}
     .event-page-actions .admin-primary-button{min-width:150px}
     .master-data-hint{margin:12px 0 0;color:#9a3412;font-size:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-    .master-data-tabs{display:flex;gap:5px;margin:0 0 16px;overflow-x:auto;border-bottom:1px solid var(--admin-line);scrollbar-width:thin}
-    .master-data-tabs button{min-height:44px;padding:0 14px;border:0;border-bottom:2px solid transparent;background:transparent;color:#667085;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
-    .master-data-tabs button.active{border-bottom-color:#a80d14;color:#a80d14}
+    .master-data-tabs{display:flex;gap:6px;margin:0 0 16px;overflow-x:auto;scrollbar-width:thin}
+    .master-data-tabs button{min-height:38px;padding:7px 10px;border:1px solid #ccc;border-radius:6px;background:#fff;color:#333;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
+    .master-data-tabs button.active{background:#a90c10;color:#fff;border-color:#a90c10}
     .master-data-add-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;max-width:680px;margin-bottom:16px}
     .master-data-add-form input{margin:0}
+    .master-data-bulk-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 10px}
+    .master-data-row{grid-template-columns:22px minmax(0,1fr) auto}
+    .master-data-row.master-data-edit-form{grid-template-columns:22px minmax(0,1fr) auto}
+    .master-data-row input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:#a80d14}
     .master-data-list{max-width:840px;border-top:1px solid #edf0f4}
     .master-data-row{min-height:54px;padding:8px 4px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #edf0f4;color:#344054;font-size:13px}
     .master-data-row>div{display:flex;align-items:center;gap:4px}
@@ -509,6 +513,25 @@
       .admin-event-classes-form>.event-classes-head h2{font-size:15px}
     }
     @media(max-width:380px){.admin-session #admin-nav .nav-item{font-size:7px}.admin-session #admin-nav .nav-item svg{width:17px;height:17px}.admin-dashboard-heading .admin-primary-button{min-height:38px;padding:0 9px;font-size:11px}.master-data-row.master-data-edit-form{grid-template-columns:minmax(0,1fr)}.master-data-edit-form>div{justify-content:flex-end}}
+    .confirm-action-dialog{width:min(92vw,430px);border:0;border-radius:8px;padding:0;box-shadow:0 18px 56px #0005;color:#20191a}
+    .confirm-action-dialog::backdrop{background:#1b0809a8}
+    .confirm-action-content{padding:24px}
+    .confirm-action-content>i{width:24px;height:24px;margin-bottom:12px;color:#a80d14}
+    .confirm-action-content h2{margin:0 0 8px;font-size:19px;font-weight:800}
+    .confirm-action-content p{margin:0;color:#6b5c5e;font-size:13px;line-height:1.5}
+    .confirm-action-buttons{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
+    .confirm-action-buttons button{min-height:38px;padding:0 14px;border:1px solid #d7c6c7;border-radius:5px;background:#fff;color:#5a4143;font-size:12px;font-weight:700;cursor:pointer}
+    .confirm-action-buttons button.confirm-danger{border:0;background:linear-gradient(115deg,#c51b24,#79070d);color:#fff}
+    .confirm-action-buttons button.confirm-danger:hover{background:linear-gradient(115deg,#a90e16,#5e0509)}
+    .home-event-card.is-finished{filter:grayscale(1);opacity:.72}
+    .home-event-status{position:absolute;z-index:2;top:12px;right:12px;padding:5px 9px;border-radius:20px;background:#737980;color:#fff;font-size:10px;font-weight:800}
+    .event-closed-panel{margin-top:16px;padding:18px;background:#f0f1f2;border:1px solid #d3d5d8;border-radius:7px;color:#43474c}
+    .event-closed-panel h2{margin:0 0 6px;font-size:18px}
+    .event-closed-panel p{margin:0 0 14px;font-size:13px;color:#666b71}
+    .event-closed-table-wrap{overflow:auto;background:#fff;border:1px solid #d8dade;border-radius:5px}
+    .event-closed-table{width:100%;min-width:560px;border-collapse:collapse;font-size:12px}
+    .event-closed-table th,.event-closed-table td{height:38px;padding:7px 10px;text-align:left;border-bottom:1px solid #e6e7e9}
+    .event-closed-table th{background:#e5e6e8;color:#555b61;font-size:10px;text-transform:uppercase}
   </style>
 </head>
 <body>
@@ -541,6 +564,8 @@
     <dialog class="event-dialog profile-edit-dialog" id="profile-edit-dialog"><form id="header-profile-form"><div class="dialog-head"><div class="dialog-title">Edit Profil</div><button class="dialog-close" id="close-profile-edit" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div class="profile-photo-row"><span class="avatar-icon profile-photo-preview"><i data-lucide="user-round"></i><img id="profile-photo-preview" alt="Pratinjau foto profil" hidden></span><label class="photo-picker">Tambah Foto<input id="profile-photo-input" type="file" accept="image/jpeg,image/png,image/webp"></label></div><label class="popover-field"><span>Nama</span><input id="popover-profile-name" maxlength="120" required></label><label class="popover-field"><span>Nomor HP</span><input id="popover-profile-wa" inputmode="tel" maxlength="24" required></label><label class="popover-field"><span>Alamat</span><textarea id="popover-profile-address" maxlength="240" required></textarea></label><label class="popover-field"><span>PIN baru (4-6 angka)</span><input id="popover-profile-pin" type="password" inputmode="numeric" minlength="4" maxlength="6" placeholder="Kosongkan jika tidak diubah"></label><div class="auth-error" id="popover-profile-error" aria-live="polite"></div><div class="dialog-actions"><button class="dialog-cancel" id="cancel-profile-edit" type="button">Batal</button><button class="dialog-save" type="submit">Simpan Profil</button></div></form></dialog>
     <section class="header-popover notification-popover" id="notification-dropdown" hidden><div class="popover-title">Notifikasi</div><div id="notification-list"></div></section>
     <dialog class="logout-dialog" id="logout-confirm-dialog"><div class="logout-dialog-content"><i data-lucide="log-out"></i><h2>Keluar dari akun?</h2><p>Sesi akan diakhiri di perangkat ini.</p><div><button id="cancel-logout" type="button">Batal</button><button id="confirm-logout" type="button">Keluar</button></div></div></dialog>
+    <dialog class="confirm-action-dialog" id="confirm-action-dialog"><div class="confirm-action-content"><i data-lucide="triangle-alert"></i><h2 id="confirm-action-title">Konfirmasi</h2><p id="confirm-action-message"></p><div class="confirm-action-buttons"><button id="cancel-action-confirm" type="button">Batal</button><button id="accept-action-confirm" class="confirm-danger" type="button">Lanjutkan</button></div></div></dialog>
+    <dialog class="confirm-action-dialog" id="confirm-action-dialog"><div class="confirm-action-content"><i data-lucide="triangle-alert"></i><h2 id="confirm-action-title">Konfirmasi</h2><p id="confirm-action-message"></p><div class="confirm-action-buttons"><button id="cancel-action-confirm" type="button">Batal</button><button id="accept-action-confirm" class="confirm-danger" type="button">Lanjutkan</button></div></div></dialog>
 
     <main>
       <section class="view active" id="view-home">
@@ -588,6 +613,7 @@
           <aside class="note-box checkout-note"><div class="note-title">CATATAN:</div><ul><li>Silahkan transfer sesuai no urut / *Bukti transfer kirim ke no WA ini +62 822-2123-4574</li><li>Jika dalam 1 x 24 jam tidak konfirmasi/transfer maka pesanan anda kami anggap batal/Hangus</li><li>Tiket yang sudah dibeli tidak dapat ditukar dan dikembalikan dengan alasan apapun</li><li><b>Harap konfirmasi dahulu jika pembayaran melewati batas transfer</b></li><li>Terimakasih</li></ul></aside>
           </aside></div>
         </form>
+        <section class="event-closed-panel" id="event-closed-panel" hidden><h2>Event Selesai</h2><p>Pendaftaran untuk event ini sudah ditutup. Anda masih dapat melihat informasi kelasnya.</p><div class="event-closed-table-wrap"><table class="event-closed-table"><thead><tr><th>Jenis Burung</th><th>Nama Kelas</th><th>Gantangan</th><th>Harga</th><th>Kuota Awal</th></tr></thead><tbody id="closed-event-classes"></tbody></table></div></section>
         <section class="admin-event-panel" id="admin-event-panel" hidden><h2>Ringkasan Event</h2><div class="admin-event-stats"><div class="admin-event-stat"><span>Nama Event</span><strong id="admin-event-name">-</strong></div><div class="admin-event-stat"><span>Jumlah Kelas</span><strong id="admin-class-count">0</strong></div><div class="admin-event-stat"><span>Total Kuota Tersedia</span><strong id="admin-event-quota">0</strong></div></div></section>
       </section>
 
@@ -620,7 +646,7 @@
       </section>
 
       <section class="view" id="view-master-data">
-        <div class="admin-account-page master-data-page"><h1>Master Data</h1><div class="master-data-tabs" role="tablist" aria-label="Kategori Master Data"><button class="active" type="button" role="tab" aria-selected="true" data-master-category="bird">Kategori Jenis Burung</button><button type="button" role="tab" aria-selected="false" data-master-category="class">Kategori Nama Kelas</button><button type="button" role="tab" aria-selected="false" data-master-category="gantangan">Kategori Gantangan</button></div><section class="content-panel"><h2 id="master-data-heading">Kategori Jenis Burung</h2><form class="master-data-add-form" id="master-data-form"><label class="sr-only" for="master-data-name">Nama data</label><input id="master-data-name" maxlength="80" placeholder="Nama jenis burung" required><button class="admin-primary-button" type="submit"><i data-lucide="plus"></i>Tambah</button></form><div class="master-data-list" id="master-data-list"></div></section></div>
+        <div class="admin-account-page master-data-page"><h1>Master Data</h1><div class="master-data-tabs" role="tablist" aria-label="Kategori Master Data"><button class="active" type="button" role="tab" aria-selected="true" data-master-category="bird">Kategori Jenis Burung</button><button type="button" role="tab" aria-selected="false" data-master-category="class">Kategori Nama Kelas</button><button type="button" role="tab" aria-selected="false" data-master-category="gantangan">Kategori Gantangan</button></div><section class="content-panel"><h2 id="master-data-heading">Kategori Jenis Burung</h2><form class="master-data-add-form" id="master-data-form"><label class="sr-only" for="master-data-name">Nama data</label><input id="master-data-name" maxlength="80" placeholder="Nama jenis burung" required><button class="admin-primary-button" type="submit"><i data-lucide="plus"></i>Tambah</button></form><div class="master-data-bulk-toolbar"><label class="admin-select-all"><input id="select-all-master-data" type="checkbox"><span>Pilih semua</span></label><button class="admin-danger-button" id="delete-selected-master-data" type="button" disabled><i data-lucide="trash-2"></i>Hapus terpilih</button></div><div class="master-data-list" id="master-data-list"></div></section></div>
       </section>
 
       <section class="view" id="view-history">
@@ -706,6 +732,8 @@
     let editingMasterDataId = null;
     let eventDialogMode = 'create';
     let eventDialogSourceId = null;
+    let eventFormMode = 'create';
+    let eventFormEventId = null;
     let reportMode = 'orders';
     let buyerTicketPeriod = 'upcoming';
     let isSubmittingOrder = false;
@@ -732,6 +760,8 @@
     };
 
     function resolvePageRoute(role, pathname) {
+      const eventEditMatch = role === 'admin' ? pathname.match(/^\/admin\/event\/(\d+)\/edit$/) : null;
+      if (eventEditMatch) return { view: 'event-form', action: 'edit-event', eventId: Number(eventEditMatch[1]), path: pathname };
       const routes = role === 'admin' ? adminPageRoutes : buyerPageRoutes;
       const fallbackPath = role === 'admin' ? '/admin/beranda' : '/beranda';
       const route = routes[pathname] ? { ...routes[pathname], path: pathname } : { ...routes[fallbackPath], path: fallbackPath };
@@ -762,6 +792,20 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
     }
+
+    function confirmAction(title, message, confirmLabel = 'Lanjutkan') {
+      const dialog = document.getElementById('confirm-action-dialog');
+      document.getElementById('confirm-action-title').textContent = title;
+      document.getElementById('confirm-action-message').textContent = message;
+      document.getElementById('accept-action-confirm').textContent = confirmLabel;
+      dialog.returnValue = '';
+      return new Promise((resolve) => {
+        dialog.addEventListener('close', () => resolve(dialog.returnValue === 'confirm'), { once: true });
+        dialog.showModal();
+      });
+    }
+    document.getElementById('cancel-action-confirm').addEventListener('click', () => document.getElementById('confirm-action-dialog').close('cancel'));
+    document.getElementById('accept-action-confirm').addEventListener('click', () => document.getElementById('confirm-action-dialog').close('confirm'));
 
     async function api(url, options = {}) {
       const response = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...options });
@@ -888,6 +932,13 @@
     function formatEventDate(value) {
       return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${value}T00:00:00`));
     }
+    function localDateString() {
+      const today = new Date();
+      return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    }
+    function isEventFinished(eventItem) {
+      return Boolean(eventItem.is_archived) || eventItem.event_date < localDateString();
+    }
 
     const masterDataCategoryConfig = {
       bird: { title: 'Kategori Jenis Burung', placeholder: 'Nama jenis burung' },
@@ -929,6 +980,15 @@
       lucide.createIcons();
     }
 
+    function syncMasterDataSelection() {
+      const checks = [...document.querySelectorAll('#master-data-list [data-select-master]')];
+      const selectedCount = checks.filter((check) => check.checked).length;
+      const selectAll = document.getElementById('select-all-master-data');
+      selectAll.checked = checks.length > 0 && selectedCount === checks.length;
+      selectAll.indeterminate = selectedCount > 0 && selectedCount < checks.length;
+      document.getElementById('delete-selected-master-data').disabled = selectedCount === 0;
+    }
+
     function renderMasterDataList() {
       const config = masterDataCategoryConfig[masterDataCategory];
       const list = document.getElementById('master-data-list');
@@ -937,18 +997,49 @@
       document.getElementById('master-data-name').maxLength = masterDataCategory === 'gantangan' ? 30 : 80;
       const items = masterData[masterDataCategory] || [];
       list.innerHTML = items.length ? items.map((item) => item.id === editingMasterDataId
-        ? `<form class="master-data-row master-data-edit-form" data-master-edit-form data-master-id="${item.id}"><input name="name" value="${escapeHtml(item.name)}" maxlength="${masterDataCategory === 'gantangan' ? 30 : 80}" required><div><button class="admin-primary-button" type="submit"><i data-lucide="check"></i>Simpan</button><button class="admin-icon-button" type="button" data-cancel-master-edit aria-label="Batal"><i data-lucide="x"></i></button></div></form>`
-        : `<div class="master-data-row" data-master-id="${item.id}"><span>${escapeHtml(item.name)}</span><div><button class="admin-icon-button" type="button" data-edit-master aria-label="Edit ${escapeHtml(item.name)}"><i data-lucide="pencil"></i></button><button class="admin-icon-button danger" type="button" data-delete-master aria-label="Hapus ${escapeHtml(item.name)}"><i data-lucide="trash-2"></i></button></div></div>`).join('')
+        ? `<form class="master-data-row master-data-edit-form" data-master-edit-form data-master-id="${item.id}"><input class="master-data-checkbox" type="checkbox" data-select-master="${item.id}" aria-label="Pilih ${escapeHtml(item.name)}"><input name="name" value="${escapeHtml(item.name)}" maxlength="${masterDataCategory === 'gantangan' ? 30 : 80}" required><div><button class="admin-primary-button" type="submit"><i data-lucide="check"></i>Simpan</button><button class="admin-icon-button" type="button" data-cancel-master-edit aria-label="Batal"><i data-lucide="x"></i></button></div></form>`
+        : `<div class="master-data-row" data-master-id="${item.id}"><input class="master-data-checkbox" type="checkbox" data-select-master="${item.id}" aria-label="Pilih ${escapeHtml(item.name)}"><span>${escapeHtml(item.name)}</span><div><button class="admin-icon-button" type="button" data-edit-master aria-label="Edit ${escapeHtml(item.name)}"><i data-lucide="pencil"></i></button><button class="admin-icon-button danger" type="button" data-delete-master aria-label="Hapus ${escapeHtml(item.name)}"><i data-lucide="trash-2"></i></button></div></div>`).join('')
         : '<div class="admin-dashboard-empty">Belum ada data pada kategori ini.</div>';
       lucide.createIcons();
+      syncMasterDataSelection();
     }
 
     async function loadNewEventPage() {
       await fetchMasterData();
       const form = document.getElementById('new-event-page-form');
       form.reset();
-      document.getElementById('event-page-class-rows').replaceChildren();
-      addEventPageClassRow();
+      const rows = document.getElementById('event-page-class-rows');
+      rows.replaceChildren();
+      const title = document.querySelector('#view-event-form h1');
+      const subtitle = document.querySelector('#view-event-form .admin-page-heading p');
+      const submit = form.querySelector('[type="submit"]');
+      if (eventFormMode === 'edit' && eventFormEventId) {
+        const events = await api('/api/events');
+        const eventItem = events.find((item) => item.id === eventFormEventId);
+        if (!eventItem) throw new Error('Event tidak ditemukan.');
+        form.elements.title.value = eventItem.title;
+        form.elements.event_date.value = eventItem.event_date;
+        form.elements.location.value = eventItem.location;
+        title.textContent = 'Edit Event';
+        subtitle.textContent = 'Perbarui informasi kegiatan, kelas, harga, dan kuota.';
+        submit.innerHTML = '<i data-lucide="save"></i>Simpan Perubahan';
+        const eventClasses = await api(`/api/kelas?event_id=${eventItem.id}`);
+        eventClasses.forEach((item) => addEventPageClassRow({
+          id: item.id,
+          jenis_burung: item.jenis_burung,
+          kelas: item.kelas,
+          gantangan: item.gantangan,
+          harga: item.harga,
+          kuota: item.kuota_total,
+          sold: item.kuota_total - item.kuota_tersisa,
+          is_highlight: item.is_highlight
+        }));
+      } else {
+        title.textContent = 'Tambah Event';
+        subtitle.textContent = 'Isi informasi kegiatan dan daftar kelas beserta kuotanya.';
+        submit.innerHTML = '<i data-lucide="save"></i>Simpan Event';
+        addEventPageClassRow();
+      }
       document.getElementById('event-master-data-hint').hidden = Object.values(masterData).every((items) => items.length > 0);
       lucide.createIcons();
     }
@@ -957,14 +1048,26 @@
       const row = document.createElement('div');
       row.className = 'event-page-class-row';
       row.dataset.eventPageClass = '';
-      row.innerHTML = `<label><span>Jenis Burung</span><select data-event-field="jenis_burung" required>${masterDataOptions('bird', values.jenis_burung || '')}</select></label><label><span>Nama Kelas</span><select data-event-field="kelas" required>${masterDataOptions('class', values.kelas || '')}</select></label><label><span>Gantangan</span><select data-event-field="gantangan" required>${masterDataOptions('gantangan', values.gantangan || '')}</select></label><label><span>Harga</span><input class="price-input" data-price-input data-event-field="harga" type="text" inputmode="numeric" maxlength="15" value="${formatPriceInput(values.harga ?? 55000)}" required></label><label><span>Kuota</span><input data-event-field="kuota" type="number" min="0" max="1000000" value="${Number(values.kuota ?? 50)}" required></label><div class="event-page-row-actions"><button class="admin-icon-button" type="button" data-duplicate-event-class title="Duplikat Kelas" aria-label="Duplikat kelas"><i data-lucide="copy"></i><span>Duplikat Kelas</span></button><button class="admin-icon-button danger" type="button" data-remove-event-class title="Hapus kelas" aria-label="Hapus kelas"><i data-lucide="trash-2"></i></button></div>`;
+      if (values.id) row.dataset.classId = values.id;
+      row.dataset.sold = Number(values.sold || 0);
+      row.dataset.isHighlight = values.is_highlight ? '1' : '0';
+      row.innerHTML = `<label><span>Jenis Burung</span><select data-event-field="jenis_burung" required>${masterDataOptions('bird', values.jenis_burung || '')}</select></label><label><span>Nama Kelas</span><select data-event-field="kelas" required>${masterDataOptions('class', values.kelas || '')}</select></label><label><span>Gantangan</span><select data-event-field="gantangan" required>${masterDataOptions('gantangan', values.gantangan || '')}</select></label><label><span>Harga</span><input class="price-input" data-price-input data-event-field="harga" type="text" inputmode="numeric" maxlength="15" value="${formatPriceInput(values.harga ?? 55000)}" required></label><label><span>Kuota</span><input data-event-field="kuota" type="number" min="${row.dataset.sold}" max="1000000" value="${Number(values.kuota ?? 50)}" required></label><div class="event-page-row-actions"><button class="admin-icon-button" type="button" data-duplicate-event-class title="Duplikat Kelas" aria-label="Duplikat kelas"><i data-lucide="copy"></i><span>Duplikat Kelas</span></button><button class="admin-icon-button danger" type="button" data-remove-event-class title="Hapus kelas" aria-label="Hapus kelas"><i data-lucide="trash-2"></i></button></div>`;
       document.getElementById('event-page-class-rows').append(row);
       lucide.createIcons();
       return row;
     }
 
     function openNewEventPage() {
+      eventFormMode = 'create';
+      eventFormEventId = null;
       pushPageSlug('/admin/event/tambah');
+      activateView('event-form', false);
+    }
+
+    function openEventEditPage(eventItem) {
+      eventFormMode = 'edit';
+      eventFormEventId = eventItem.id;
+      pushPageSlug(`/admin/event/${eventItem.id}/edit`);
       activateView('event-form', false);
     }
 
@@ -978,6 +1081,11 @@
       });
       renderMasterDataList();
     }));
+    document.getElementById('select-all-master-data').addEventListener('change', (event) => {
+      document.querySelectorAll('#master-data-list [data-select-master]').forEach((check) => { check.checked = event.target.checked; });
+      syncMasterDataSelection();
+    });
+    document.getElementById('master-data-list').addEventListener('change', syncMasterDataSelection);
     document.getElementById('master-data-form').addEventListener('submit', async (event) => {
       event.preventDefault();
       const input = document.getElementById('master-data-name');
@@ -1000,7 +1108,7 @@
         renderMasterDataList();
       } else if (event.target.closest('[data-delete-master]')) {
         const item = (masterData[masterDataCategory] || []).find((entry) => entry.id === Number(row.dataset.masterId));
-        if (!item || !window.confirm(`Hapus ${item.name} dari Master Data?`)) return;
+        if (!item || !await confirmAction('Hapus data Master Data?', `Hapus ${item.name} dari ${masterDataCategoryConfig[masterDataCategory].title}?`, 'Hapus')) return;
         try {
           await api(`/api/admin/master-data/${masterDataCategory}/${item.id}`, { method: 'DELETE' });
           await loadAdminMasterData();
@@ -1020,6 +1128,15 @@
         showToast('Data Master Data diperbarui.');
       } catch (error) { showToast(error.message); }
     });
+    document.getElementById('delete-selected-master-data').addEventListener('click', async () => {
+      const ids = [...document.querySelectorAll('#master-data-list [data-select-master]:checked')].map((check) => Number(check.dataset.selectMaster));
+      if (!ids.length || !await confirmAction('Hapus data terpilih?', `Hapus ${ids.length} data dari ${masterDataCategoryConfig[masterDataCategory].title}?`, 'Hapus')) return;
+      try {
+        await api(`/api/admin/master-data/${masterDataCategory}`, { method: 'DELETE', body: JSON.stringify({ ids }) });
+        await loadAdminMasterData();
+        showToast(`${ids.length} data Master Data dihapus.`);
+      } catch (error) { showToast(error.message); }
+    });
 
     document.getElementById('event-page-add-class').addEventListener('click', () => addEventPageClassRow());
     document.getElementById('event-page-class-rows').addEventListener('click', (event) => {
@@ -1028,6 +1145,7 @@
       if (event.target.closest('[data-duplicate-event-class]')) {
         const values = {};
         row.querySelectorAll('[data-event-field]').forEach((field) => { values[field.dataset.eventField] = field.dataset.eventField === 'harga' ? parsePriceInput(field.value) : field.value; });
+        values.is_highlight = row.dataset.isHighlight === '1';
         addEventPageClassRow(values);
       } else if (event.target.closest('[data-remove-event-class]')) {
         const rows = document.querySelectorAll('[data-event-page-class]');
@@ -1043,15 +1161,26 @@
       const formData = new FormData(form);
       const eventClasses = [...document.querySelectorAll('[data-event-page-class]')].map((row) => {
         const value = (name) => row.querySelector(`[data-event-field="${name}"]`).value;
-        return { jenis_burung: value('jenis_burung'), kelas: value('kelas'), gantangan: value('gantangan'), harga: parsePriceInput(value('harga')), kuota: Number(value('kuota')) };
+        return {
+          id: row.dataset.classId ? Number(row.dataset.classId) : undefined,
+          jenis_burung: value('jenis_burung'),
+          kelas: value('kelas'),
+          gantangan: value('gantangan'),
+          harga: parsePriceInput(value('harga')),
+          kuota: Number(value('kuota')),
+          is_highlight: row.dataset.isHighlight === '1'
+        };
       });
       submit.disabled = true;
       try {
-        const result = await api('/api/events', { method: 'POST', body: JSON.stringify({ title: formData.get('title').trim(), event_date: formData.get('event_date'), location: formData.get('location').trim(), classes: eventClasses }) });
+        const eventDetails = { title: formData.get('title').trim(), event_date: formData.get('event_date'), location: formData.get('location').trim(), classes: eventClasses };
+        const result = eventFormMode === 'edit'
+          ? await api(`/api/events/${eventFormEventId}`, { method: 'PATCH', body: JSON.stringify(eventDetails) })
+          : await api('/api/events', { method: 'POST', body: JSON.stringify(eventDetails) });
         await loadActiveEventData();
         await Promise.all([loadAdminEvents(), loadAdminDashboard()]);
         activateView('order');
-        showToast(`Event aktif: ${result.title}`);
+        showToast(eventFormMode === 'edit' ? 'Event berhasil diperbarui.' : `Event aktif: ${result.title}`);
       } catch (error) { showToast(error.message); }
       finally { submit.disabled = false; }
     });
@@ -1059,11 +1188,14 @@
     function renderHomeEvents(events) {
       const query = document.getElementById('home-search').value.trim().toLowerCase();
       const matchingEvents = events.filter((event) => `${event.title} ${event.location}`.toLowerCase().includes(query));
-      const visibleEvents = !query && matchingEvents.length === 1
+      const visibleEvents = !query && matchingEvents.length === 1 && !isEventFinished(matchingEvents[0])
         ? Array.from({ length: 8 }, () => matchingEvents[0])
         : matchingEvents;
       const grid = document.getElementById('home-event-grid');
-      grid.innerHTML = visibleEvents.map((event, index) => `<button class="home-event-card" type="button" data-home-event-id="${event.id}" style="--card-delay:${Math.min(index * 70, 490)}ms" aria-label="Pilih event ${escapeHtml(event.title)}"><img src="/event-poster.png" alt="Poster ${escapeHtml(event.title)}"><span class="home-event-info"><strong class="home-event-title">${escapeHtml(event.title)}</strong><span class="home-event-meta"><i data-lucide="calendar-days"></i>${escapeHtml(formatEventDate(event.event_date))}</span><span class="home-event-meta"><i data-lucide="map-pin"></i>${escapeHtml(event.location)}</span></span></button>`).join('');
+      grid.innerHTML = visibleEvents.map((event, index) => {
+        const finished = isEventFinished(event);
+        return `<button class="home-event-card ${finished ? 'is-finished' : ''}" type="button" data-home-event-id="${event.id}" data-event-finished="${finished}" style="--card-delay:${Math.min(index * 70, 490)}ms" aria-label="${finished ? 'Lihat event selesai' : 'Pilih event'} ${escapeHtml(event.title)}"><img src="/event-poster.png" alt="Poster ${escapeHtml(event.title)}">${finished ? '<span class="home-event-status">SELESAI</span>' : ''}<span class="home-event-info"><strong class="home-event-title">${escapeHtml(event.title)}</strong><span class="home-event-meta"><i data-lucide="calendar-days"></i>${escapeHtml(formatEventDate(event.event_date))}</span><span class="home-event-meta"><i data-lucide="map-pin"></i>${escapeHtml(event.location)}</span></span></button>`;
+      }).join('');
       grid.querySelectorAll('.home-event-card').forEach((card) => card.addEventListener('animationend', () => {
         card.style.animation = 'none';
       }, { once: true }));
@@ -1091,16 +1223,21 @@
 
     async function loadActiveEventData() {
       const events = await api('/api/events');
-      const availableEvents = events.filter((event) => !event.is_archived);
-      renderHomeEvents(availableEvents);
+      const availableEvents = events.filter((event) => !isEventFinished(event));
+      const isBuyer = currentUser.role === 'buyer';
+      const eventOptions = isBuyer ? events : availableEvents;
+      renderHomeEvents(isBuyer ? events : availableEvents);
       const previousEventId = activeEvent?.id;
-      const savedEventId = currentUser.role === 'buyer' ? localStorage.getItem(`rmc-event-${currentUser.username}`) : null;
-      activeEvent = availableEvents.find((event) => String(event.id) === savedEventId) || availableEvents.find((event) => event.is_active === 1) || availableEvents[0];
+      const savedEventId = isBuyer ? localStorage.getItem(`rmc-event-${currentUser.username}`) : null;
+      activeEvent = (isBuyer ? events.find((event) => String(event.id) === savedEventId) : null)
+        || availableEvents.find((event) => event.is_active === 1)
+        || availableEvents[0]
+        || events[0];
       if (!activeEvent) throw new Error('Belum ada event yang tersedia.');
       if (previousEventId && previousEventId !== activeEvent.id) selectedQuantities.clear();
-      document.getElementById('event-selector').innerHTML = availableEvents.map((event) => `<option value="${event.id}">${escapeHtml(event.title)}</option>`).join('');
+      document.getElementById('event-selector').innerHTML = eventOptions.map((event) => `<option value="${event.id}">${escapeHtml(event.title)}${isEventFinished(event) ? ' · Selesai' : ''}</option>`).join('');
       document.getElementById('event-selector').value = activeEvent.id;
-      document.querySelectorAll('.checkout-event-arrow').forEach((button) => { button.disabled = availableEvents.length < 2; });
+      document.querySelectorAll('.checkout-event-arrow').forEach((button) => { button.disabled = eventOptions.length < 2; });
       document.getElementById('event-title').textContent = activeEvent.title;
       document.getElementById('event-date').textContent = formatEventDate(activeEvent.event_date);
       document.getElementById('event-location').textContent = activeEvent.location;
@@ -1109,6 +1246,12 @@
       document.getElementById('checkout-event-location').textContent = activeEvent.location.replace(/\s+-\s+/g, ' ');
       classes = await api(`/api/kelas?event_id=${activeEvent.id}`);
       renderClasses();
+      const eventFinished = isEventFinished(activeEvent);
+      document.getElementById('order-form').hidden = !isBuyer || eventFinished;
+      document.getElementById('event-closed-panel').hidden = !isBuyer || !eventFinished;
+      if (isBuyer && eventFinished) {
+        document.getElementById('closed-event-classes').innerHTML = classes.map((item) => `<tr><td>${escapeHtml(item.jenis_burung)}</td><td>${escapeHtml(item.kelas)}</td><td>${escapeHtml(item.gantangan)}</td><td>${formatRupiah(item.harga)}</td><td>${new Intl.NumberFormat('id-ID').format(item.kuota_total)}</td></tr>`).join('') || '<tr><td colspan="5">Informasi kelas tidak tersedia.</td></tr>';
+      }
       document.getElementById('admin-event-name').textContent = activeEvent.title;
       document.getElementById('admin-class-count').textContent = new Intl.NumberFormat('id-ID').format(classes.length);
       document.getElementById('admin-event-quota').textContent = new Intl.NumberFormat('id-ID').format(classes.reduce((sum, item) => sum + item.kuota_tersisa, 0));
@@ -1181,9 +1324,10 @@
       if (!button) return;
       const eventItem = adminEvents.find((item) => item.id === Number(button.dataset.editEvent || button.dataset.duplicateEvent || button.dataset.archiveEvent || button.dataset.activateEvent || button.dataset.deleteEvent));
       if (!eventItem) return;
-      if (button.hasAttribute('data-edit-event')) return openEventDialog('edit', eventItem);
+      if (button.hasAttribute('data-edit-event')) return openEventEditPage(eventItem);
       try {
         if (button.hasAttribute('data-duplicate-event')) {
+          if (!await confirmAction('Duplikat Event?', `Buat salinan ${eventItem.title} beserta semua kelas dan kuotanya?`, 'Duplikat Event')) return;
           await api(`/api/events/${eventItem.id}/duplicate`, { method: 'POST', body: JSON.stringify({ title: `${eventItem.title} - Salinan` }) });
           showToast('Event dan seluruh kelas berhasil diduplikasi.');
         } else if (button.hasAttribute('data-archive-event')) {
@@ -1194,7 +1338,7 @@
           await api(`/api/events/${eventItem.id}/active`, { method: 'PATCH', body: '{}' });
           showToast('Event aktif diperbarui.');
         } else {
-          if (!window.confirm(`Hapus event ${eventItem.title}?`)) return;
+          if (!await confirmAction('Hapus Event?', `Hapus event ${eventItem.title}?`, 'Hapus')) return;
           await api(`/api/events/${eventItem.id}`, { method: 'DELETE' });
           showToast('Event berhasil dihapus.');
         }
@@ -1203,7 +1347,7 @@
     });
     document.getElementById('delete-selected-events').addEventListener('click', async () => {
       const ids = [...document.querySelectorAll('#admin-events-list [data-select-event]:checked')].map((check) => Number(check.dataset.selectEvent));
-      if (!ids.length || !window.confirm(`Hapus ${ids.length} event terpilih?`)) return;
+      if (!ids.length || !await confirmAction('Hapus Event Terpilih?', `Hapus ${ids.length} event terpilih?`, 'Hapus')) return;
       try {
         await api('/api/events/bulk-delete', { method: 'POST', body: JSON.stringify({ ids }) });
         await Promise.all([loadActiveEventData(), loadAdminEvents(), loadAdminDashboard()]);
@@ -1363,7 +1507,8 @@
           showToast(`Status pembayaran diperbarui: ${status}.`);
           return;
         }
-        if (event.target.closest('[data-delete]') && window.confirm('Hapus pesanan ini? Tindakan ini tidak dapat dibatalkan.')) {
+        if (event.target.closest('[data-delete]')) {
+          if (!await confirmAction('Hapus Pesanan?', 'Tindakan ini tidak dapat dibatalkan.', 'Hapus')) return;
           await api(`/api/pesanan/${card.dataset.orderId}`, { method: 'DELETE' });
           await loadHistory();
           showToast('Pesanan dihapus.');
@@ -1511,6 +1656,8 @@
       if (!currentUser) return;
       const route = resolvePageRoute(currentUser.role, window.location.pathname);
       if (route.path !== window.location.pathname) window.history.replaceState({ path: route.path }, '', route.path);
+      eventFormMode = route.action === 'edit-event' ? 'edit' : 'create';
+      eventFormEventId = route.eventId || null;
       reportMode = 'orders';
       activateView(route.view, false);
       setActiveAdminRoute(route);
@@ -1678,7 +1825,7 @@
     document.querySelectorAll('[data-back-events]').forEach((button) => button.addEventListener('click', () => activateView('order')));
     document.getElementById('dashboard-open-report').addEventListener('click', () => activateView('history'));
     document.getElementById('duplicate-event-button').addEventListener('click', () => openEventDialog('duplicate'));
-    document.getElementById('edit-event-button').addEventListener('click', () => openEventDialog('edit'));
+    document.getElementById('edit-event-button').addEventListener('click', () => activeEvent && openEventEditPage(activeEvent));
     document.getElementById('add-class-row').addEventListener('click', addEventClassRow);
     document.getElementById('close-event-dialog').addEventListener('click', () => eventDialog.close());
     document.getElementById('cancel-event-dialog').addEventListener('click', () => eventDialog.close());
@@ -1827,7 +1974,7 @@
             const button = event.target.closest('[data-account-status]');
             await api(`/api/admin/users/${user.id}/status`, { method: 'PATCH', body: JSON.stringify({ status: button.dataset.accountStatus }) });
           } else if (event.target.closest('[data-delete-account]')) {
-            if (!window.confirm(`Hapus akun ${user.display_name}?`)) return;
+            if (!await confirmAction('Hapus Akun?', `Hapus akun ${user.display_name}?`, 'Hapus')) return;
             await api(`/api/admin/accounts/${user.id}`, { method: 'DELETE' });
           } else return;
           await loadAdminAccounts();
@@ -1873,7 +2020,7 @@
       const button = event.target.closest('[data-delete-class]');
       if (!button) return;
       const row = button.closest('[data-managed-class]');
-      if (!window.confirm('Hapus kelas ini? Kelas yang sudah terjual tidak dapat dihapus.')) return;
+      if (!await confirmAction('Hapus Kelas?', 'Kelas yang sudah terjual tidak dapat dihapus.', 'Hapus')) return;
       try {
         await api(`/api/kelas/${row.dataset.managedClass}`, { method: 'DELETE' });
         await loadActiveEventData();
@@ -2026,6 +2173,8 @@
       await loadActiveEventData();
       const route = resolvePageRoute(currentUser.role, window.location.pathname);
       if (route.path !== window.location.pathname) window.history.replaceState({ path: route.path }, '', route.path);
+      eventFormMode = route.action === 'edit-event' ? 'edit' : 'create';
+      eventFormEventId = route.eventId || null;
       reportMode = 'orders';
       activateView(route.view, false);
       setActiveAdminRoute(route);

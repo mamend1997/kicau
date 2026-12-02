@@ -292,9 +292,22 @@ for (const account of demoAccounts) {
   addUser.run(account.username, account.displayName, account.role, salt.toString('hex'), passwordHash, pinSalt.toString('hex'), pinHash);
 }
 
-if (!db.prepare('SELECT 1 FROM events WHERE is_active = 1').get()) {
-  db.prepare('UPDATE events SET is_active = 1 WHERE id = (SELECT MIN(id) FROM events)').run();
+function currentLocalDate() {
+  return db.prepare("SELECT date('now', 'localtime') AS today").get().today;
 }
+
+function archiveExpiredEvents() {
+  const archiveExpired = db.transaction(() => {
+    db.prepare(`UPDATE events SET is_archived = 1, is_active = 0 WHERE is_archived = 0 AND event_date < date('now', 'localtime')`).run();
+    if (!db.prepare('SELECT 1 FROM events WHERE is_active = 1 AND is_archived = 0').get()) {
+      const nextEvent = db.prepare('SELECT id FROM events WHERE is_archived = 0 ORDER BY event_date DESC, id DESC LIMIT 1').get();
+      if (nextEvent) db.prepare('UPDATE events SET is_active = 1 WHERE id = ?').run(nextEvent.id);
+    }
+  });
+  archiveExpired();
+}
+
+archiveExpiredEvents();
 
 app.use(express.json({ limit: '4mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
@@ -302,6 +315,10 @@ app.get([
   '/login', '/daftar', '/beranda', '/riwayat', '/tiket', '/panduan', '/kontak', '/profil',
   '/admin/login', '/admin/beranda', '/admin/event', '/admin/event/tambah', '/admin/rekap', '/admin/kelas', '/admin/master-data', '/admin/akun', '/admin/log', '/admin/pengaturan'
 ], (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+app.get('/admin/event/:id/edit', (req, res, next) => {
+  if (!/^\d+$/.test(req.params.id)) return next();
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
 
 function readSessionUser(req) {
   const cookie = (req.headers.cookie || '').split(';').map((part) => part.trim()).find((part) => part.startsWith('rmc_session='));
@@ -484,20 +501,27 @@ app.patch('/api/admin/master-data/:category/:id', requireRole('admin'), (req, re
   res.json(db.prepare('SELECT id, name FROM master_data WHERE id = ?').get(id));
 });
 
-app.delete('/api/admin/master-data/:category/:id', requireRole('admin'), (req, res) => {
-  const category = masterDataCategories[req.params.category];
-  const id = Number(req.params.id);
+function deleteMasterDataItems(req, res, categoryKey, rawIds) {
+  const category = masterDataCategories[categoryKey];
   if (!category) return res.status(404).json({ error: 'Kategori Master Data tidak ditemukan.' });
-  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'ID Master Data tidak valid.' });
-  const item = db.prepare('SELECT id, name FROM master_data WHERE id = ? AND category = ?').get(id, req.params.category);
-  if (!item) return res.status(404).json({ error: 'Data Master Data tidak ditemukan.' });
-  if (db.prepare(`SELECT COUNT(*) AS count FROM kelas_lomba WHERE ${category.column} = ? COLLATE NOCASE`).get(item.name).count) {
-    return res.status(409).json({ error: 'Data sedang digunakan oleh kelas event dan tidak dapat dihapus.' });
-  }
-  db.prepare('DELETE FROM master_data WHERE id = ?').run(id);
-  writeAudit(req, 'master_data', id, 'MASTER_DATA_DELETED', { category: req.params.category, name: item.name });
-  res.json({ success: true });
-});
+  if (!Array.isArray(rawIds) || rawIds.length === 0 || rawIds.length > 500) return res.status(400).json({ error: 'Pilih setidaknya satu data.' });
+  const ids = [...new Set(rawIds.map(Number))];
+  if (ids.some((id) => !Number.isSafeInteger(id) || id < 1)) return res.status(400).json({ error: 'Daftar ID tidak valid.' });
+  const placeholders = ids.map(() => '?').join(',');
+  const items = db.prepare(`SELECT id, name FROM master_data WHERE category = ? AND id IN (${placeholders})`).all(categoryKey, ...ids);
+  if (items.length !== ids.length) return res.status(404).json({ error: 'Sebagian data Master Data tidak ditemukan.' });
+  const usedItems = items.filter((item) => db.prepare(`SELECT COUNT(*) AS count FROM kelas_lomba WHERE ${category.column} = ? COLLATE NOCASE`).get(item.name).count > 0);
+  if (usedItems.length) return res.status(409).json({ error: `Data masih digunakan oleh kelas event: ${usedItems.map((item) => item.name).join(', ')}.` });
+  const remove = db.transaction(() => {
+    db.prepare(`DELETE FROM master_data WHERE category = ? AND id IN (${placeholders})`).run(categoryKey, ...ids);
+    for (const item of items) writeAudit(req, 'master_data', item.id, 'MASTER_DATA_DELETED', { category: categoryKey, name: item.name });
+  });
+  remove();
+  res.json({ deleted: items.length });
+}
+
+app.delete('/api/admin/master-data/:category', requireRole('admin'), (req, res) => deleteMasterDataItems(req, res, req.params.category, req.body.ids));
+app.delete('/api/admin/master-data/:category/:id', requireRole('admin'), (req, res) => deleteMasterDataItems(req, res, req.params.category, [req.params.id]));
 
 app.get('/api/auth/profile', requireRole('buyer'), (req, res) => {
   const profile = db.prepare('SELECT display_name, no_wa, address, photo_data, pin_hash FROM users WHERE id = ?').get(req.user.id);
@@ -817,18 +841,17 @@ function resolveEventId(value) {
     const id = Number(value);
     return Number.isSafeInteger(id) && id > 0 && db.prepare('SELECT id FROM events WHERE id = ?').get(id) ? id : null;
   }
-  const active = db.prepare('SELECT id FROM events WHERE is_active = 1 ORDER BY id LIMIT 1').get();
+  const active = db.prepare('SELECT id FROM events WHERE is_active = 1 AND is_archived = 0 ORDER BY id LIMIT 1').get();
   return active ? active.id : null;
 }
 
 app.get('/api/events', (req, res) => {
-  const archivedFilter = req.user.role === 'admin' ? '' : 'WHERE e.is_archived = 0';
+  archiveExpiredEvents();
   const events = db.prepare(`
     SELECT e.*, COUNT(DISTINCT k.id) AS total_kelas, COUNT(DISTINCT p.id) AS total_transaksi
     FROM events e
     LEFT JOIN kelas_lomba k ON k.event_id = e.id
     LEFT JOIN pesanan p ON p.event_id = e.id
-    ${archivedFilter}
     GROUP BY e.id ORDER BY e.id DESC
   `).all();
   res.json(events);
@@ -847,6 +870,7 @@ app.post('/api/events', requireRole('admin'), (req, res) => {
   if (!Number.isSafeInteger(maxTickets) || maxTickets < 1 || maxTickets > 999) return res.status(400).json({ error: 'Batas tiket per transaksi harus 1 sampai 999.' });
   if (!Number.isSafeInteger(holdMinutes) || holdMinutes < 5 || holdMinutes > 10080) return res.status(400).json({ error: 'Durasi hold harus 5 sampai 10.080 menit.' });
   if (!Array.isArray(classes) || classes.length < 1 || classes.length > 100) return res.status(400).json({ error: 'Tambahkan antara 1 sampai 100 kelas lomba.' });
+  const isPastEvent = eventDate < currentLocalDate();
 
   const normalizedClasses = [];
   for (const [index, item] of classes.entries()) {
@@ -866,11 +890,11 @@ app.post('/api/events', requireRole('admin'), (req, res) => {
 
   try {
     const createEvent = db.transaction(() => {
-      db.prepare('UPDATE events SET is_active = 0 WHERE is_active = 1').run();
+      if (!isPastEvent) db.prepare('UPDATE events SET is_active = 0 WHERE is_active = 1').run();
       const eventResult = db.prepare(`
-        INSERT INTO events (title, event_date, location, is_active, max_tickets_per_order, hold_minutes)
-        VALUES (?, ?, ?, 1, ?, ?)
-      `).run(title, eventDate, location, maxTickets, holdMinutes);
+        INSERT INTO events (title, event_date, location, is_active, is_archived, max_tickets_per_order, hold_minutes)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `).run(title, eventDate, location, isPastEvent ? 0 : 1, isPastEvent ? 1 : 0, maxTickets, holdMinutes);
       const insertClass = db.prepare(`
         INSERT INTO kelas_lomba (event_id, no_urut, jenis_burung, kelas, harga, gantangan, kuota_total, kuota_tersisa, is_highlight)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -887,6 +911,7 @@ app.post('/api/events', requireRole('admin'), (req, res) => {
 });
 
 app.post('/api/events/:id/duplicate', requireRole('admin'), (req, res) => {
+  archiveExpiredEvents();
   const sourceId = Number(req.params.id);
   const source = db.prepare('SELECT * FROM events WHERE id = ?').get(sourceId);
   if (!source) return res.status(404).json({ error: 'Event tidak ditemukan.' });
@@ -898,13 +923,14 @@ app.post('/api/events/:id/duplicate', requireRole('admin'), (req, res) => {
   if (title.length > 140 || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || !location || location.length > 220 || !Number.isSafeInteger(maxTickets) || maxTickets < 1 || maxTickets > 999 || !Number.isSafeInteger(holdMinutes) || holdMinutes < 5 || holdMinutes > 10080) {
     return res.status(400).json({ error: 'Judul, tanggal, atau lokasi event tidak valid.' });
   }
+  const isPastEvent = eventDate < currentLocalDate();
   const duplicate = db.transaction(() => {
     const classes = db.prepare('SELECT * FROM kelas_lomba WHERE event_id = ? ORDER BY no_urut').all(sourceId);
-    db.prepare('UPDATE events SET is_active = 0 WHERE is_active = 1').run();
+    if (!isPastEvent) db.prepare('UPDATE events SET is_active = 0 WHERE is_active = 1').run();
     const result = db.prepare(`
-      INSERT INTO events (title, event_date, location, is_active, max_tickets_per_order, hold_minutes)
-      VALUES (?, ?, ?, 1, ?, ?)
-    `).run(title, eventDate, location, maxTickets, holdMinutes);
+      INSERT INTO events (title, event_date, location, is_active, is_archived, max_tickets_per_order, hold_minutes)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(title, eventDate, location, isPastEvent ? 0 : 1, isPastEvent ? 1 : 0, maxTickets, holdMinutes);
     const insertClass = db.prepare(`
       INSERT INTO kelas_lomba (event_id, no_urut, jenis_burung, kelas, harga, gantangan, kuota_total, kuota_tersisa, is_highlight)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -924,25 +950,79 @@ app.patch('/api/events/:id', requireRole('admin'), (req, res) => {
   const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
   const eventDate = typeof req.body.event_date === 'string' ? req.body.event_date.trim() : '';
   const location = typeof req.body.location === 'string' ? req.body.location.trim() : '';
-  const maxTickets = Number(req.body.max_tickets_per_order ?? 99);
-  const holdMinutes = Number(req.body.hold_minutes ?? 1440);
-  if (!db.prepare('SELECT id FROM events WHERE id = ?').get(eventId)) return res.status(404).json({ error: 'Event tidak ditemukan.' });
+  const currentEvent = db.prepare('SELECT * FROM events WHERE id = ?').get(eventId);
+  if (!currentEvent) return res.status(404).json({ error: 'Event tidak ditemukan.' });
+  const maxTickets = Number(req.body.max_tickets_per_order ?? currentEvent.max_tickets_per_order);
+  const holdMinutes = Number(req.body.hold_minutes ?? currentEvent.hold_minutes);
   if (!title || title.length > 140 || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || !location || location.length > 220 || !Number.isSafeInteger(maxTickets) || maxTickets < 1 || maxTickets > 999 || !Number.isSafeInteger(holdMinutes) || holdMinutes < 5 || holdMinutes > 10080) {
     return res.status(400).json({ error: 'Judul, tanggal, atau lokasi event tidak valid.' });
   }
-  const before = db.prepare('SELECT title, event_date, location, max_tickets_per_order, hold_minutes FROM events WHERE id = ?').get(eventId);
-  db.prepare(`
-    UPDATE events SET title = ?, event_date = ?, location = ?, max_tickets_per_order = ?, hold_minutes = ? WHERE id = ?
-  `).run(title, eventDate, location, maxTickets, holdMinutes, eventId);
-  writeAudit(req, 'event', eventId, 'EVENT_UPDATED', { before, after: { title, event_date: eventDate, location, max_tickets_per_order: maxTickets, hold_minutes: holdMinutes } });
+  const classRows = req.body.classes;
+  const currentClasses = classRows === undefined ? [] : db.prepare('SELECT * FROM kelas_lomba WHERE event_id = ? ORDER BY no_urut').all(eventId);
+  const currentClassesById = new Map(currentClasses.map((item) => [item.id, item]));
+  const retainedIds = new Set();
+  const normalizedClasses = [];
+  if (classRows !== undefined) {
+    if (!Array.isArray(classRows) || classRows.length < 1 || classRows.length > 100) return res.status(400).json({ error: 'Event harus memiliki antara 1 sampai 100 kelas.' });
+    for (const [index, item] of classRows.entries()) {
+      const bird = typeof item.jenis_burung === 'string' ? item.jenis_burung.trim() : '';
+      const className = typeof item.kelas === 'string' ? item.kelas.trim() : '';
+      const gantangan = typeof item.gantangan === 'string' ? item.gantangan.trim() : '';
+      const price = Number(item.harga);
+      const quota = Number(item.kuota);
+      const id = item.id === undefined || item.id === null ? null : Number(item.id);
+      if (!bird || bird.length > 80 || !className || className.length > 80 || !gantangan || gantangan.length > 30) {
+        return res.status(400).json({ error: `Lengkapi jenis burung, nama kelas, dan gantangan di baris ${index + 1}.` });
+      }
+      if (!Number.isSafeInteger(price) || price < 0 || !Number.isSafeInteger(quota) || quota < 0 || quota > 1000000) {
+        return res.status(400).json({ error: `Harga atau kuota tidak valid di baris ${index + 1}.` });
+      }
+      const existing = id === null ? null : currentClassesById.get(id);
+      if (id !== null && (!Number.isSafeInteger(id) || !existing || retainedIds.has(id))) return res.status(400).json({ error: `Kelas pada baris ${index + 1} tidak valid.` });
+      const sold = existing ? existing.kuota_total - existing.kuota_tersisa : 0;
+      if (quota < sold) return res.status(409).json({ error: `Kuota kelas ${className} tidak dapat di bawah tiket terjual (${sold}).` });
+      if (existing) retainedIds.add(id);
+      normalizedClasses.push({ id, bird, className, gantangan, price, quota, sold, highlight: item.is_highlight ? 1 : 0 });
+    }
+    const removedClasses = currentClasses.filter((item) => !retainedIds.has(item.id));
+    for (const item of removedClasses) {
+      const sold = item.kuota_total - item.kuota_tersisa;
+      const ticketCount = db.prepare('SELECT COUNT(*) AS count FROM class_tickets WHERE class_id = ?').get(item.id).count;
+      if (sold > 0 || ticketCount > 0) return res.status(409).json({ error: `Kelas ${item.kelas} memiliki tiket terkait dan tidak dapat dihapus.` });
+    }
+  }
+  const before = { title: currentEvent.title, event_date: currentEvent.event_date, location: currentEvent.location, max_tickets_per_order: currentEvent.max_tickets_per_order, hold_minutes: currentEvent.hold_minutes };
+  const updateEvent = db.transaction(() => {
+    db.prepare('UPDATE events SET title = ?, event_date = ?, location = ?, max_tickets_per_order = ?, hold_minutes = ? WHERE id = ?')
+      .run(title, eventDate, location, maxTickets, holdMinutes, eventId);
+    if (classRows !== undefined) {
+      for (const item of currentClasses.filter((entry) => !retainedIds.has(entry.id))) {
+        db.prepare('DELETE FROM kelas_lomba WHERE id = ?').run(item.id);
+      }
+      for (const item of normalizedClasses) {
+        if (item.id !== null) {
+          db.prepare(`UPDATE kelas_lomba SET jenis_burung = ?, kelas = ?, harga = ?, gantangan = ?, kuota_total = ?, kuota_tersisa = ?, is_highlight = ? WHERE id = ?`)
+            .run(item.bird, item.className, item.price, item.gantangan, item.quota, item.quota - item.sold, item.highlight, item.id);
+        } else {
+          const noUrut = db.prepare('SELECT COALESCE(MAX(no_urut), 0) + 1 AS next FROM kelas_lomba WHERE event_id = ?').get(eventId).next;
+          db.prepare(`INSERT INTO kelas_lomba (event_id, no_urut, jenis_burung, kelas, harga, gantangan, kuota_total, kuota_tersisa, is_highlight) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .run(eventId, noUrut, item.bird, item.className, item.price, item.gantangan, item.quota, item.quota, item.highlight);
+        }
+      }
+    }
+    const after = { title, event_date: eventDate, location, max_tickets_per_order: maxTickets, hold_minutes: holdMinutes };
+    writeAudit(req, 'event', eventId, 'EVENT_UPDATED', { before, after, class_count: classRows === undefined ? undefined : normalizedClasses.length });
+  });
+  updateEvent();
   res.json(db.prepare('SELECT * FROM events WHERE id = ?').get(eventId));
 });
 
 app.patch('/api/events/:id/active', requireRole('admin'), (req, res) => {
+  archiveExpiredEvents();
   const eventId = Number(req.params.id);
-  if (!Number.isSafeInteger(eventId) || !db.prepare('SELECT id FROM events WHERE id = ? AND is_archived = 0').get(eventId)) {
-    return res.status(404).json({ error: 'Event tidak ditemukan.' });
-  }
+  const event = db.prepare('SELECT * FROM events WHERE id = ?').get(eventId);
+  if (!Number.isSafeInteger(eventId) || !event) return res.status(404).json({ error: 'Event tidak ditemukan.' });
+  if (event.is_archived || event.event_date < currentLocalDate()) return res.status(409).json({ error: 'Event yang sudah selesai dan diarsipkan tidak dapat diaktifkan.' });
   const activate = db.transaction(() => {
     db.prepare('UPDATE events SET is_active = 0 WHERE is_active = 1').run();
     db.prepare('UPDATE events SET is_active = 1 WHERE id = ?').run(eventId);
@@ -952,10 +1032,12 @@ app.patch('/api/events/:id/active', requireRole('admin'), (req, res) => {
 });
 
 app.patch('/api/events/:id/archive', requireRole('admin'), (req, res) => {
+  archiveExpiredEvents();
   const eventId = Number(req.params.id);
   const event = db.prepare('SELECT * FROM events WHERE id = ?').get(eventId);
   if (!Number.isSafeInteger(eventId) || !event) return res.status(404).json({ error: 'Event tidak ditemukan.' });
   const archive = req.body.is_archived === true || req.body.is_archived === 1;
+  if (!archive && event.event_date < currentLocalDate()) return res.status(409).json({ error: 'Event yang tanggalnya terlewat tetap menjadi arsip.' });
   if (Boolean(event.is_archived) === archive) return res.json(event);
   const fallback = archive && event.is_active
     ? db.prepare('SELECT id FROM events WHERE id != ? AND is_archived = 0 ORDER BY id DESC LIMIT 1').get(eventId)
@@ -1087,120 +1169,18 @@ app.get('/api/nomor-berikutnya', (_req, res) => {
     SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'pesanan'), 0) + 1 AS next
   `).get();
   res.json({ kode_urut: `RMC-${String(row.next).padStart(3, '0')}` });
-});
-
-app.get('/api/pesanan', (req, res) => {
-  releaseExpiredOrders();
-  const eventId = req.query.event_id === undefined ? null : resolveEventId(req.query.event_id);
+    const eventClass = db.prepare('SELECT * FROM kelas_lomba WHERE id = ?').get(classId);
+    if (!eventClass) return { error: 'Kelas tidak ditemukan.', status: 404 };
+    const sold = eventClass.kuota_total - eventClass.kuota_tersisa;
   if (req.query.event_id !== undefined && !eventId) return res.status(404).json({ error: 'Event tidak ditemukan.' });
   let orders;
-  if (req.user.role === 'buyer') {
-    orders = eventId
-      ? db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date FROM pesanan p JOIN events e ON e.id = p.event_id WHERE p.event_id = ? AND p.user_id = ? ORDER BY p.id DESC').all(eventId, req.user.id)
-      : db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date FROM pesanan p JOIN events e ON e.id = p.event_id WHERE p.user_id = ? ORDER BY p.id DESC').all(req.user.id);
-  } else {
-    orders = eventId
-      ? db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date FROM pesanan p JOIN events e ON e.id = p.event_id WHERE p.event_id = ? ORDER BY p.id DESC').all(eventId)
-      : db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date FROM pesanan p JOIN events e ON e.id = p.event_id ORDER BY p.id DESC').all();
-  }
-  const findTickets = db.prepare('SELECT class_id, ticket_no, ticket_code, gantangan FROM class_tickets WHERE order_id = ? ORDER BY class_id, ticket_no');
-  res.json(orders.map((order) => ({ ...order, detail_items: JSON.parse(order.detail_items), ticket_numbers: findTickets.all(order.id) })));
+    return { eventClass: db.prepare('SELECT * FROM kelas_lomba WHERE id = ?').get(classId) };
+    return { eventClass: db.prepare('SELECT * FROM kelas_lomba WHERE id = ?').get(classId) };
+  });
+  const result = updateQuota();
+  if (result.error) return res.status(result.status).json({ error: result.error });
+  res.json(result.eventClass);
 });
-
-app.get('/api/rekap', (req, res) => {
-  releaseExpiredOrders();
-  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Rekap keuangan hanya tersedia untuk admin.' });
-  const eventId = req.query.event_id === undefined ? null : resolveEventId(req.query.event_id);
-  if (req.query.event_id !== undefined && !eventId) return res.status(404).json({ error: 'Event tidak ditemukan.' });
-  const whereClause = eventId ? 'WHERE event_id = ?' : '';
-  const summary = db.prepare(`
-    SELECT COUNT(CASE WHEN status_bayar != 'BATAL' THEN 1 END) AS total_transaksi,
-      COALESCE(SUM(CASE WHEN status_bayar != 'BATAL' THEN total_tiket ELSE 0 END), 0) AS total_tiket,
-      COALESCE(SUM(CASE WHEN status_bayar = 'LUNAS' THEN total_bayar ELSE 0 END), 0) AS dana_lunas,
-      COALESCE(SUM(CASE WHEN status_bayar = 'BELUM LUNAS' THEN total_bayar ELSE 0 END), 0) AS dana_belum_lunas,
-      COUNT(CASE WHEN status_bayar = 'BATAL' THEN 1 END) AS total_batal
-    FROM pesanan ${whereClause}
-  `).get(...(eventId ? [eventId] : []));
-  res.json(summary);
-});
-
-app.get('/api/rekap/kelas', requireRole('admin'), (req, res) => {
-  releaseExpiredOrders();
-  const eventId = req.query.event_id === undefined ? null : resolveEventId(req.query.event_id);
-  if (req.query.event_id !== undefined && !eventId) return res.status(404).json({ error: 'Event tidak ditemukan.' });
-  const classes = db.prepare(`
-    SELECT k.*, e.title AS event_title FROM kelas_lomba k JOIN events e ON e.id = k.event_id
-    ${eventId ? 'WHERE k.event_id = ?' : ''} ORDER BY e.id, k.no_urut
-  `).all(...(eventId ? [eventId] : []));
-  const classRows = new Map(classes.map((item) => [`${item.event_id}:${item.id}`, { ...item, tiket_terjual: 0, total_tagihan: 0, peserta: new Set() }]));
-  const orders = db.prepare(`
-    SELECT event_id, nama_pemesan, afiliasi, detail_items FROM pesanan
-    WHERE status_bayar != 'BATAL' ${eventId ? 'AND event_id = ?' : ''}
-  `).all(...(eventId ? [eventId] : []));
-  for (const order of orders) {
-    for (const item of JSON.parse(order.detail_items)) {
-      const report = classRows.get(`${order.event_id}:${item.id}`);
-      if (!report) continue;
-      report.tiket_terjual += item.quantity;
-      report.total_tagihan += item.subtotal;
-      report.peserta.add(`${order.nama_pemesan}${order.afiliasi ? ` (${order.afiliasi})` : ''}`);
-    }
-  }
-  res.json([...classRows.values()].map((item) => ({ ...item, peserta: item.peserta.size })));
-});
-
-app.get('/api/rekap/peserta', requireRole('admin'), (req, res) => {
-  releaseExpiredOrders();
-  const eventId = req.query.event_id === undefined ? null : resolveEventId(req.query.event_id);
-  if (req.query.event_id !== undefined && !eventId) return res.status(404).json({ error: 'Event tidak ditemukan.' });
-  const rows = db.prepare(`
-    SELECT p.event_id, e.title AS event_title, p.nama_pemesan, p.afiliasi, p.no_wa,
-      COUNT(CASE WHEN p.status_bayar != 'BATAL' THEN 1 END) AS total_transaksi,
-      COALESCE(SUM(CASE WHEN p.status_bayar != 'BATAL' THEN p.total_tiket ELSE 0 END), 0) AS total_tiket,
-      COALESCE(SUM(CASE WHEN p.status_bayar = 'LUNAS' THEN p.total_bayar ELSE 0 END), 0) AS dana_lunas,
-      COALESCE(SUM(CASE WHEN p.status_bayar = 'BELUM LUNAS' THEN p.total_bayar ELSE 0 END), 0) AS dana_belum_lunas,
-      COUNT(CASE WHEN p.status_bayar = 'BATAL' THEN 1 END) AS total_batal
-    FROM pesanan p JOIN events e ON e.id = p.event_id
-    ${eventId ? 'WHERE p.event_id = ?' : ''}
-    GROUP BY p.event_id, p.nama_pemesan, p.afiliasi, p.no_wa
-    ORDER BY e.title, p.nama_pemesan
-  `).all(...(eventId ? [eventId] : []));
-  res.json(rows);
-});
-
-app.post('/api/pesanan', (req, res) => {
-  releaseExpiredOrders();
-  if (req.user.role !== 'buyer') return res.status(403).json({ error: 'Pemesanan hanya dapat dibuat dari akun pembeli.' });
-  const namaPemesan = typeof req.body.nama_pemesan === 'string' ? req.body.nama_pemesan.trim() : '';
-  const noWa = typeof req.body.no_wa === 'string' ? req.body.no_wa.trim() : '';
-  const afiliasi = typeof req.body.afiliasi === 'string' ? req.body.afiliasi.trim() : '';
-  const items = req.body.items;
-  const eventId = resolveEventId(req.body.event_id);
-
-  if (!eventId) return res.status(404).json({ error: 'Event tidak ditemukan.' });
-  if (!namaPemesan) return res.status(400).json({ error: 'Nama pemesan wajib diisi.' });
-  if (!Array.isArray(items) || items.length === 0) return res.status(400).json({ error: 'Pilih setidaknya satu tiket.' });
-  if (namaPemesan.length > 120 || noWa.length > 30 || afiliasi.length > 40) return res.status(400).json({ error: 'Data pemesan terlalu panjang.' });
-  if (noWa && !/^\+?[0-9 ()-]{8,24}$/.test(noWa)) return res.status(400).json({ error: 'Nomor WhatsApp tidak valid.' });
-
-  try {
-    const createOrder = db.transaction(() => {
-      const quantities = new Map();
-          const eventConfig = db.prepare('SELECT max_tickets_per_order, hold_minutes FROM events WHERE id = ?').get(eventId);
-          if (!eventConfig) throw Object.assign(new Error('Event tidak ditemukan.'), { status: 404 });
-      for (const item of items) {
-        const id = Number(item.id);
-        const quantity = Number(item.quantity);
-        if (!Number.isSafeInteger(id) || id < 1 || !Number.isSafeInteger(quantity) || quantity < 0 || quantity > 999) {
-          throw Object.assign(new Error('Data jumlah tiket tidak valid.'), { status: 400 });
-        }
-        if (quantity > 0) quantities.set(id, (quantities.get(id) || 0) + quantity);
-      }
-
-      if (quantities.size === 0) throw Object.assign(new Error('Pilih setidaknya satu tiket.'), { status: 400 });
-      const requestedTickets = [...quantities.values()].reduce((sum, quantity) => sum + quantity, 0);
-      if (requestedTickets > eventConfig.max_tickets_per_order) {
-        throw Object.assign(new Error(`Maksimal ${eventConfig.max_tickets_per_order} tiket per transaksi untuk event ini.`), { status: 400 });
       }
 
       const classes = db.prepare(`
