@@ -903,6 +903,15 @@
       return Number.isFinite(number) ? number : 0;
     };
     const formatRupiah = (value) => `Rp${new Intl.NumberFormat('id-ID').format(safeNumber(value))}`;
+    function formatBankName(bank, label = '') {
+      const parts = [bank, label].flatMap((value) => String(value || '').split(/\s*-\s*/))
+        .map((part) => part.trim().replace(/^bank\s+/i, '').trim())
+        .filter(Boolean);
+      const uniqueParts = parts.filter((part, index) => parts.findIndex((candidate) => candidate.toLowerCase() === part.toLowerCase()) === index);
+      const name = uniqueParts.find((part) => !/^transfer(?:\s+rekening)?$/i.test(part)) || uniqueParts[0] || 'Transfer Rekening';
+      const displayName = name.toLowerCase() === 'bri' ? 'BRI' : name;
+      return /^transfer(?:\s+rekening)?$/i.test(displayName) ? displayName : `Bank ${displayName}`;
+    }
     const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 
     function getEl(id) { return document.getElementById(id); }
@@ -2348,7 +2357,7 @@
       const activeOwner = checkoutOwner || { name: isAdminCheckout ? '' : (document.getElementById('customer-name')?.value.trim() || currentUser?.display_name || ''), phone: isAdminCheckout ? '' : (currentUser?.no_wa || ''), address: '' };
       const enabledOptions = [];
       if (paymentMethods?.qris?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="qris"><div><strong>QRIS${paymentMethods.qris.name ? ` - ${escapeHtml(paymentMethods.qris.name)}` : ''}</strong>${paymentMethods.qris.image ? `<img src="${paymentMethods.qris.image}" alt="QRIS" style="display:block;max-width:220px;max-height:220px;margin-top:8px">` : ''}</div></label>`);
-      if (paymentMethods?.bank?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="bank"><div><strong>BRI - ${escapeHtml(paymentMethods.bank.name || 'Transfer Rekening')}</strong><div class="checkout-bank-copy"><small style="display:block;color:#777"><span data-bank-account>${escapeHtml(paymentMethods.bank.account_number)}</span> - ${escapeHtml(paymentMethods.bank.account_name)}</small><button class="checkout-copy-account" type="button" data-copy-bank="${escapeHtml(paymentMethods.bank.account_number)}">Salin rekening</button></div></div></label>`);
+      if (paymentMethods?.bank?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="bank"><div><strong>${escapeHtml(formatBankName(paymentMethods.bank.name, 'BRI'))}</strong><div class="checkout-bank-copy"><small style="display:block;color:#777"><span data-bank-account>${escapeHtml(paymentMethods.bank.account_number)}</span> - ${escapeHtml(paymentMethods.bank.account_name)}</small><button class="checkout-copy-account" type="button" data-copy-bank="${escapeHtml(paymentMethods.bank.account_number)}">Salin rekening</button></div></div></label>`);
       if (isAdminCheckout) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="cash"><div><strong>Cash (Tunai)</strong><small style="display:block;color:#777">Pembayaran lunas langsung</small></div></label>`);
       if (paymentMethods?.gateway?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="gateway"><div><strong>${escapeHtml(paymentMethods.gateway.name || 'Kasera')}</strong><small style="display:block;color:#777">Payment gateway</small></div></label>`);
       const ticketRows = selected.map((item) => {
@@ -2563,7 +2572,7 @@
         } else {
           document.getElementById('proof-payment-detail').innerHTML = payment.value === 'qris'
             ? `${paymentMethods.qris.image ? `<img src="${paymentMethods.qris.image}" alt="QRIS" style="display:block;width:min(280px,100%);margin:0 auto 12px">` : ''}<p>Pesanan <strong>${escapeHtml(order.kode_urut)}</strong> · Total <strong>${formatRupiah(order.total_bayar)}</strong></p>`
-            : `<p>Pesanan <strong>${escapeHtml(order.kode_urut)}</strong></p><p>${escapeHtml(paymentMethods.bank.name || 'Bank')} · <strong>${escapeHtml(paymentMethods.bank.account_number)}</strong><br>a/n ${escapeHtml(paymentMethods.bank.account_name)}</p><p>Total: <strong>${formatRupiah(order.total_bayar)}</strong></p>`;
+            : `<p>Pesanan <strong>${escapeHtml(order.kode_urut)}</strong></p><p>${escapeHtml(formatBankName(paymentMethods.bank.name, 'BRI'))} · <strong>${escapeHtml(paymentMethods.bank.account_number)}</strong><br>a/n ${escapeHtml(paymentMethods.bank.account_name)}</p><p>Total: <strong>${formatRupiah(order.total_bayar)}</strong></p>`;
           activeProofOrderId = Number(order?.id) || null;
       const proofForm = document.getElementById('proof-payment-form');
       if (proofForm) proofForm.dataset.orderId = String(activeProofOrderId);
