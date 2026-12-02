@@ -437,6 +437,25 @@ function currentLocalDate() {
   return db.prepare("SELECT date('now', 'localtime') AS today").get().today;
 }
 
+const DEFAULT_PROOF_UPLOAD_TIMEOUT_MINUTES = 5;
+
+function getProofUploadTimeoutMinutes() {
+  const row = db.prepare("SELECT value FROM app_settings WHERE key = 'order_settings'").get();
+  if (!row) return DEFAULT_PROOF_UPLOAD_TIMEOUT_MINUTES;
+  try {
+    const value = Number(JSON.parse(row.value)?.proof_upload_timeout_minutes);
+    return Number.isSafeInteger(value) && value >= 1 ? value : DEFAULT_PROOF_UPLOAD_TIMEOUT_MINUTES;
+  } catch (error) {
+    return DEFAULT_PROOF_UPLOAD_TIMEOUT_MINUTES;
+  }
+}
+
+function currentJakartaDate() {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
 function archiveExpiredEvents() {
   const archiveExpired = db.transaction(() => {
     db.prepare(`UPDATE events SET is_archived = 1, is_active = 0 WHERE is_archived = 0 AND event_date < date('now', 'localtime')`).run();
@@ -726,7 +745,8 @@ function notifyOrderWhatsApp(orderId, eventType, extra = {}) {
   const lines = [`RMC ARENA | ${order.event_title || 'Pesanan'}`, `Pesanan: ${order.kode_urut}`, `Nama: ${order.nama_pemesan}`, `Rincian:\n${classes}`, `Jumlah: ${order.total_tiket} tiket`, `Total: Rp${new Intl.NumberFormat('id-ID').format(order.total_bayar)}`];
   let message = '';
   if (eventType === 'order_created') {
-    message = [...lines, 'Status: MENUNGGU PEMBAYARAN', 'Silakan unggah bukti transfer dalam 5 menit agar pesanan tidak dibatalkan otomatis.'].join('\n');
+    const proofTimeoutMinutes = getProofUploadTimeoutMinutes();
+    message = [...lines, 'Status: MENUNGGU PEMBAYARAN', `Silakan unggah bukti transfer dalam ${proofTimeoutMinutes} menit agar pesanan tidak dibatalkan otomatis.`].join('\n');
   } else if (eventType === 'paid') {
     let tickets = [];
     try { tickets = JSON.parse(order.nomor_tiket || '[]'); } catch (error) { console.error('Kode tiket tidak valid:', error); }
@@ -820,6 +840,24 @@ app.put('/api/admin/payment-methods', requireRole('admin'), (req, res) => {
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
   `).run(JSON.stringify(methods));
   res.json(methods);
+});
+
+app.get('/api/order-settings', (_req, res) => {
+  res.json({ proof_upload_timeout_minutes: getProofUploadTimeoutMinutes() });
+});
+
+app.put('/api/admin/order-settings', requireRole('admin'), (req, res) => {
+  const rawValue = req.body?.proof_upload_timeout_minutes;
+  const timeoutMinutes = rawValue === '' || rawValue === null || rawValue === undefined
+    ? DEFAULT_PROOF_UPLOAD_TIMEOUT_MINUTES
+    : Number(rawValue);
+  if (!Number.isSafeInteger(timeoutMinutes) || timeoutMinutes < 1 || timeoutMinutes > 10080) {
+    return res.status(400).json({ error: 'Batas waktu upload harus berupa angka bulat minimal 1 menit.' });
+  }
+  const settings = { proof_upload_timeout_minutes: timeoutMinutes };
+  db.prepare(`INSERT INTO app_settings (key, value, updated_at) VALUES ('order_settings', ?, datetime('now', 'localtime'))
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`).run(JSON.stringify(settings));
+  res.json(settings);
 });
 
 function writeAudit(req, entityType, entityId, action, details = {}) {
@@ -1274,13 +1312,14 @@ app.get('/api/admin/logs', requireRole('admin'), (req, res) => {
 });
 
 function releaseExpiredOrders() {
+  const proofTimeoutMinutes = getProofUploadTimeoutMinutes();
   const release = db.transaction((now) => {
     const expiredOrderIds = [];
     const expiredOrders = db.prepare(`
       SELECT id, event_id, kode_urut, detail_items, status_bayar, bukti_transfer, catatan_transfer FROM pesanan
-      WHERE (status_bayar = 'BELUM LUNAS' AND COALESCE(bukti_transfer, '') = '' AND datetime(created_at, '+5 minutes') <= datetime('now', 'localtime'))
+      WHERE (status_bayar = 'BELUM LUNAS' AND COALESCE(bukti_transfer, '') = '' AND datetime(created_at, '+' || ? || ' minutes') <= datetime('now', 'localtime'))
         OR (status_bayar = 'PENDING' AND expires_at <= ?)
-    `).all(now);
+    `).all(proofTimeoutMinutes, now);
     const restoreQuota = db.prepare(`
       UPDATE kelas_lomba SET kuota_tersisa = MIN(kuota_total, kuota_tersisa + ?)
       WHERE id = ? AND event_id = ?
@@ -1295,7 +1334,7 @@ function releaseExpiredOrders() {
     for (const order of expiredOrders) {
       for (const item of JSON.parse(order.detail_items)) restoreQuota.run(item.quantity, item.id, order.event_id);
       const reason = order.status_bayar === 'BELUM LUNAS'
-        ? 'Bukti transfer belum diunggah dalam 5 menit.'
+        ? `Bukti transfer belum diunggah dalam ${proofTimeoutMinutes} menit.`
         : 'Melewati batas waktu pembayaran event.';
       if (cancelOrder.run(reason, reason, order.id).changes) {
         db.prepare('DELETE FROM class_tickets WHERE order_id = ?').run(order.id);
@@ -1714,26 +1753,58 @@ app.post('/api/admin/check-in', requireRole('admin'), (req, res) => {
   const rawCode = typeof req.body.ticket_code === 'string' ? req.body.ticket_code.trim() : '';
   if (!rawCode) return res.status(400).json({ error: 'Kode QR wajib diisi.' });
   const ticketCode = rawCode.replace(/^rmc-ticket:/i, '').trim().toUpperCase();
-  const ticket = db.prepare(`
+  const checkIn = db.transaction(() => {
+    const ticket = db.prepare(`
     SELECT ct.*, p.kode_urut, p.status_bayar, e.title AS event_title,
-           kl.jenis_burung, kl.kelas, kl.gantangan
+           e.event_date, kl.jenis_burung, kl.kelas, kl.gantangan
     FROM class_tickets ct
     JOIN pesanan p ON p.id = ct.order_id
     JOIN events e ON e.id = ct.event_id
     JOIN kelas_lomba kl ON kl.id = ct.class_id
     WHERE ct.ticket_code = ?
-  `).get(ticketCode);
-  if (!ticket) return res.status(404).json({ error: 'QR tidak dikenal atau tiket tidak valid.' });
-  if (ticket.status_bayar !== 'LUNAS') return res.status(409).json({ error: 'Tiket belum lunas dan tidak dapat digunakan untuk check-in.' });
-  if (ticket.checked_in_at) return res.status(409).json({ error: `QR sudah check-in pada ${ticket.checked_in_at}.`, checked_in_at: ticket.checked_in_at });
-  const checkedAt = new Date().toISOString();
-  db.prepare('UPDATE class_tickets SET checked_in_at = ?, checked_in_by = ? WHERE id = ?').run(checkedAt, req.user.id, ticket.id);
-  writeAudit(req, 'ticket', ticket.id, 'TICKET_CHECKED_IN', { ticket_code: ticket.ticket_code, owner_name: ticket.owner_name, order_code: ticket.kode_urut });
-  res.json({ success: true, ticket: { ...ticket, checked_in_at: checkedAt } });
+    `).get(ticketCode);
+    if (!ticket) return { error: 'QR tidak dikenal atau tiket tidak valid.', status: 404 };
+    if (ticket.checked_in_at) return { error: `${ticket.owner_name || 'Peserta'} sudah check-in.`, code: 'ALREADY_CHECKED_IN', ticket, status: 409 };
+    if (ticket.status_bayar !== 'LUNAS') return { error: 'Tiket belum lunas dan tidak dapat digunakan untuk check-in.', status: 409 };
+    const today = currentJakartaDate();
+    if (today < ticket.event_date) return { error: `Belum waktunya check-in. Event ${ticket.event_title} berlangsung pada ${ticket.event_date}.`, code: 'EVENT_NOT_STARTED', ticket, status: 409 };
+    const checkedAt = new Date().toISOString();
+    const updated = db.prepare('UPDATE class_tickets SET checked_in_at = ?, checked_in_by = ? WHERE id = ? AND checked_in_at IS NULL').run(checkedAt, req.user.id, ticket.id);
+    if (!updated.changes) {
+      const current = db.prepare('SELECT checked_in_at, checked_in_by FROM class_tickets WHERE id = ?').get(ticket.id);
+      return { error: `${ticket.owner_name || 'Peserta'} sudah check-in.`, code: 'ALREADY_CHECKED_IN', ticket: { ...ticket, ...current }, status: 409 };
+    }
+    writeAudit(req, 'ticket', ticket.id, 'TICKET_CHECKED_IN', { ticket_code: ticket.ticket_code, owner_name: ticket.owner_name, order_code: ticket.kode_urut });
+    return { ticket: { ...ticket, checked_in_at: checkedAt, checked_in_by: req.user.id } };
+  });
+  const result = checkIn.immediate();
+  if (result.error) return res.status(result.status).json({ error: result.error, code: result.code, ticket: result.ticket });
+  res.json({ success: true, ...result });
+});
+
+app.get('/api/admin/check-ins', requireRole('admin'), (req, res) => {
+  const eventId = req.query.event_id === undefined ? null : Number(req.query.event_id);
+  if (eventId !== null && (!Number.isSafeInteger(eventId) || eventId < 1 || !db.prepare('SELECT id FROM events WHERE id = ?').get(eventId))) {
+    return res.status(404).json({ error: 'Event riwayat check-in tidak ditemukan.' });
+  }
+  const rows = db.prepare(`
+    SELECT ct.ticket_code, ct.owner_name, ct.gantangan, ct.checked_in_at,
+           u.display_name AS checked_in_by_name, e.id AS event_id, e.title AS event_title,
+           e.event_date, kl.jenis_burung, kl.kelas, p.kode_urut
+    FROM class_tickets ct
+    JOIN events e ON e.id = ct.event_id
+    JOIN kelas_lomba kl ON kl.id = ct.class_id
+    JOIN pesanan p ON p.id = ct.order_id
+    LEFT JOIN users u ON u.id = ct.checked_in_by
+    WHERE ct.checked_in_at IS NOT NULL AND (? IS NULL OR e.id = ?)
+    ORDER BY ct.checked_in_at DESC LIMIT 200
+  `).all(eventId, eventId);
+  res.json(rows);
 });
 
 app.get('/api/pesanan', requireAuth, (req, res) => {
   releaseExpiredOrders();
+  const proofTimeoutMinutes = getProofUploadTimeoutMinutes();
   const eventId = req.query.event_id !== undefined ? resolveEventId(req.query.event_id) : null;
   if (req.query.event_id !== undefined && !eventId) return res.status(404).json({ error: 'Event tidak ditemukan.' });
 
@@ -1767,7 +1838,8 @@ app.get('/api/pesanan', requireAuth, (req, res) => {
     });
     return {
       ...order,
-      proof_deadline: Number.isFinite(createdAt) ? createdAt + 5 * 60 * 1000 : null,
+      proof_timeout_minutes: proofTimeoutMinutes,
+      proof_deadline: Number.isFinite(createdAt) ? createdAt + proofTimeoutMinutes * 60 * 1000 : null,
       detail_items: detailItems,
       ticket_numbers: ticketNumbers.map((ticket) => ({ ...ticket, ...(checkedByCode.get(ticket.ticket_code) || {}) }))
     };

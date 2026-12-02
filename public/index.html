@@ -408,6 +408,14 @@
     .event-full-field{grid-column:1/-1;width:100%}.admin-event-details-form .event-full-field{display:block!important}.admin-event-details-form .event-full-field textarea{width:100%!important;min-height:96px;height:96px;resize:vertical;border:1px solid #cbd2dc;border-radius:6px;padding:10px 12px;background:#fff;font:inherit;font-size:13px}.event-supporting-section{grid-column:1/-1;margin-top:12px}.event-supporting-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.event-supporting-head h3{margin:0;font-size:14px}.event-supporting-head button{min-height:36px!important}.event-supporting-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.event-supporting-slot{min-width:0;border:1px solid #e4dedb;border-radius:7px;padding:10px;background:#fafafa}.event-supporting-slot label{display:grid;gap:6px;font-size:12px;font-weight:700}.event-supporting-slot input{width:100%;min-height:40px;border:1px solid #cbd2dc;border-radius:6px;padding:6px;background:#fff}.event-supporting-preview{display:block;width:100%;height:220px;margin-top:8px;object-fit:contain;border:1px solid #dedede;border-radius:6px;background:#111827}.event-supporting-remove{width:100%;min-height:34px;margin-top:8px;border:1px solid #e1b8b8;border-radius:6px;background:#fff;color:#a10c10;font-size:12px;font-weight:800}@media(max-width:600px){.event-supporting-grid{grid-template-columns:1fr}.event-supporting-preview{height:260px}}
     .notification-item-icon{flex:none!important;align-self:start;width:36px!important;height:36px!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important}.notification-item-icon svg{width:17px!important;height:17px!important}#proof-payment-note{width:100%!important;min-height:96px!important;box-sizing:border-box;border:1px solid #bfc4ca!important;border-radius:12px!important;padding:10px 14px!important;resize:vertical}.notification-popover-head>div:last-child button{min-height:32px!important;padding:6px 9px!important;border-radius:7px!important;white-space:nowrap}.proof-note-field textarea{width:100%!important;min-height:96px!important;border:1px solid #bfc4ca!important;border-radius:12px!important;padding:10px 14px!important;resize:vertical!important}.event-lightbox-stage{aspect-ratio:16/9;height:min(72dvh,720px)!important}.event-lightbox-arrow{position:absolute;z-index:8;top:50%;width:44px;height:44px;border:1px solid #ffffff55;border-radius:50%;background:#111827cc;color:#fff;display:flex;align-items:center;justify-content:center;transform:translateY(-50%);cursor:pointer}.event-lightbox-arrow svg{width:22px;height:22px}.event-lightbox-prev{left:14px}.event-lightbox-next{right:14px}
     .settings-panel{background:#fff;border:1px solid #e4dedb;border-radius:6px;padding:18px}
+    #refund-note{width:100%;min-height:96px;padding:10px 14px;border:1px solid #bfc4ca;border-radius:8px;outline:none;resize:vertical}
+    #refund-note:focus{border-color:#a80d12;box-shadow:0 0 0 2px #a80d1233}
+    .settings-logo-row,.settings-logo-row>div{min-width:0}
+    .settings-favicon-fields{min-width:0;overflow:hidden}
+    .settings-favicon-fields img{max-width:100%}
+    .settings-favicon-fields input[type="file"]{display:block;width:100%;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+    .settings-favicon-filename{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#667085;font-size:11px}
+    @media(max-width:600px){.settings-logo-row{align-items:flex-start}.settings-logo-row>div{grid-template-columns:minmax(0,1fr);width:100%}.settings-favicon-fields{grid-column:1/-1;width:100%}}
     .settings-toggle-label{display:flex!important;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #eee}
     #reject-payment-reason{width:100%;min-height:110px;padding:10px 14px;border:1px solid #c9c4c0;border-radius:8px;outline-color:#a80d12}
     .payment-toggle-row small{display:block;margin-top:4px;color:#6b6263;font-size:11px;line-height:1.4}
@@ -580,6 +588,9 @@
       .admin-session #admin-nav .nav-item span{max-width:100%;overflow-wrap:anywhere}
       .admin-session #admin-nav .nav-item svg{width:19px;height:19px}
       .admin-session #admin-nav .nav-item.active{background:#fbeaec;color:#a80d14;box-shadow:inset 0 0 0 1px #e6b5b8}
+      .admin-session #admin-nav{height:74px;grid-template-columns:repeat(5,minmax(0,1fr));padding-inline:6px}
+      .admin-session #admin-nav .nav-item{min-width:0;gap:4px;padding-inline:2px;font-size:10px;white-space:nowrap;line-height:1}
+      .admin-session #admin-nav .nav-item span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .admin-dashboard-heading,.admin-page-heading{align-items:flex-start}
       .admin-dashboard-heading h1,.admin-page-heading h1{font-size:22px}
       .admin-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
@@ -624,6 +635,9 @@
       .admin-sidebar .nav-item{width:100%;height:46px;padding:0 12px;display:flex;align-items:center;gap:12px;border:0;border-radius:5px;background:transparent;color:#fbe9ea;text-align:left;font-size:13px;font-weight:700}
       .admin-sidebar .nav-item svg{width:19px;height:19px}
       .admin-sidebar .nav-item.active{background:#ffffff24;box-shadow:inset 3px 0 0 #f6d46a}
+      .admin-sidebar .nav-item{flex-direction:row;justify-content:flex-start;gap:12px;text-align:left}
+      .admin-sidebar .nav-item svg{flex-shrink:0}
+      .admin-sidebar .nav-item span{min-width:0;overflow-wrap:anywhere}
       .admin-page-heading,.admin-dashboard-heading{flex-wrap:nowrap}
       .admin-page-heading>button,.admin-page-heading>.admin-text-button{max-width:48%;text-align:right}
       .event-page-actions{position:sticky;bottom:8px;z-index:5;display:flex;justify-content:flex-end;padding:10px 0;background:linear-gradient(transparent,#faf7f7 24%)}
@@ -709,6 +723,14 @@
     .proof-countdown strong{font-variant-numeric:tabular-nums;font-size:14px}
     .proof-countdown small{display:block;flex:1 1 100%;font-size:10px;font-weight:500;line-height:1.35}
     .proof-countdown.expired{border-color:#e6b9ba;background:#fff1f1;color:#a10c10}
+    .proof-dialog-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:12px}
+    .proof-dialog-actions button{flex:0 1 auto;min-height:42px;height:auto;max-width:100%;padding:10px 16px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+    .checkout-dialog .dialog-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:12px}
+    .checkout-dialog .dialog-actions button{min-height:42px;height:auto;max-width:100%;padding:10px 16px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+    .settings-timeout-field{display:grid;max-width:520px;gap:7px;font-size:13px;font-weight:800;color:#51494a}
+    .settings-timeout-field input{width:100%;min-height:42px;border:1px solid #c9c4c0;border-radius:6px;padding:8px 12px;background:#fff}
+    .settings-timeout-field small{font-size:11px;font-weight:500;line-height:1.45;color:#6b6263}
+    .settings-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px;margin-top:16px}
     .proof-deadline-note{margin:8px 0 0;color:#8a5a08;font-size:12px;line-height:1.4}
     .refund-status-actions{margin-top:8px}
     .scanner-page{width:min(100%,1080px);min-width:0;margin:0 auto;padding:16px;display:grid;gap:14px;overflow:hidden}
@@ -749,7 +771,19 @@
     .scanner-result-grid{display:grid;grid-template-columns:minmax(90px,.35fr) minmax(0,1fr);gap:5px 10px;margin:0}
     .scanner-result-grid dt{font-size:11px;font-weight:700;opacity:.72}
     .scanner-result-grid dd{min-width:0;margin:0;font-weight:700;overflow-wrap:anywhere}
-    @media(max-width:700px){.scanner-page{padding:16px;gap:10px}.scanner-head{padding:16px;flex-direction:column;gap:12px}.scanner-head h1{font-size:21px}.scanner-camera-status{max-width:100%}.scanner-layout{grid-template-columns:minmax(0,1fr);gap:10px}.scanner-camera-panel,.scanner-manual-panel{padding:16px;border-radius:16px}.scanner-camera-frame{min-height:190px;max-height:none}.scanner-manual-panel form{grid-template-columns:minmax(0,1fr)}.scanner-manual-panel form>button{width:100%}}
+    .scanner-history-panel{min-width:0;padding:16px;background:#fff;border:1px solid #e5dfdc;border-radius:16px;box-shadow:0 4px 18px #3010140a}
+    .scanner-history-panel>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid #eee}
+    .scanner-history-panel h2{margin:0;color:#241b1c;font-size:17px}
+    .scanner-history-panel header p{margin:4px 0 0;color:#6b6263;font-size:12px}
+    .scanner-history-panel header button{min-height:38px;justify-content:center;gap:6px;white-space:nowrap}
+    .scanner-history-list{display:grid;gap:0}
+    .scanner-history-row{display:grid;grid-template-columns:minmax(160px,.8fr) minmax(0,1.4fr) auto;align-items:center;gap:8px 14px;padding:12px 0;border-bottom:1px solid #eee}
+    .scanner-history-row:last-child{border-bottom:0}
+    .scanner-history-person strong,.scanner-history-person span,.scanner-history-meta span{display:block;min-width:0;overflow-wrap:anywhere}
+    .scanner-history-person strong{font-size:13px}.scanner-history-person span,.scanner-history-meta{color:#625b5c;font-size:11px}
+    .scanner-history-meta{display:grid;gap:3px}.scanner-history-datetime{display:grid;text-align:right;font-size:12px;font-weight:700;white-space:nowrap}
+    .scanner-history-empty{padding:18px 4px;color:#6b6263;font-size:13px}
+    @media(max-width:700px){.scanner-page{padding:16px;gap:10px}.scanner-head{padding:16px;flex-direction:column;gap:12px}.scanner-head h1{font-size:21px}.scanner-camera-status{max-width:100%}.scanner-layout{grid-template-columns:minmax(0,1fr);gap:10px}.scanner-camera-panel,.scanner-manual-panel{padding:16px;border-radius:16px}.scanner-camera-frame{min-height:190px;max-height:none}.scanner-manual-panel form{grid-template-columns:minmax(0,1fr)}.scanner-manual-panel form>button{width:100%}.scanner-history-panel{padding:14px}.scanner-history-row{grid-template-columns:minmax(0,1fr) auto;gap:5px 10px}.scanner-history-meta{grid-column:1/-1}.scanner-history-datetime{grid-column:2;grid-row:1/3}}
     @media(max-width:360px){.scanner-page{padding:8px}.scanner-camera-actions{gap:6px}.scanner-camera-actions button{padding-inline:6px;font-size:11px}.scanner-result-grid{grid-template-columns:1fr;gap:2px}.scanner-result-grid dd{margin-bottom:5px}}
   </style>
 </head>
@@ -854,7 +888,7 @@
       </section>
 
       <section class="view" id="view-settings">
-        <div class="admin-account-page"><h1>Pengaturan</h1><div class="settings-tabs" role="tablist" aria-label="Kategori Pengaturan"><button class="active" type="button" role="tab" aria-selected="true" data-settings-tab="identity">Identitas Aplikasi</button><button type="button" role="tab" aria-selected="false" data-settings-tab="payment">Metode Pembayaran</button><button type="button" role="tab" aria-selected="false" data-settings-tab="whatsapp">WhatsApp Gateway</button><button type="button" role="tab" aria-selected="false" data-settings-tab="backup">Backup &amp; Restore</button><button type="button" role="tab" aria-selected="false" data-settings-tab="telegram">Auto Backup Telegram Bot</button><button type="button" role="tab" aria-selected="false" data-settings-tab="trash">Kotak Sampah</button></div><div id="admin-settings-content"></div></div>
+        <div class="admin-account-page"><h1>Pengaturan</h1><div class="settings-tabs" role="tablist" aria-label="Kategori Pengaturan"><button class="active" type="button" role="tab" aria-selected="true" data-settings-tab="identity">Identitas Aplikasi</button><button type="button" role="tab" aria-selected="false" data-settings-tab="payment">Metode Pembayaran</button><button type="button" role="tab" aria-selected="false" data-settings-tab="whatsapp">WhatsApp Gateway</button><button type="button" role="tab" aria-selected="false" data-settings-tab="orders">Pengaturan Pesanan</button><button type="button" role="tab" aria-selected="false" data-settings-tab="backup">Backup &amp; Restore</button><button type="button" role="tab" aria-selected="false" data-settings-tab="telegram">Auto Backup Telegram Bot</button><button type="button" role="tab" aria-selected="false" data-settings-tab="trash">Kotak Sampah</button></div><div id="admin-settings-content"></div></div>
       </section>
 
       <section class="view" id="view-event-form">
@@ -921,15 +955,12 @@
       <button class="nav-item" data-view="order"><i data-lucide="calendar-days"></i><span>Event</span></button>
       <button class="nav-item" data-view="admin-ticket"><i data-lucide="ticket"></i><span>Tiket</span></button>
       <button class="nav-item" data-view="history"><i data-lucide="chart-no-axes-column-increasing"></i><span>Rekap</span></button>
-      <button class="nav-item" data-view="master-data"><i data-lucide="database"></i><span>Master Data</span></button>
-      <button class="nav-item" data-view="accounts"><i data-lucide="users"></i><span>Manajemen Akun</span></button>
       <button class="nav-item" data-view="scanner"><i data-lucide="scan-line"></i><span>Scanner</span></button>
-      <button class="nav-item" data-view="settings"><i data-lucide="sliders-horizontal"></i><span>Pengaturan</span></button>
     </nav>
     <dialog class="toast" id="toast" aria-live="polite"><div class="toast-card"><span class="toast-icon info" id="toast-icon"><i data-lucide="info"></i></span><div class="toast-message" id="toast-message"></div><button class="toast-close" id="toast-close" type="button" aria-label="Tutup"><i data-lucide="x"></i></button></div></dialog>
     <dialog class="checkout-dialog" id="checkout-dialog"><form id="checkout-form"><div class="dialog-head"><div class="dialog-title">Rincian Checkout</div><button class="dialog-close" id="close-checkout-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div id="checkout-details"></div><div class="dialog-actions checkout-modal-footer"><button class="dialog-cancel" id="cancel-checkout-button" type="button">Batal</button><button class="dialog-save" id="checkout-pay-button" type="submit">Bayar Sekarang</button></div></form></dialog>
     <dialog class="event-dialog" id="owner-dialog"><form id="owner-form"><div class="dialog-head"><div class="dialog-title">Data Pemilik Tiket</div><button class="dialog-close" id="close-owner-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div class="checkout-owner-grid"><label><span>Nama</span><input id="owner-name" maxlength="120" required></label><label><span>Nomor WA (opsional)</span><input id="owner-phone" inputmode="numeric" maxlength="30"></label><label><span>Alamat (opsional)</span><textarea id="owner-address" maxlength="240"></textarea></label></div><div class="dialog-actions"><button class="dialog-cancel" id="cancel-owner-dialog" type="button">Batal</button><button class="dialog-save" type="submit">Simpan Pemilik</button></div></form></dialog>
-    <dialog class="checkout-dialog" id="proof-dialog"><form id="proof-payment-form"><div class="dialog-head"><div class="dialog-title">Upload Bukti Transfer</div><button class="dialog-close" id="close-proof-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div id="proof-payment-detail"></div><label class="dialog-field"><span>Catatan (opsional)</span><textarea id="proof-payment-note" maxlength="2000"></textarea></label><label class="dialog-field"><span>Bukti transfer</span><input id="proof-payment-file" type="file" accept="image/jpeg,image/png,image/webp" required></label><div class="dialog-actions"><button class="dialog-cancel" id="proof-upload-later" type="button">Upload Nanti</button><button class="dialog-cancel" id="proof-cancel-order" type="button">Batalkan Transaksi</button><button class="dialog-save" type="submit">Kirim Bukti Transfer</button></div></form></dialog>
+    <dialog class="checkout-dialog" id="proof-dialog"><form id="proof-payment-form"><div class="dialog-head"><div class="dialog-title">Upload Bukti Transfer</div><button class="dialog-close" id="close-proof-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div id="proof-payment-detail"></div><label class="dialog-field"><span>Catatan (opsional)</span><textarea id="proof-payment-note" maxlength="2000"></textarea></label><label class="dialog-field"><span>Bukti transfer</span><input id="proof-payment-file" type="file" accept="image/jpeg,image/png,image/webp" required></label><div class="dialog-actions proof-dialog-actions"><button class="dialog-cancel" id="proof-cancel-order" type="button">Batalkan Transaksi</button><button class="dialog-save" type="submit">Kirim Bukti Transfer</button></div></form></dialog>
     <dialog class="checkout-dialog" id="pending-dialog"><form><div class="dialog-head"><div class="dialog-title">Menunggu Konfirmasi</div><button class="dialog-close" id="close-pending-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div class="pending-status-content"><i data-lucide="clock-3"></i><h2>Pembayaran Sedang Diproses</h2><p id="pending-order-message">Pesanan menunggu konfirmasi manual oleh panitia.</p></div><div class="dialog-actions"><button class="dialog-save" id="pending-open-history" type="button">Lihat Riwayat</button></div></form></dialog>
     <dialog class="event-dialog" id="event-dialog">
       <form id="event-form">
@@ -1048,6 +1079,7 @@
     let isSubmittingOrder = false;
     let checkoutOwner = null;
     let paymentMethods = null;
+    let proofUploadTimeoutMinutes = 5;
     let eventTransitionLock = false;
     let pendingProfilePhoto = '';
     let activeProofOrderId = null;
@@ -1309,6 +1341,8 @@
             ? `Server mengembalikan HTTP ${response.status}. Rincian teknis tersedia di log server.`
             : `Permintaan gagal (HTTP ${response.status}).`));
           requestError.status = response.status;
+          requestError.code = data?.code || '';
+          requestError.ticket = data?.ticket || null;
           throw requestError;
         }
         return data;
@@ -2157,8 +2191,12 @@
       const scheduleNote = document.getElementById('event-schedule-note');
       const scheduleText = document.getElementById('event-schedule-note-text');
       if (scheduleNote && scheduleText) {
-        scheduleText.textContent = activeEvent.catatan_event || '';
-        scheduleNote.hidden = !activeEvent.catatan_event;
+        const note = typeof activeEvent.catatan_event === 'string' ? activeEvent.catatan_event.trim() : '';
+        scheduleText.textContent = note;
+        const adminEventListVisible = currentUser.role === 'admin'
+          && !document.getElementById('admin-events-page').hidden
+          && !document.querySelector('.app-shell')?.classList.contains('admin-ticket-session');
+        scheduleNote.hidden = !note || adminEventListVisible;
       }
       syncCheckoutEventPhotos();
       classes = await api(`/api/kelas?event_id=${activeEvent.id}`);
@@ -2685,7 +2723,6 @@
           document.getElementById('proof-payment-detail').innerHTML = payment.value === 'qris'
             ? `${paymentMethods.qris.image ? `<img src="${paymentMethods.qris.image}" alt="QRIS" style="display:block;width:min(280px,100%);margin:0 auto 12px">` : ''}<p>Pesanan <strong>${escapeHtml(order.kode_urut)}</strong> · Total <strong>${formatRupiah(order.total_bayar)}</strong></p>`
             : `<p>Pesanan <strong>${escapeHtml(order.kode_urut)}</strong></p><p>${escapeHtml(formatBankName(paymentMethods.bank.name, 'BRI'))} · <strong>${escapeHtml(paymentMethods.bank.account_number)}</strong><br>a/n ${escapeHtml(paymentMethods.bank.account_name)}</p><p>Total: <strong>${formatRupiah(order.total_bayar)}</strong></p>`;
-          document.getElementById('proof-payment-detail').insertAdjacentHTML('beforeend', '<p class="proof-deadline-note">Upload Nanti tidak menghentikan timer 5 menit sejak pesanan dibuat. Jika habis sebelum bukti dikirim, pesanan dibatalkan otomatis.</p>');
           activeProofOrderId = Number(order?.id) || null;
       const proofForm = document.getElementById('proof-payment-form');
       if (proofForm) proofForm.dataset.orderId = String(activeProofOrderId);
@@ -2701,21 +2738,7 @@
       }
     });
 
-    const proofDialogActions = document.querySelector('#proof-payment-form .dialog-actions');
-    const proofUploadLaterButton = document.createElement('button');
-    proofUploadLaterButton.className = 'dialog-cancel';
-    proofUploadLaterButton.type = 'button';
-    proofUploadLaterButton.textContent = 'Upload Nanti';
-    proofUploadLaterButton.addEventListener('click', () => {
-      document.getElementById('proof-payment-file').value = '';
-      document.getElementById('proof-payment-note').value = '';
-      document.getElementById('proof-dialog').close();
-    });
-    const proofCancelOrderButton = document.createElement('button');
-    proofCancelOrderButton.className = 'dialog-cancel';
-    proofCancelOrderButton.type = 'button';
-    proofCancelOrderButton.textContent = 'Batalkan Transaksi';
-    proofCancelOrderButton.addEventListener('click', async () => {
+    document.getElementById('proof-cancel-order').addEventListener('click', async () => {
       const orderId = Number(document.getElementById('proof-payment-form').dataset.orderId || activeProofOrderId);
       if (!Number.isSafeInteger(orderId) || orderId <= 0) return showToast('Pesanan untuk dibatalkan tidak ditemukan.', 'error');
       try {
@@ -2730,7 +2753,6 @@
         showToast('Transaksi dibatalkan dan kuota slot dikembalikan.', 'success');
       } catch (error) { showToast(error.message, 'error'); }
     });
-    proofDialogActions?.prepend(proofUploadLaterButton, proofCancelOrderButton);
     document.getElementById('close-proof-dialog').addEventListener('click', () => document.getElementById('proof-dialog').close());
     document.getElementById('proof-back-history').addEventListener('click', () => activateView('history'));
     document.getElementById('proof-page-form').addEventListener('submit', async (event) => {
@@ -2924,10 +2946,12 @@
           }).join('');
           const date = new Date(order.created_at.replace(' ', 'T')).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
           const statusClass = order.status_bayar === 'LUNAS' ? 'status-paid' : ['BATAL', 'DITOLAK'].includes(order.status_bayar) ? 'status-cancelled' : 'status-unpaid';
-          const fallbackDeadline = new Date(String(order.created_at || '').replace(' ', 'T')).getTime() + 5 * 60 * 1000;
+          const configuredProofMinutes = Number(order.proof_timeout_minutes);
+          const proofTimeoutMinutes = Number.isSafeInteger(configuredProofMinutes) && configuredProofMinutes >= 1 ? configuredProofMinutes : proofUploadTimeoutMinutes;
+          const fallbackDeadline = new Date(String(order.created_at || '').replace(' ', 'T')).getTime() + proofTimeoutMinutes * 60 * 1000;
           const proofDeadline = Number(order.proof_deadline) > 0 ? Number(order.proof_deadline) : fallbackDeadline;
           const proofCountdown = order.status_bayar === 'BELUM LUNAS' && !order.bukti_transfer && Number.isFinite(proofDeadline)
-            ? `<div class="proof-countdown" data-proof-deadline="${proofDeadline}"><span>Unggah bukti transfer dalam</span><strong data-proof-countdown-value>05:00</strong><small>Upload Nanti tidak menghentikan timer. Pesanan dibatalkan otomatis saat waktu habis.</small></div>`
+            ? `<div class="proof-countdown" data-proof-deadline="${proofDeadline}"><span>Unggah bukti transfer dalam</span><strong data-proof-countdown-value>${String(proofTimeoutMinutes).padStart(2, '0')}:00</strong><small>Batas waktu ${proofTimeoutMinutes} menit sejak pesanan dibuat. Pesanan dibatalkan otomatis jika waktu habis.</small></div>`
             : '';
           const assignedTickets = order.status_bayar === 'LUNAS' && order.ticket_numbers?.length ? `<div class="proof-review"><b>Nomor gantangan / tiket</b><div>${order.ticket_numbers.map((ticket) => `${escapeHtml(ticket.ticket_code)} · ${escapeHtml(ticket.owner_name || '-')}`).join('<br>')}</div></div>` : '';
           const proofReview = order.catatan_transfer || order.bukti_transfer ? `<div class="proof-review"><b>Konfirmasi transfer</b>${order.catatan_transfer ? `<p>${escapeHtml(order.catatan_transfer)}</p>` : ''}${order.bukti_transfer ? `<a href="${escapeHtml(order.bukti_transfer)}" data-proof-preview><img src="${escapeHtml(order.bukti_transfer)}" alt="Bukti transfer ${escapeHtml(order.kode_urut)}"></a>` : ''}</div>` : '';
@@ -3441,7 +3465,11 @@
           document.getElementById('order-form').hidden = false;
         }
       }
-      if (viewName === 'order' && currentUser.role === 'admin') loadAdminEvents().catch((error) => showToast(error.message));
+      if (viewName === 'order' && currentUser.role === 'admin') {
+        const scheduleNote = document.getElementById('event-schedule-note');
+        if (scheduleNote) scheduleNote.hidden = true;
+        loadAdminEvents().catch((error) => showToast(error.message));
+      }
       if (viewName === 'classes' && currentUser.role === 'admin') loadClassManager().catch((error) => showToast(error.message));
       if (viewName === 'event-form' && currentUser.role === 'admin') loadNewEventPage().catch((error) => showToast(error.message));
       if (viewName === 'master-data' && currentUser.role === 'admin') loadAdminMasterData().catch((error) => showToast(error.message));
@@ -3461,6 +3489,7 @@
         document.querySelectorAll('#admin-report-tabs [data-report]').forEach((item) => item.classList.toggle('active', item.dataset.report === 'orders'));
         loadHistory().catch((error) => showToast(error.message));
       }
+      if (viewName === 'scanner' && currentUser.role === 'admin') loadScannerHistory(activeEvent?.id).catch((error) => showToast(error.message));
       if (viewName === 'accounts' && currentUser.role === 'admin') loadAdminAccounts().catch((error) => showToast(error.message));
       if (viewName === 'proof' && currentUser.role === 'buyer') {
         document.getElementById('buyer-nav').hidden = false;
@@ -4030,6 +4059,8 @@
         container.innerHTML = `<section class="settings-panel"><div id="payment-settings-loading">Memuat metode pembayaran...</div><div id="payment-settings-form"></div></section>`;
       } else if (tab === 'whatsapp') {
         container.innerHTML = `<section class="settings-panel"><div id="whatsapp-settings-loading">Memuat konfigurasi WhatsApp Gateway...</div><div id="whatsapp-settings-form"></div></section>`;
+      } else if (tab === 'orders') {
+        container.innerHTML = `<section class="settings-panel"><div id="order-settings-loading">Memuat pengaturan pesanan...</div><div id="order-settings-form"></div></section>`;
       } else if (tab === 'backup') {
         container.innerHTML = `<section class="settings-panel"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="admin-primary-button" type="button" id="download-settings-backup"><i data-lucide="download"></i>Backup Pengaturan</button><label class="admin-primary-button">Restore<input id="restore-settings-file" type="file" accept="application/json,.json" hidden></label></div></section>`;
       } else if (tab === 'telegram') {
@@ -4065,7 +4096,35 @@
       }
     }
 
-    async function renderWhatsAppSettings() {
+    async function renderOrderSettings() {
+            const target = document.getElementById('order-settings-form');
+            if (!target) return;
+            try {
+              const settings = await api('/api/order-settings');
+              proofUploadTimeoutMinutes = Number.isSafeInteger(Number(settings?.proof_upload_timeout_minutes)) && Number(settings.proof_upload_timeout_minutes) >= 1
+                ? Number(settings.proof_upload_timeout_minutes)
+                : 5;
+              document.getElementById('order-settings-loading')?.remove();
+              target.innerHTML = `<label class="settings-timeout-field"><span>Batas Waktu Upload Bukti Transfer (Menit)</span><input id="proof-upload-timeout-minutes" type="number" min="1" max="10080" step="1" inputmode="numeric" value="${proofUploadTimeoutMinutes}"><small>Pesanan tanpa bukti transfer dibatalkan otomatis setelah batas waktu ini.</small></label><div class="settings-actions"><button class="admin-primary-button" type="button" id="save-order-settings"><i data-lucide="save"></i>Simpan Pengaturan</button></div>`;
+              if (window.lucide) lucide.createIcons();
+              document.getElementById('save-order-settings').addEventListener('click', async () => {
+                const input = document.getElementById('proof-upload-timeout-minutes');
+                const value = input.value.trim() === '' ? 5 : Number(input.value);
+                if (!Number.isSafeInteger(value) || value < 1 || value > 10080) return showToast('Batas waktu harus berupa angka bulat 1 sampai 10.080 menit.', 'warning');
+                try {
+                  const saved = await api('/api/admin/order-settings', { method: 'PUT', body: JSON.stringify({ proof_upload_timeout_minutes: value }) });
+                  proofUploadTimeoutMinutes = saved.proof_upload_timeout_minutes;
+                  input.value = String(proofUploadTimeoutMinutes);
+                  showToast('Batas waktu upload bukti transfer berhasil disimpan.', 'success');
+                } catch (error) { showToast(error.message, 'error'); }
+              });
+            } catch (error) {
+              const loading = document.getElementById('order-settings-loading');
+              if (loading) loading.textContent = error.message;
+            }
+          }
+
+          async function renderWhatsAppSettings() {
       const target = document.getElementById('whatsapp-settings-form');
       if (!target) return;
       const eventLabels = { order_created: 'Pesanan dibuat / menunggu pembayaran', paid: 'Pesanan lunas, invoice dan QR tiket', rejected: 'Pesanan ditolak', cancelled: 'Pesanan dibatalkan', refund_requested: 'Pengajuan refund masuk', refund_processed: 'Refund diproses / selesai' };
@@ -4112,7 +4171,15 @@
         renderPaymentSettings();
       } else if (tab === 'whatsapp') {
         renderWhatsAppSettings();
+      } else if (tab === 'orders') {
+        renderOrderSettings();
       } else if (tab === 'identity') {
+        const faviconInput = document.getElementById('settings-favicon');
+        const faviconFields = faviconInput?.parentElement;
+        if (faviconFields) {
+          faviconFields.classList.add('settings-favicon-fields');
+          faviconFields.insertAdjacentHTML('beforeend', '<span class="settings-favicon-filename" id="settings-favicon-filename">Belum ada file baru dipilih</span>');
+        }
         const form = document.getElementById('app-identity-form');
         for (const [inputId, previewId] of [['settings-logo', 'settings-logo-preview']]) {
           document.getElementById(inputId).addEventListener('change', (event) => {
@@ -4126,6 +4193,7 @@
         document.getElementById('settings-favicon').addEventListener('change', (event) => {
           const file = event.target.files[0];
           if (!file) return;
+          setText('settings-favicon-filename', file.name);
           const reader = new FileReader();
           reader.onload = () => {
             const identity = loadAppIdentity();
@@ -4401,6 +4469,39 @@
       if (state === 'reject' && withBeep) playRejectBeep();
     }
 
+    function ensureScannerHistoryPanel() {
+      let panel = document.getElementById('scanner-checkin-history');
+      if (!panel) {
+        document.querySelector('.scanner-page')?.insertAdjacentHTML('beforeend', '<section class="scanner-history-panel" id="scanner-checkin-history"><header><div><h2>Riwayat Check-In</h2><p id="scanner-history-event">Memuat event aktif...</p></div><button type="button" class="admin-secondary-button" id="scanner-history-refresh" aria-label="Muat ulang riwayat"><i data-lucide="refresh-cw"></i><span>Muat Ulang</span></button></header><div id="scanner-history-list" class="scanner-history-list" aria-live="polite"></div></section>');
+        document.getElementById('scanner-history-refresh')?.addEventListener('click', () => loadScannerHistory(activeEvent?.id).catch((error) => showToast(error.message)));
+        if (window.lucide) lucide.createIcons();
+        panel = document.getElementById('scanner-checkin-history');
+      }
+      return panel;
+    }
+
+    function formatCheckInDate(value, options) {
+      const date = new Date(value);
+      if (!Number.isFinite(date.getTime())) return '-';
+      return new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', ...options }).format(date);
+    }
+
+    async function loadScannerHistory(eventId = activeEvent?.id, eventTitle = activeEvent?.title) {
+      ensureScannerHistoryPanel();
+      const list = document.getElementById('scanner-history-list');
+      const eventLabel = document.getElementById('scanner-history-event');
+      if (!list) return;
+      list.innerHTML = '<div class="scanner-history-empty">Memuat riwayat check-in...</div>';
+      if (eventLabel) eventLabel.textContent = eventId && eventTitle ? `Event: ${eventTitle}` : 'Semua event';
+      const query = eventId ? `?event_id=${encodeURIComponent(eventId)}` : '';
+      const rows = await api(`/api/admin/check-ins${query}`);
+      if (!rows.length) {
+        list.innerHTML = '<div class="scanner-history-empty">Belum ada check-in untuk event ini.</div>';
+        return;
+      }
+      list.innerHTML = rows.map((row) => `<article class="scanner-history-row"><div class="scanner-history-person"><strong>${escapeHtml(row.owner_name || 'Peserta')}</strong><span>${escapeHtml(row.ticket_code)}</span></div><div class="scanner-history-meta"><span>${escapeHtml(row.event_title)} · ${escapeHtml(row.jenis_burung)} / ${escapeHtml(row.kelas)} · ${escapeHtml(row.gantangan)}</span><span>Check-in oleh ${escapeHtml(row.checked_in_by_name || 'Admin')}</span></div><div class="scanner-history-datetime"><time>${escapeHtml(formatCheckInDate(row.checked_in_at, { hour: '2-digit', minute: '2-digit' }))}</time><time>${escapeHtml(formatCheckInDate(row.checked_in_at, { day: '2-digit', month: 'short', year: 'numeric' }))}</time></div></article>`).join('');
+    }
+
     async function submitScannerCode(rawCode) {
       const code = String(rawCode || document.getElementById('scanner-code-input')?.value || '').trim();
       if (!code) return showScannerResult('Masukkan atau pindai kode tiket terlebih dahulu.', 'reject');
@@ -4420,8 +4521,20 @@
           ['Waktu', ticket.checked_in_at ? new Date(ticket.checked_in_at).toLocaleString('id-ID') : new Date().toLocaleString('id-ID')]
         ]);
         showToast('Check-in tiket berhasil.', 'success');
+        await loadScannerHistory(ticket.event_id, ticket.event_title);
       } catch (error) {
-        showScannerResult(error.message || 'QR tidak dikenal atau tidak valid.', 'reject');
+        if (error.code === 'ALREADY_CHECKED_IN' && error.ticket) {
+          const ticket = error.ticket;
+          showScannerResult(`${ticket.owner_name || 'Peserta'} sudah check-in sebelumnya.`, 'reject', [
+            ['Kode tiket', ticket.ticket_code], ['Gantangan', ticket.gantangan],
+            ['Waktu sebelumnya', ticket.checked_in_at ? `${formatCheckInDate(ticket.checked_in_at, { hour: '2-digit', minute: '2-digit' })} · ${formatCheckInDate(ticket.checked_in_at, { day: '2-digit', month: 'short', year: 'numeric' })}` : '-']
+          ], false);
+          showToast(`${ticket.owner_name || 'Peserta'} sudah check-in.`, 'warning');
+          await loadScannerHistory(ticket.event_id, ticket.event_title);
+        } else if (error.code === 'EVENT_NOT_STARTED' && error.ticket) {
+          showScannerResult(error.message, 'reject', [['Peserta', error.ticket.owner_name], ['Event', error.ticket.event_title], ['Tanggal event', error.ticket.event_date]], false);
+          showToast(error.message, 'warning');
+        } else showScannerResult(error.message || 'QR tidak dikenal atau tidak valid.', 'reject');
       } finally {
         scannerSubmitting = false;
         if (checkButton) checkButton.disabled = false;
@@ -4834,6 +4947,11 @@
       document.getElementById('account-chip').textContent = currentUser.display_name;
       await syncAppIdentity().catch((error) => console.warn('Gagal menyinkronkan identitas aplikasi:', error));
       applyAppIdentity();
+      try {
+        const orderSettings = await api('/api/order-settings');
+        const configuredTimeout = Number(orderSettings?.proof_upload_timeout_minutes);
+        proofUploadTimeoutMinutes = Number.isSafeInteger(configuredTimeout) && configuredTimeout >= 1 ? configuredTimeout : 5;
+      } catch (error) { console.warn('Gagal memuat batas waktu upload bukti:', error); }
       if (currentUser.role === 'admin') {
         setValue('admin-profile-name', currentUser.display_name || '');
         renderSettingsPanel('identity');
