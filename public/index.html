@@ -535,7 +535,8 @@
     .admin-icon-button svg{width:17px;height:17px}
     .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
     .admin-session #admin-events-page{display:block}.admin-session.admin-ticket-session #admin-events-page{display:none!important}
-    .admin-session.admin-ticket-session #view-order>.checkout-event-card{display:grid!important}.admin-session.admin-ticket-session #view-order>.event-tools{display:flex!important}.admin-session.admin-ticket-session #view-order>#order-form{display:block!important}.admin-session.admin-ticket-session #view-order>.admin-event-panel{display:none!important}.admin-session.admin-ticket-session #view-order>.event-tools .event-tool-actions{display:none!important}
+    .admin-session.admin-ticket-session #view-order>.checkout-event-card{display:grid!important;position:relative!important}.admin-session.admin-ticket-session #view-order>.event-tools{display:flex!important}.admin-session.admin-ticket-session #view-order>#order-form{display:block!important}.admin-session.admin-ticket-session #view-order>.admin-event-panel{display:none!important}.admin-session.admin-ticket-session #view-order>.event-tools .event-tool-actions{display:none!important}
+    .admin-session.admin-ticket-session #view-order .form-grid{display:none!important}.admin-session.admin-ticket-session #view-order .order-layout{display:block!important}.admin-session.admin-ticket-session #view-order .order-aside{position:static!important;width:min(100%,560px);margin:16px 0 0 auto}
     .admin-session.admin-ticket-session #view-order>#order-form .checkout-event-dots{position:relative;left:auto;bottom:auto;transform:none;justify-self:center;margin:0 auto 10px}
     .admin-session #view-order>.checkout-event-card,.admin-session #view-order>.event-tools,.admin-session #view-order>#order-form,.admin-session #view-order>#admin-event-panel{display:none!important}
     @media(min-width:900px){
@@ -735,7 +736,7 @@
         </section>
         <section class="checkout-event-card" id="checkout-event-card" aria-label="Informasi event"><img id="checkout-event-image" src="/event-poster.png" alt="Poster event RMC ARENA" role="button" tabindex="0"><button type="button" class="checkout-photo-arrow checkout-photo-prev" id="checkout-photo-prev" aria-label="Foto sebelumnya"><i data-lucide="chevron-left"></i></button><button type="button" class="checkout-photo-arrow checkout-photo-next" id="checkout-photo-next" aria-label="Foto berikutnya"><i data-lucide="chevron-right"></i></button><div class="checkout-event-details"><strong id="checkout-event-title">SEPTEMBER CERIA - RMC ARENA</strong><span><i data-lucide="calendar-days"></i><span id="checkout-event-date">20 September 2026</span></span><span><i data-lucide="map-pin"></i><span id="checkout-event-location">Gunung Cupu Sindangkasih Jawa Barat</span></span></div><button class="checkout-event-arrow checkout-event-arrow-prev" type="button" data-event-step="-1" aria-label="Event sebelumnya"><i data-lucide="chevron-left"></i></button><button class="checkout-event-arrow checkout-event-arrow-next" type="button" data-event-step="1" aria-label="Event berikutnya"><i data-lucide="chevron-right"></i></button><div class="checkout-event-dots" id="checkout-event-dots" aria-label="Pilihan event"></div></section>
         <div class="note-box" id="event-schedule-note" hidden><div class="note-title">Catatan Event / Jadwal</div><div id="event-schedule-note-text"></div></div>
-        <div class="event-tools"><label class="event-select-wrap"><span>Event aktif</span><select class="event-select" id="event-selector" aria-label="Pilih event aktif"></select></label><div class="event-tool-actions"><span class="account-chip" id="account-chip"></span><button class="manage-classes-btn" id="manage-classes-button" type="button"><i data-lucide="settings-2" style="width:15px"></i> Kelas</button><button class="manage-classes-btn" id="duplicate-event-button" type="button"><i data-lucide="copy" style="width:15px"></i> Duplikasi</button><button class="manage-classes-btn" id="edit-event-button" type="button"><i data-lucide="pencil" style="width:15px"></i> Edit Event</button><button class="add-event-btn" id="add-event-top" type="button"><i data-lucide="plus" style="width:16px;height:16px"></i> Event Baru</button></div></div>
+        <div class="event-tools"><label class="event-select-wrap"><span>Event aktif</span><input class="event-select" id="event-selector-input" type="search" list="event-selector-options" autocomplete="off" placeholder="Cari atau pilih event" aria-label="Cari atau pilih event aktif"><datalist id="event-selector-options"></datalist><select class="event-select" id="event-selector" aria-label="Pilih event aktif" hidden tabindex="-1"></select></label><div class="event-tool-actions"><span class="account-chip" id="account-chip"></span><button class="manage-classes-btn" id="manage-classes-button" type="button"><i data-lucide="settings-2" style="width:15px"></i> Kelas</button><button class="manage-classes-btn" id="duplicate-event-button" type="button"><i data-lucide="copy" style="width:15px"></i> Duplikasi</button><button class="manage-classes-btn" id="edit-event-button" type="button"><i data-lucide="pencil" style="width:15px"></i> Edit Event</button><button class="add-event-btn" id="add-event-top" type="button"><i data-lucide="plus" style="width:16px;height:16px"></i> Event Baru</button></div></div>
         <form id="order-form">
           <div class="order-layout"><div class="order-primary">
           <div class="form-grid">
@@ -1924,7 +1925,9 @@
         ticketSlots.clear();
       }
       setHtml('event-selector', eventOptions.map((event) => `<option value="${event.id}">${escapeHtml(event.title)}${isEventFinished(event) ? ' · Selesai' : ''}</option>`).join(''));
+      setHtml('event-selector-options', eventOptions.map((event) => `<option value="${escapeHtml(event.title)}" data-event-id="${event.id}"></option>`).join(''));
       setValue('event-selector', activeEvent.id);
+      setValue('event-selector-input', activeEvent.title);
       updateCheckoutDots();
       document.querySelectorAll('.checkout-event-arrow').forEach((button) => { button.disabled = eventOptions.length < 2; });
       document.getElementById('event-title').textContent = activeEvent.title;
@@ -2121,6 +2124,21 @@
         showToast(error.message);
         await loadActiveEventData();
       }
+    });
+    const eventSelectorInput = document.getElementById('event-selector-input');
+    eventSelectorInput?.addEventListener('focus', () => {
+      try { eventSelectorInput.showPicker?.(); } catch (error) {}
+    });
+    eventSelectorInput?.addEventListener('input', (event) => {
+      const query = event.target.value.trim().toLowerCase();
+      if (!query) return;
+      const option = [...document.querySelectorAll('#event-selector-options option')]
+        .find((item) => item.value.trim().toLowerCase() === query);
+      if (!option) return;
+      const selector = document.getElementById('event-selector');
+      if (selector.value === option.dataset.eventId) return;
+      selector.value = option.dataset.eventId;
+      selector.dispatchEvent(new Event('change', { bubbles: true }));
     });
     function updateCheckoutDots() {
       const selector = getEl('event-selector');

@@ -1250,7 +1250,7 @@ app.patch('/api/events/:id/active', requireRole('admin'), (req, res) => {
   if (!Number.isSafeInteger(eventId) || !event) return res.status(404).json({ error: 'Event tidak ditemukan.' });
   if (event.is_archived || event.event_date < currentLocalDate()) return res.status(409).json({ error: 'Event yang sudah selesai dan diarsipkan tidak dapat diaktifkan.' });
   const activate = db.transaction(() => {
-    db.prepare('UPDATE events SET is_active = 1 WHERE id = ?').run(eventId);
+    db.prepare('UPDATE events SET is_active = CASE WHEN id = ? THEN 1 ELSE 0 END').run(eventId);
   });
   activate();
   res.json(db.prepare('SELECT * FROM events WHERE id = ?').get(eventId));
