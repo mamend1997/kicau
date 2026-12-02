@@ -1,0 +1,1357 @@
+const path = require('node:path');
+const crypto = require('node:crypto');
+const Database = require('better-sqlite3');
+const express = require('express');
+
+if (typeof process.loadEnvFile === 'function') {
+  try { process.loadEnvFile('.env'); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; }
+}
+
+const app = express();
+const port = process.env.PORT || 3000;
+const db = new Database(path.join(__dirname, 'database.db'));
+
+db.pragma('journal_mode = WAL');
+db.pragma('foreign_keys = ON');
+db.exec(`
+  CREATE TABLE IF NOT EXISTS kelas_lomba (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    no_urut INTEGER NOT NULL UNIQUE,
+    jenis_burung TEXT NOT NULL,
+    kelas TEXT NOT NULL,
+    harga INTEGER NOT NULL CHECK (harga >= 0),
+    gantangan TEXT NOT NULL,
+    is_highlight INTEGER NOT NULL DEFAULT 0 CHECK (is_highlight IN (0, 1))
+  );
+  CREATE TABLE IF NOT EXISTS pesanan (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kode_urut TEXT NOT NULL UNIQUE,
+    nama_pemesan TEXT NOT NULL,
+    no_wa TEXT NOT NULL DEFAULT '',
+    total_tiket INTEGER NOT NULL DEFAULT 0,
+    total_bayar INTEGER NOT NULL DEFAULT 0,
+    status_bayar TEXT NOT NULL DEFAULT 'BELUM LUNAS' CHECK (status_bayar IN ('BELUM LUNAS', 'LUNAS')),
+    detail_items TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+  );
+`);
+
+const seedClasses = [
+  [1, 'MB DEWASA A', 'PASI MIN', 120000, 'G24', 0],
+  [2, 'MB MUDA A', 'PASI YANMA', 120000, 'G24', 0],
+  [3, 'CUCAK HIJAU', 'KOMUNITAS', 55000, 'G24', 0],
+  [4, 'KACER', 'KOMUNITAS', 55000, 'G24', 0],
+  [5, 'MB DEWASA', 'PASI OPS', 260000, 'G24', 0],
+  [6, 'MB MUDA', 'PASI PROVOS', 160000, 'G24', 0],
+  [7, 'CUCAK HIJAU', 'PASI LOG', 85000, 'G24', 0],
+  [8, 'KACER', 'PASI LOG', 85000, 'G24', 0],
+  [9, 'MB DEWASA A', 'PASI PROVOS', 160000, 'G24', 0],
+  [10, 'MB MUDA B', 'PASI YANMA', 120000, 'G24', 0],
+  [11, 'MB DEWASA', 'DANYON', 360000, 'G24', 1],
+  [12, 'MB DEWASA B', 'PASI MIN', 120000, 'G16', 0],
+  [13, 'CUCAK HIJAU A', 'DANKI BRIMOB', 65000, 'G24', 0],
+  [14, 'KACER A', 'DANKI BRIMOB', 65000, 'G24', 0],
+  [15, 'MB DEWASA', 'WADANYON', 260000, 'G24', 1],
+  [16, 'MB MUDA A', 'PASI LOG', 85000, 'G24', 0],
+  [17, 'CUCAK HIJAU B', 'DANKI BRIMOB', 65000, 'G24', 0],
+  [18, 'KACER B', 'DANKI BRIMOB', 65000, 'G24', 0],
+  [19, 'MB DEWASA B', 'PASI PROVOS', 160000, 'G24', 0],
+  [20, 'MB MUDA B', 'PASI LOG', 85000, 'G24', 0],
+  [21, 'CUCAK HIJAU', 'LOSGAN', 55000, 'G24', 0],
+  [22, 'KACER', 'LOSGAN', 55000, 'G24', 0]
+];
+
+if (db.prepare('SELECT COUNT(*) AS count FROM kelas_lomba').get().count === 0) {
+  const insertClass = db.prepare(`
+    INSERT INTO kelas_lomba (no_urut, jenis_burung, kelas, harga, gantangan, is_highlight)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `);
+  const seed = db.transaction((rows) => rows.forEach((row) => insertClass.run(...row)));
+  seed(seedClasses);
+}
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    event_date TEXT NOT NULL,
+    location TEXT NOT NULL,
+    is_active INTEGER NOT NULL DEFAULT 0 CHECK (is_active IN (0, 1)),
+    max_tickets_per_order INTEGER NOT NULL DEFAULT 99 CHECK (max_tickets_per_order > 0),
+    hold_minutes INTEGER NOT NULL DEFAULT 1440 CHECK (hold_minutes > 0),
+    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+  );
+`);
+
+const eventColumns = db.prepare('PRAGMA table_info(events)').all();
+if (!eventColumns.some((column) => column.name === 'is_archived')) db.exec('ALTER TABLE events ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0 CHECK (is_archived IN (0, 1))');
+if (!eventColumns.some((column) => column.name === 'max_tickets_per_order')) db.exec('ALTER TABLE events ADD COLUMN max_tickets_per_order INTEGER NOT NULL DEFAULT 99');
+if (!eventColumns.some((column) => column.name === 'hold_minutes')) db.exec('ALTER TABLE events ADD COLUMN hold_minutes INTEGER NOT NULL DEFAULT 1440');
+
+let defaultEvent = db.prepare('SELECT * FROM events ORDER BY id LIMIT 1').get();
+if (!defaultEvent) {
+  const result = db.prepare(`
+    INSERT INTO events (title, event_date, location, is_active)
+    VALUES (?, ?, ?, 1)
+  `).run('SEPTEMBER CERIA - RMC ARENA', '2026-09-20', 'RMC ARENA - GUNUNG CUPU - SINDANGKASIH CIAMIS - JAWA BARAT');
+  defaultEvent = db.prepare('SELECT * FROM events WHERE id = ?').get(result.lastInsertRowid);
+}
+
+const classColumns = db.prepare('PRAGMA table_info(kelas_lomba)').all();
+if (!classColumns.some((column) => column.name === 'event_id')) {
+  db.exec(`
+    ALTER TABLE kelas_lomba RENAME TO kelas_lomba_legacy;
+    CREATE TABLE kelas_lomba (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+      no_urut INTEGER NOT NULL,
+      jenis_burung TEXT NOT NULL,
+      kelas TEXT NOT NULL,
+      harga INTEGER NOT NULL CHECK (harga >= 0),
+      gantangan TEXT NOT NULL,
+      kuota_total INTEGER NOT NULL CHECK (kuota_total >= 0),
+      kuota_tersisa INTEGER NOT NULL CHECK (kuota_tersisa >= 0),
+      is_highlight INTEGER NOT NULL DEFAULT 0 CHECK (is_highlight IN (0, 1)),
+      UNIQUE (event_id, no_urut)
+    );
+  `);
+  db.prepare(`
+    INSERT INTO kelas_lomba (id, event_id, no_urut, jenis_burung, kelas, harga, gantangan, kuota_total, kuota_tersisa, is_highlight)
+    SELECT id, ?, no_urut, jenis_burung, kelas, harga, gantangan, 50, 50, is_highlight
+    FROM kelas_lomba_legacy ORDER BY no_urut
+  `).run(defaultEvent.id);
+  db.exec('DROP TABLE kelas_lomba_legacy');
+}
+
+if (!db.prepare('PRAGMA table_info(pesanan)').all().some((column) => column.name === 'event_id')) {
+  db.exec('ALTER TABLE pesanan ADD COLUMN event_id INTEGER REFERENCES events(id)');
+  db.prepare('UPDATE pesanan SET event_id = ? WHERE event_id IS NULL').run(defaultEvent.id);
+}
+db.exec('CREATE INDEX IF NOT EXISTS idx_pesanan_event ON pesanan(event_id, id DESC)');
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS master_data (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    category TEXT NOT NULL CHECK (category IN ('bird', 'class', 'gantangan')),
+    name TEXT NOT NULL COLLATE NOCASE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    UNIQUE (category, name)
+  );
+`);
+for (const [category, column] of [['bird', 'jenis_burung'], ['class', 'kelas'], ['gantangan', 'gantangan']]) {
+  db.prepare(`INSERT OR IGNORE INTO master_data (category, name) SELECT ?, TRIM(${column}) FROM kelas_lomba WHERE TRIM(${column}) <> ''`).run(category);
+}
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL UNIQUE,
+    display_name TEXT NOT NULL,
+    no_wa TEXT NOT NULL DEFAULT '',
+    role TEXT NOT NULL CHECK (role IN ('buyer', 'admin')),
+    status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'SUSPENDED')),
+    password_salt TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+  );
+  CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+  );
+`);
+
+if (!db.prepare('PRAGMA table_info(users)').all().some((column) => column.name === 'no_wa')) {
+  db.exec("ALTER TABLE users ADD COLUMN no_wa TEXT NOT NULL DEFAULT ''");
+}
+if (!db.prepare('PRAGMA table_info(users)').all().some((column) => column.name === 'address')) {
+  db.exec("ALTER TABLE users ADD COLUMN address TEXT NOT NULL DEFAULT ''");
+}
+if (!db.prepare('PRAGMA table_info(users)').all().some((column) => column.name === 'status')) {
+  db.exec("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'ACTIVE'");
+}
+if (!db.prepare('PRAGMA table_info(users)').all().some((column) => column.name === 'photo_data')) {
+  db.exec("ALTER TABLE users ADD COLUMN photo_data TEXT NOT NULL DEFAULT ''");
+}
+if (!db.prepare('PRAGMA table_info(users)').all().some((column) => column.name === 'pin_salt')) {
+  db.exec("ALTER TABLE users ADD COLUMN pin_salt TEXT NOT NULL DEFAULT ''");
+}
+if (!db.prepare('PRAGMA table_info(users)').all().some((column) => column.name === 'pin_hash')) {
+  db.exec("ALTER TABLE users ADD COLUMN pin_hash TEXT NOT NULL DEFAULT ''");
+}
+
+if (!db.prepare('PRAGMA table_info(pesanan)').all().some((column) => column.name === 'user_id')) {
+  db.exec('ALTER TABLE pesanan ADD COLUMN user_id INTEGER REFERENCES users(id)');
+}
+const orderColumns = db.prepare('PRAGMA table_info(pesanan)').all();
+const addOrderColumn = (name, sql) => {
+  if (!orderColumns.some((column) => column.name === name)) db.exec(sql);
+};
+addOrderColumn('afiliasi', "ALTER TABLE pesanan ADD COLUMN afiliasi TEXT NOT NULL DEFAULT ''");
+addOrderColumn('catatan_transfer', "ALTER TABLE pesanan ADD COLUMN catatan_transfer TEXT NOT NULL DEFAULT ''");
+addOrderColumn('bukti_transfer', "ALTER TABLE pesanan ADD COLUMN bukti_transfer TEXT NOT NULL DEFAULT ''");
+addOrderColumn('expires_at', 'ALTER TABLE pesanan ADD COLUMN expires_at INTEGER');
+addOrderColumn('nomor_gantangan', "ALTER TABLE pesanan ADD COLUMN nomor_gantangan TEXT NOT NULL DEFAULT ''");
+addOrderColumn('nomor_tiket', "ALTER TABLE pesanan ADD COLUMN nomor_tiket TEXT NOT NULL DEFAULT '[]'");
+db.prepare(`
+  UPDATE pesanan SET expires_at = (CAST(strftime('%s', created_at) AS INTEGER) + 86400) * 1000
+  WHERE expires_at IS NULL
+`).run();
+
+const orderTableSql = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'pesanan'").get().sql;
+if (!orderTableSql.includes("'BATAL'")) {
+  db.exec(`
+    ALTER TABLE pesanan RENAME TO pesanan_legacy;
+    CREATE TABLE pesanan (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      event_id INTEGER REFERENCES events(id),
+      user_id INTEGER REFERENCES users(id),
+      kode_urut TEXT NOT NULL UNIQUE,
+      nama_pemesan TEXT NOT NULL,
+      no_wa TEXT NOT NULL DEFAULT '',
+      afiliasi TEXT NOT NULL DEFAULT '',
+      total_tiket INTEGER NOT NULL DEFAULT 0,
+      total_bayar INTEGER NOT NULL DEFAULT 0,
+      status_bayar TEXT NOT NULL DEFAULT 'BELUM LUNAS' CHECK (status_bayar IN ('BELUM LUNAS', 'LUNAS', 'BATAL')),
+      detail_items TEXT NOT NULL DEFAULT '[]',
+      catatan_transfer TEXT NOT NULL DEFAULT '',
+      bukti_transfer TEXT NOT NULL DEFAULT '',
+      expires_at INTEGER,
+      nomor_gantangan TEXT NOT NULL DEFAULT '',
+      nomor_tiket TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+    INSERT INTO pesanan (id, event_id, user_id, kode_urut, nama_pemesan, no_wa, afiliasi, total_tiket, total_bayar, status_bayar, detail_items, catatan_transfer, bukti_transfer, expires_at, nomor_gantangan, nomor_tiket, created_at)
+    SELECT id, event_id, user_id, kode_urut, nama_pemesan, no_wa, afiliasi, total_tiket, total_bayar, status_bayar, detail_items, catatan_transfer, bukti_transfer, expires_at, nomor_gantangan, nomor_tiket, created_at
+    FROM pesanan_legacy;
+    DROP TABLE pesanan_legacy;
+  `);
+}
+db.exec('CREATE INDEX IF NOT EXISTS idx_pesanan_event ON pesanan(event_id, id DESC)');
+db.exec('CREATE INDEX IF NOT EXISTS idx_pesanan_user ON pesanan(user_id, id DESC)');
+db.exec(`
+  CREATE TABLE IF NOT EXISTS class_tickets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id INTEGER NOT NULL REFERENCES pesanan(id) ON DELETE CASCADE,
+    event_id INTEGER NOT NULL REFERENCES events(id),
+    class_id INTEGER NOT NULL REFERENCES kelas_lomba(id),
+    ticket_no INTEGER NOT NULL,
+    ticket_code TEXT NOT NULL UNIQUE,
+    gantangan TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    UNIQUE (class_id, ticket_no)
+  );
+  CREATE INDEX IF NOT EXISTS idx_class_tickets_order ON class_tickets(order_id);
+  CREATE TABLE IF NOT EXISTS class_ticket_sequences (
+    class_id INTEGER PRIMARY KEY REFERENCES kelas_lomba(id),
+    next_no INTEGER NOT NULL DEFAULT 1
+  );
+  CREATE TABLE IF NOT EXISTS audit_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    actor_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    entity_type TEXT NOT NULL,
+    entity_id INTEGER,
+    action TEXT NOT NULL,
+    details TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+  );
+  CREATE TABLE IF NOT EXISTS notifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    order_id INTEGER REFERENCES pesanan(id) ON DELETE CASCADE,
+    type TEXT NOT NULL,
+    title TEXT NOT NULL,
+    message TEXT NOT NULL,
+    is_read INTEGER NOT NULL DEFAULT 0 CHECK (is_read IN (0, 1)),
+    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read, id DESC);
+`);
+db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(Date.now());
+
+const demoAccounts = [];
+if (process.env.ADMIN_INITIAL_PASSWORD) {
+  demoAccounts.push({ username: 'admin', displayName: 'Panitia RMC', role: 'admin', password: process.env.ADMIN_INITIAL_PASSWORD });
+}
+if (process.env.BUYER_INITIAL_PASSWORD && process.env.BUYER_INITIAL_PIN) {
+  demoAccounts.push({ username: 'pembeli', displayName: 'Pembeli Demo', role: 'buyer', password: process.env.BUYER_INITIAL_PASSWORD, pin: process.env.BUYER_INITIAL_PIN });
+}
+const findUser = db.prepare('SELECT id FROM users WHERE username = ?');
+const addUser = db.prepare(`
+  INSERT INTO users (username, display_name, role, password_salt, password_hash, pin_salt, pin_hash)
+  VALUES (?, ?, ?, ?, ?, ?, ?)
+`);
+for (const account of demoAccounts) {
+  if (findUser.get(account.username)) continue;
+  const salt = crypto.randomBytes(16);
+  const passwordHash = crypto.scryptSync(account.password, salt, 64).toString('hex');
+  const pinSalt = account.pin ? crypto.randomBytes(16) : Buffer.alloc(0);
+  const pinHash = account.pin ? crypto.scryptSync(account.pin, pinSalt, 64).toString('hex') : '';
+  addUser.run(account.username, account.displayName, account.role, salt.toString('hex'), passwordHash, pinSalt.toString('hex'), pinHash);
+}
+
+if (!db.prepare('SELECT 1 FROM events WHERE is_active = 1').get()) {
+  db.prepare('UPDATE events SET is_active = 1 WHERE id = (SELECT MIN(id) FROM events)').run();
+}
+
+app.use(express.json({ limit: '4mb' }));
+app.use(express.static(path.join(__dirname, 'public')));
+app.get([
+  '/login', '/daftar', '/beranda', '/riwayat', '/tiket', '/panduan', '/kontak', '/profil',
+  '/admin/login', '/admin/beranda', '/admin/event', '/admin/event/tambah', '/admin/rekap', '/admin/kelas', '/admin/master-data', '/admin/akun', '/admin/log', '/admin/pengaturan'
+], (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+
+function readSessionUser(req) {
+  const cookie = (req.headers.cookie || '').split(';').map((part) => part.trim()).find((part) => part.startsWith('rmc_session='));
+  const authorization = req.headers.authorization || '';
+  const token = cookie
+    ? decodeURIComponent(cookie.slice('rmc_session='.length))
+    : authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
+  if (!token) return null;
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  return db.prepare(`
+    SELECT u.id, u.username, u.display_name, u.no_wa, u.role
+    FROM sessions s JOIN users u ON u.id = s.user_id
+    WHERE s.token_hash = ? AND s.expires_at > ?
+  `).get(tokenHash, Date.now()) || null;
+}
+
+function requireAuth(req, res, next) {
+  req.user = readSessionUser(req);
+  if (!req.user) return res.status(401).json({ error: 'Silakan masuk terlebih dahulu.' });
+  next();
+}
+
+function requireRole(...roles) {
+  return (req, res, next) => {
+    if (!req.user || !roles.includes(req.user.role)) return res.status(403).json({ error: 'Akses tidak diizinkan untuk akun ini.' });
+    next();
+  };
+}
+
+app.post('/api/auth/login', (req, res) => {
+  const username = typeof req.body.username === 'string' ? req.body.username.trim() : '';
+  const password = typeof req.body.password === 'string' ? req.body.password : '';
+  const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
+  if (!user || !password) return res.status(401).json({ error: 'Username atau password tidak sesuai.' });
+  if (user.status !== 'ACTIVE') return res.status(403).json({ error: 'Akun ini dinonaktifkan. Hubungi panitia.' });
+  const expectedHash = Buffer.from(user.password_hash, 'hex');
+  const actualHash = crypto.scryptSync(password, Buffer.from(user.password_salt, 'hex'), 64);
+  if (!crypto.timingSafeEqual(expectedHash, actualHash)) return res.status(401).json({ error: 'Username atau password tidak sesuai.' });
+
+  const token = crypto.randomBytes(32).toString('base64url');
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const expiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
+  db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)').run(tokenHash, user.id, expiresAt);
+  res.setHeader('Set-Cookie', `rmc_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800`);
+  res.json({ user: { id: user.id, username: user.username, display_name: user.display_name, no_wa: user.no_wa, role: user.role }, token });
+});
+
+app.post('/api/auth/pin-login', (req, res) => {
+  const phone = normalizeIndonesianPhone(req.body.no_wa);
+  const pin = typeof req.body.pin === 'string' ? req.body.pin.trim() : '';
+  if (!/^62\d{8,13}$/.test(phone) || !/^\d{4,6}$/.test(pin)) return res.status(400).json({ error: 'Masukkan nomor HP dan PIN yang valid.' });
+  const matches = db.prepare("SELECT * FROM users WHERE role = 'buyer' AND status = 'ACTIVE' AND no_wa != ''").all()
+    .filter((user) => normalizeIndonesianPhone(user.no_wa) === phone);
+  const user = matches.length === 1 ? matches[0] : null;
+  if (!user?.pin_salt || !user.pin_hash) return res.status(401).json({ error: 'Nomor HP atau PIN tidak sesuai.' });
+  const expectedHash = Buffer.from(user.pin_hash, 'hex');
+  const actualHash = crypto.scryptSync(pin, Buffer.from(user.pin_salt, 'hex'), 64);
+  if (expectedHash.length !== actualHash.length || !crypto.timingSafeEqual(expectedHash, actualHash)) {
+    return res.status(401).json({ error: 'Nomor HP atau PIN tidak sesuai.' });
+  }
+  const token = crypto.randomBytes(32).toString('base64url');
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const expiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
+  db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)').run(tokenHash, user.id, expiresAt);
+  res.setHeader('Set-Cookie', `rmc_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800`);
+  res.json({ user: { id: user.id, username: user.username, display_name: user.display_name, no_wa: user.no_wa, role: user.role }, token });
+});
+
+function normalizeIndonesianPhone(value) {
+  let digits = typeof value === 'string' ? value.replace(/\D/g, '') : '';
+  if (digits.startsWith('62')) digits = `62${digits.slice(2).replace(/^0/, '')}`;
+  else if (digits.startsWith('0')) digits = `62${digits.slice(1)}`;
+  else digits = `62${digits}`;
+  return digits;
+}
+
+app.post('/api/auth/register', (req, res) => {
+  const displayName = typeof req.body.nama_lengkap === 'string' ? req.body.nama_lengkap.trim() : '';
+  const noWa = typeof req.body.no_wa === 'string' ? req.body.no_wa.trim() : '';
+  const address = typeof req.body.alamat === 'string' ? req.body.alamat.trim() : '';
+  const pin = typeof req.body.pin === 'string' ? req.body.pin.trim() : '';
+  if (displayName.length < 2 || displayName.length > 120) return res.status(400).json({ error: 'Nama lengkap wajib diisi (2 sampai 120 karakter).' });
+  if (!/^62\d{8,13}$/.test(normalizeIndonesianPhone(noWa))) return res.status(400).json({ error: 'Nomor WhatsApp tidak valid.' });
+  if (address.length < 2 || address.length > 240) return res.status(400).json({ error: 'Alamat wajib diisi (maksimal 240 karakter).' });
+  if (!/^\d{4,6}$/.test(pin)) return res.status(400).json({ error: 'PIN harus terdiri dari 4 sampai 6 angka.' });
+  const normalizedPhone = normalizeIndonesianPhone(noWa);
+  const phoneExists = db.prepare("SELECT no_wa FROM users WHERE role = 'buyer' AND no_wa != ''").all()
+    .some((user) => normalizeIndonesianPhone(user.no_wa) === normalizedPhone);
+  if (phoneExists) return res.status(409).json({ error: 'Nomor HP sudah terdaftar.' });
+
+  const username = `buyer-${crypto.randomBytes(16).toString('hex')}`;
+  const passwordSalt = crypto.randomBytes(16);
+  const passwordHash = crypto.scryptSync(crypto.randomBytes(32).toString('hex'), passwordSalt, 64).toString('hex');
+  const pinSalt = crypto.randomBytes(16);
+  const pinHash = crypto.scryptSync(pin, pinSalt, 64).toString('hex');
+  const result = db.prepare(`
+    INSERT INTO users (username, display_name, no_wa, address, role, password_salt, password_hash, pin_salt, pin_hash)
+    VALUES (?, ?, ?, ?, 'buyer', ?, ?, ?, ?)
+  `).run(username, displayName, noWa, address, passwordSalt.toString('hex'), passwordHash, pinSalt.toString('hex'), pinHash);
+  const token = crypto.randomBytes(32).toString('base64url');
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const expiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
+  db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)').run(tokenHash, result.lastInsertRowid, expiresAt);
+  res.setHeader('Set-Cookie', `rmc_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800`);
+  res.status(201).json({ user: { id: Number(result.lastInsertRowid), username, display_name: displayName, no_wa: noWa, address, role: 'buyer' }, token });
+});
+
+app.get('/api/auth/me', (req, res) => {
+  const user = readSessionUser(req);
+  if (!user) return res.status(401).json({ error: 'Sesi login tidak ditemukan.' });
+  res.json({ user });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  const cookie = (req.headers.cookie || '').split(';').map((part) => part.trim()).find((part) => part.startsWith('rmc_session='));
+  if (cookie) {
+    const token = decodeURIComponent(cookie.slice('rmc_session='.length));
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
+  }
+  res.setHeader('Set-Cookie', 'rmc_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
+  res.json({ success: true });
+});
+
+app.use('/api', requireAuth);
+
+function writeAudit(req, entityType, entityId, action, details = {}) {
+  db.prepare(`
+    INSERT INTO audit_logs (actor_user_id, entity_type, entity_id, action, details)
+    VALUES (?, ?, ?, ?, ?)
+  `).run(req?.user?.id || null, entityType, entityId || null, action, JSON.stringify(details));
+}
+
+const masterDataCategories = {
+  bird: { label: 'jenis burung', column: 'jenis_burung', maxLength: 80 },
+  class: { label: 'nama kelas', column: 'kelas', maxLength: 80 },
+  gantangan: { label: 'gantangan', column: 'gantangan', maxLength: 30 }
+};
+
+app.get('/api/admin/master-data', requireRole('admin'), (_req, res) => {
+  const masterData = {};
+  for (const category of Object.keys(masterDataCategories)) {
+    masterData[category] = db.prepare('SELECT id, name FROM master_data WHERE category = ? ORDER BY name COLLATE NOCASE').all(category);
+  }
+  res.json(masterData);
+});
+
+app.post('/api/admin/master-data/:category', requireRole('admin'), (req, res) => {
+  const category = masterDataCategories[req.params.category];
+  const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
+  if (!category) return res.status(404).json({ error: 'Kategori Master Data tidak ditemukan.' });
+  if (!name || name.length > category.maxLength) return res.status(400).json({ error: `Isi ${category.label} maksimal ${category.maxLength} karakter.` });
+  try {
+    const result = db.prepare('INSERT INTO master_data (category, name) VALUES (?, ?)').run(req.params.category, name);
+    writeAudit(req, 'master_data', result.lastInsertRowid, 'MASTER_DATA_CREATED', { category: req.params.category, name });
+    res.status(201).json(db.prepare('SELECT id, name FROM master_data WHERE id = ?').get(result.lastInsertRowid));
+  } catch {
+    res.status(409).json({ error: 'Data tersebut sudah ada di kategori ini.' });
+  }
+});
+
+app.patch('/api/admin/master-data/:category/:id', requireRole('admin'), (req, res) => {
+  const category = masterDataCategories[req.params.category];
+  const id = Number(req.params.id);
+  const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
+  if (!category) return res.status(404).json({ error: 'Kategori Master Data tidak ditemukan.' });
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'ID Master Data tidak valid.' });
+  if (!name || name.length > category.maxLength) return res.status(400).json({ error: `Isi ${category.label} maksimal ${category.maxLength} karakter.` });
+  const current = db.prepare('SELECT id, category, name FROM master_data WHERE id = ? AND category = ?').get(id, req.params.category);
+  if (!current) return res.status(404).json({ error: 'Data Master Data tidak ditemukan.' });
+  if (db.prepare('SELECT id FROM master_data WHERE category = ? AND name = ? AND id != ?').get(req.params.category, name, id)) {
+    return res.status(409).json({ error: 'Data tersebut sudah ada di kategori ini.' });
+  }
+  const update = db.transaction(() => {
+    db.prepare('UPDATE master_data SET name = ? WHERE id = ?').run(name, id);
+    db.prepare(`UPDATE kelas_lomba SET ${category.column} = ? WHERE ${category.column} = ? COLLATE NOCASE`).run(name, current.name);
+    writeAudit(req, 'master_data', id, 'MASTER_DATA_UPDATED', { category: req.params.category, before: current.name, after: name });
+  });
+  update();
+  res.json(db.prepare('SELECT id, name FROM master_data WHERE id = ?').get(id));
+});
+
+app.delete('/api/admin/master-data/:category/:id', requireRole('admin'), (req, res) => {
+  const category = masterDataCategories[req.params.category];
+  const id = Number(req.params.id);
+  if (!category) return res.status(404).json({ error: 'Kategori Master Data tidak ditemukan.' });
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'ID Master Data tidak valid.' });
+  const item = db.prepare('SELECT id, name FROM master_data WHERE id = ? AND category = ?').get(id, req.params.category);
+  if (!item) return res.status(404).json({ error: 'Data Master Data tidak ditemukan.' });
+  if (db.prepare(`SELECT COUNT(*) AS count FROM kelas_lomba WHERE ${category.column} = ? COLLATE NOCASE`).get(item.name).count) {
+    return res.status(409).json({ error: 'Data sedang digunakan oleh kelas event dan tidak dapat dihapus.' });
+  }
+  db.prepare('DELETE FROM master_data WHERE id = ?').run(id);
+  writeAudit(req, 'master_data', id, 'MASTER_DATA_DELETED', { category: req.params.category, name: item.name });
+  res.json({ success: true });
+});
+
+app.get('/api/auth/profile', requireRole('buyer'), (req, res) => {
+  const profile = db.prepare('SELECT display_name, no_wa, address, photo_data, pin_hash FROM users WHERE id = ?').get(req.user.id);
+  res.json({ user: { ...req.user, ...profile, has_pin: Boolean(profile.pin_hash) } });
+});
+
+app.patch('/api/auth/profile', requireRole('buyer'), (req, res) => {
+  const displayName = typeof req.body.nama_lengkap === 'string' ? req.body.nama_lengkap.trim() : '';
+  const noWa = typeof req.body.no_wa === 'string' ? req.body.no_wa.trim() : '';
+  const address = typeof req.body.alamat === 'string' ? req.body.alamat.trim() : null;
+  const photoData = typeof req.body.foto_data === 'string' ? req.body.foto_data : '';
+  const pin = typeof req.body.pin === 'string' ? req.body.pin.trim() : '';
+  if (displayName.length < 2 || displayName.length > 120) return res.status(400).json({ error: 'Nama lengkap wajib diisi (2 sampai 120 karakter).' });
+  if (!/^\+?[0-9 ()-]{8,24}$/.test(noWa)) return res.status(400).json({ error: 'Nomor WhatsApp tidak valid.' });
+  if (address !== null && address.length > 240) return res.status(400).json({ error: 'Alamat maksimal 240 karakter.' });
+  if (photoData && (photoData.length > 1_400_000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(photoData))) {
+    return res.status(400).json({ error: 'Foto profil harus JPG, PNG, atau WebP maksimal 1 MB.' });
+  }
+  if (pin && !/^\d{4,6}$/.test(pin)) return res.status(400).json({ error: 'PIN harus terdiri dari 4 sampai 6 angka.' });
+  const existing = db.prepare('SELECT address, photo_data, pin_salt, pin_hash FROM users WHERE id = ?').get(req.user.id);
+  const nextAddress = address ?? existing.address;
+  const nextPhoto = photoData || existing.photo_data;
+  let pinSalt = existing.pin_salt;
+  let pinHash = existing.pin_hash;
+  if (pin) {
+    const salt = crypto.randomBytes(16);
+    pinSalt = salt.toString('hex');
+    pinHash = crypto.scryptSync(pin, salt, 64).toString('hex');
+  }
+  db.prepare(`UPDATE users SET display_name = ?, no_wa = ?, address = ?, photo_data = ?, pin_salt = ?, pin_hash = ? WHERE id = ?`)
+    .run(displayName, noWa, nextAddress, nextPhoto, pinSalt, pinHash, req.user.id);
+  writeAudit(req, 'user', req.user.id, 'PROFILE_UPDATED', { changed_photo: Boolean(photoData), changed_pin: Boolean(pin) });
+  res.json({ user: { ...req.user, display_name: displayName, no_wa: noWa, address: nextAddress, photo_data: nextPhoto, has_pin: Boolean(pinHash) } });
+});
+
+app.get('/api/notifikasi', requireRole('buyer'), (req, res) => {
+  const notifications = db.prepare(`
+    SELECT id, order_id, type, title, message, is_read, created_at
+    FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 50
+  `).all(req.user.id);
+  const unread = db.prepare('SELECT COUNT(*) AS count FROM notifications WHERE user_id = ? AND is_read = 0').get(req.user.id).count;
+  res.json({ notifications, unread_count: unread });
+});
+
+app.patch('/api/notifikasi/:id/read', requireRole('buyer'), (req, res) => {
+  const result = db.prepare('UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?').run(Number(req.params.id), req.user.id);
+  if (!result.changes) return res.status(404).json({ error: 'Notifikasi tidak ditemukan.' });
+  res.json({ success: true });
+});
+
+app.patch('/api/auth/password', requireRole('buyer'), (req, res) => {
+  const currentPassword = typeof req.body.password_sekarang === 'string' ? req.body.password_sekarang : '';
+  const newPassword = typeof req.body.password_baru === 'string' ? req.body.password_baru : '';
+  if (newPassword.length < 8 || newPassword.length > 128) return res.status(400).json({ error: 'Kata sandi baru harus 8 sampai 128 karakter.' });
+  const user = db.prepare('SELECT password_salt, password_hash FROM users WHERE id = ?').get(req.user.id);
+  const currentHash = crypto.scryptSync(currentPassword, Buffer.from(user.password_salt, 'hex'), 64);
+  if (!crypto.timingSafeEqual(Buffer.from(user.password_hash, 'hex'), currentHash)) return res.status(400).json({ error: 'Kata sandi saat ini tidak sesuai.' });
+  const salt = crypto.randomBytes(16);
+  const passwordHash = crypto.scryptSync(newPassword, salt, 64).toString('hex');
+  db.prepare('UPDATE users SET password_salt = ?, password_hash = ? WHERE id = ?').run(salt.toString('hex'), passwordHash, req.user.id);
+  writeAudit(req, 'user', req.user.id, 'PASSWORD_CHANGED');
+  res.json({ success: true });
+});
+
+app.get('/api/admin/users', requireRole('admin'), (_req, res) => {
+  res.json(db.prepare(`
+    SELECT id, username, display_name, no_wa, status, created_at
+    FROM users WHERE role = 'buyer' ORDER BY created_at DESC
+  `).all());
+});
+
+app.get('/api/admin/notifikasi', requireRole('admin'), (_req, res) => {
+  const rows = db.prepare(`
+    SELECT l.id, l.entity_type, l.entity_id, l.action, l.details, l.created_at
+    FROM audit_logs l
+    WHERE (l.entity_type = 'order' AND l.action IN ('ORDER_CREATED', 'ORDER_PROOF_SUBMITTED', 'ORDER_STATUS_CHANGED', 'ORDER_DELETED'))
+       OR (l.entity_type = 'event' AND l.action IN ('EVENT_CREATED', 'EVENT_UPDATED', 'EVENT_DUPLICATED'))
+    ORDER BY l.id DESC LIMIT 40
+  `).all();
+  const notifications = rows.map((row) => {
+    const details = JSON.parse(row.details);
+    const code = details.kode_urut ? ` ${details.kode_urut}` : '';
+    let title = 'Aktivitas baru';
+    let message = `${row.entity_type} ${row.action.replaceAll('_', ' ').toLowerCase()}.`;
+    if (row.action === 'ORDER_CREATED') {
+      title = 'Pesanan baru masuk';
+      message = `Pesanan${code} sebesar Rp${new Intl.NumberFormat('id-ID').format(details.total_bayar || 0)} menunggu pembayaran.`;
+    } else if (row.action === 'ORDER_PROOF_SUBMITTED') {
+      title = 'Bukti pembayaran masuk';
+      message = `Bukti atau catatan transfer telah dikirim untuk pesanan${code}.`;
+    } else if (row.action === 'ORDER_STATUS_CHANGED') {
+      title = details.to === 'LUNAS' ? 'Pembayaran dikonfirmasi' : 'Status pesanan berubah';
+      message = `Pesanan${code} sekarang berstatus ${details.to || 'diperbarui'}.`;
+    } else if (row.action === 'ORDER_DELETED') {
+      title = 'Pesanan dihapus';
+      message = `Pesanan${code} telah dihapus oleh panitia.`;
+    } else if (row.action.startsWith('EVENT_')) {
+      title = 'Aktivitas event';
+      message = `${details.title || 'Event'} ${row.action === 'EVENT_CREATED' ? 'ditambahkan' : row.action === 'EVENT_UPDATED' ? 'diperbarui' : 'diduplikasi'}.`;
+    }
+    return { id: row.id, type: row.action, title, message, created_at: row.created_at };
+  });
+  res.json({ notifications });
+});
+
+app.patch('/api/admin/profile', requireRole('admin'), (req, res) => {
+  const displayName = typeof req.body.nama_lengkap === 'string' ? req.body.nama_lengkap.trim() : '';
+  const currentPassword = typeof req.body.password_sekarang === 'string' ? req.body.password_sekarang : '';
+  const newPassword = typeof req.body.password_baru === 'string' ? req.body.password_baru : '';
+  if (displayName.length < 2 || displayName.length > 120) return res.status(400).json({ error: 'Nama wajib diisi (2 sampai 120 karakter).' });
+  if (newPassword && (newPassword.length < 8 || newPassword.length > 128)) return res.status(400).json({ error: 'Kata sandi baru harus 8 sampai 128 karakter.' });
+  const user = db.prepare("SELECT password_salt, password_hash FROM users WHERE id = ? AND role = 'admin'").get(req.user.id);
+  if (newPassword) {
+    const currentHash = crypto.scryptSync(currentPassword, Buffer.from(user.password_salt, 'hex'), 64);
+    if (!crypto.timingSafeEqual(Buffer.from(user.password_hash, 'hex'), currentHash)) return res.status(400).json({ error: 'Kata sandi saat ini tidak sesuai.' });
+    const salt = crypto.randomBytes(16);
+    const hash = crypto.scryptSync(newPassword, salt, 64).toString('hex');
+    db.prepare('UPDATE users SET display_name = ?, password_salt = ?, password_hash = ? WHERE id = ?').run(displayName, salt.toString('hex'), hash, req.user.id);
+  } else {
+    db.prepare('UPDATE users SET display_name = ? WHERE id = ?').run(displayName, req.user.id);
+  }
+  writeAudit(req, 'user', req.user.id, 'ADMIN_PROFILE_UPDATED', { changed_password: Boolean(newPassword) });
+  res.json({ user: { ...req.user, display_name: displayName } });
+});
+
+app.get('/api/admin/notifikasi', requireRole('admin'), (_req, res) => {
+  const rows = db.prepare(`
+    SELECT l.id, l.entity_type, l.entity_id, l.action, l.details, l.created_at, u.display_name AS actor_name
+    FROM audit_logs l LEFT JOIN users u ON u.id = l.actor_user_id
+    WHERE (l.entity_type = 'order' AND l.action IN ('ORDER_CREATED', 'ORDER_PROOF_SUBMITTED', 'ORDER_STATUS_CHANGED', 'ORDER_DELETED'))
+       OR (l.entity_type = 'event' AND l.action IN ('EVENT_CREATED', 'EVENT_UPDATED', 'EVENT_DUPLICATED'))
+    ORDER BY l.id DESC LIMIT 40
+  `).all();
+  const notifications = rows.map((row) => {
+    const details = JSON.parse(row.details);
+    const code = details.kode_urut ? ` ${details.kode_urut}` : '';
+    let title = 'Aktivitas baru';
+    let message = `${row.entity_type} ${row.action.replaceAll('_', ' ').toLowerCase()}.`;
+    if (row.action === 'ORDER_CREATED') {
+      title = 'Pesanan baru masuk';
+      message = `Pesanan${code} sebesar Rp${new Intl.NumberFormat('id-ID').format(details.total_bayar || 0)} menunggu pembayaran.`;
+    } else if (row.action === 'ORDER_PROOF_SUBMITTED') {
+      title = 'Bukti pembayaran masuk';
+      message = `Pembeli mengirim bukti atau catatan transfer untuk pesanan${code}.`;
+    } else if (row.action === 'ORDER_STATUS_CHANGED') {
+      title = details.to === 'LUNAS' ? 'Pembayaran dikonfirmasi' : 'Status pesanan berubah';
+      message = `Pesanan${code} sekarang berstatus ${details.to || 'diperbarui'}.`;
+    } else if (row.action === 'ORDER_DELETED') {
+      title = 'Pesanan dihapus';
+      message = `Pesanan${code} telah dihapus oleh panitia.`;
+    } else if (row.action.startsWith('EVENT_')) {
+      title = 'Aktivitas event';
+      message = `${details.title || 'Event'} ${row.action === 'EVENT_CREATED' ? 'ditambahkan' : row.action === 'EVENT_UPDATED' ? 'diperbarui' : 'diduplikasi'}.`;
+    }
+    return { id: row.id, type: row.action, title, message, created_at: row.created_at, actor_name: row.actor_name };
+  });
+  res.json({ notifications, unread_count: 0 });
+});
+
+app.patch('/api/admin/profile', requireRole('admin'), (req, res) => {
+  const displayName = typeof req.body.nama_lengkap === 'string' ? req.body.nama_lengkap.trim() : '';
+  const currentPassword = typeof req.body.password_sekarang === 'string' ? req.body.password_sekarang : '';
+  const newPassword = typeof req.body.password_baru === 'string' ? req.body.password_baru : '';
+  if (displayName.length < 2 || displayName.length > 120) return res.status(400).json({ error: 'Nama wajib diisi (2 sampai 120 karakter).' });
+  if (newPassword && (newPassword.length < 8 || newPassword.length > 128)) return res.status(400).json({ error: 'Kata sandi baru harus 8 sampai 128 karakter.' });
+  const user = db.prepare('SELECT password_salt, password_hash FROM users WHERE id = ? AND role = \'admin\'').get(req.user.id);
+  if (newPassword) {
+    const currentHash = crypto.scryptSync(currentPassword, Buffer.from(user.password_salt, 'hex'), 64);
+    if (!crypto.timingSafeEqual(Buffer.from(user.password_hash, 'hex'), currentHash)) return res.status(400).json({ error: 'Kata sandi saat ini tidak sesuai.' });
+    const salt = crypto.randomBytes(16);
+    const hash = crypto.scryptSync(newPassword, salt, 64).toString('hex');
+    db.prepare('UPDATE users SET display_name = ?, password_salt = ?, password_hash = ? WHERE id = ?').run(displayName, salt.toString('hex'), hash, req.user.id);
+  } else {
+    db.prepare('UPDATE users SET display_name = ? WHERE id = ?').run(displayName, req.user.id);
+  }
+  writeAudit(req, 'user', req.user.id, 'ADMIN_PROFILE_UPDATED', { changed_password: Boolean(newPassword) });
+  res.json({ user: { ...req.user, display_name: displayName } });
+});
+
+app.get('/api/admin/accounts', requireRole('admin'), (_req, res) => {
+  res.json(db.prepare(`
+    SELECT id, username, display_name, no_wa, address, role, status, created_at
+    FROM users ORDER BY CASE role WHEN 'admin' THEN 0 ELSE 1 END, created_at DESC
+  `).all().map((user) => ({ ...user, is_primary: user.username === 'admin' })));
+});
+
+app.post('/api/admin/accounts', requireRole('admin'), (req, res) => {
+  const role = req.body.role;
+  const displayName = typeof req.body.nama_lengkap === 'string' ? req.body.nama_lengkap.trim() : '';
+  if (!['admin', 'buyer'].includes(role)) return res.status(400).json({ error: 'Jenis akun tidak valid.' });
+  if (displayName.length < 2 || displayName.length > 120) return res.status(400).json({ error: 'Nama wajib diisi (2 sampai 120 karakter).' });
+
+  let username = '';
+  let noWa = '';
+  let address = '';
+  let pinSalt = '';
+  let pinHash = '';
+  let passwordSalt = '';
+  let passwordHash = '';
+  let password = typeof req.body.password === 'string' ? req.body.password : '';
+  if (role === 'admin') {
+    username = typeof req.body.username === 'string' ? req.body.username.trim().toLowerCase() : '';
+    if (username.length < 3 || username.length > 120 || !/^[a-z0-9._@+-]+$/.test(username)) return res.status(400).json({ error: 'Username admin tidak valid.' });
+    if (password.length < 8 || password.length > 128) return res.status(400).json({ error: 'Kata sandi admin minimal 8 karakter.' });
+    const salt = crypto.randomBytes(16);
+    passwordSalt = salt.toString('hex');
+    passwordHash = crypto.scryptSync(password, salt, 64).toString('hex');
+  } else {
+    noWa = typeof req.body.no_wa === 'string' ? req.body.no_wa.trim() : '';
+    address = typeof req.body.alamat === 'string' ? req.body.alamat.trim() : '';
+    const pin = typeof req.body.pin === 'string' ? req.body.pin.trim() : '';
+    const normalizedPhone = normalizeIndonesianPhone(noWa);
+    if (!/^62\d{8,13}$/.test(normalizedPhone)) return res.status(400).json({ error: 'Nomor HP tidak valid.' });
+    if (address.length < 2 || address.length > 240) return res.status(400).json({ error: 'Alamat wajib diisi (maksimal 240 karakter).' });
+    if (!/^\d{4,6}$/.test(pin)) return res.status(400).json({ error: 'PIN harus terdiri dari 4 sampai 6 angka.' });
+    const exists = db.prepare("SELECT no_wa FROM users WHERE role = 'buyer' AND no_wa != ''").all().some((user) => normalizeIndonesianPhone(user.no_wa) === normalizedPhone);
+    if (exists) return res.status(409).json({ error: 'Nomor HP sudah terdaftar.' });
+    noWa = `+${normalizedPhone}`;
+    username = `buyer-${crypto.randomBytes(16).toString('hex')}`;
+    password = crypto.randomBytes(32).toString('hex');
+    const salt = crypto.randomBytes(16);
+    passwordSalt = salt.toString('hex');
+    passwordHash = crypto.scryptSync(password, salt, 64).toString('hex');
+    pinSalt = crypto.randomBytes(16).toString('hex');
+    pinHash = crypto.scryptSync(pin, Buffer.from(pinSalt, 'hex'), 64).toString('hex');
+  }
+  if (db.prepare('SELECT id FROM users WHERE username = ?').get(username)) return res.status(409).json({ error: 'Username sudah digunakan.' });
+  const created = db.prepare(`
+    INSERT INTO users (username, display_name, no_wa, address, role, password_salt, password_hash, pin_salt, pin_hash)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(username, displayName, noWa, address, role, passwordSalt, passwordHash, pinSalt, pinHash);
+  writeAudit(req, 'user', created.lastInsertRowid, 'ACCOUNT_CREATED', { role, username });
+  res.status(201).json({ success: true, id: Number(created.lastInsertRowid), role });
+});
+
+app.patch('/api/admin/accounts/:id', requireRole('admin'), (req, res) => {
+  const id = Number(req.params.id);
+  const user = db.prepare('SELECT id, role, no_wa FROM users WHERE id = ?').get(id);
+  if (!user || user.role !== 'buyer') return res.status(404).json({ error: 'Akun pembeli tidak ditemukan.' });
+  const displayName = typeof req.body.nama_lengkap === 'string' ? req.body.nama_lengkap.trim() : '';
+  const noWa = typeof req.body.no_wa === 'string' ? req.body.no_wa.trim() : '';
+  const address = typeof req.body.alamat === 'string' ? req.body.alamat.trim() : '';
+  if (displayName.length < 2 || displayName.length > 120) return res.status(400).json({ error: 'Nama wajib diisi (2 sampai 120 karakter).' });
+  if (!/^\+?[0-9 ()-]{8,24}$/.test(noWa) || !/^62\d{8,13}$/.test(normalizeIndonesianPhone(noWa))) return res.status(400).json({ error: 'Nomor HP tidak valid.' });
+  if (address.length < 2 || address.length > 240) return res.status(400).json({ error: 'Alamat wajib diisi (maksimal 240 karakter).' });
+  const duplicate = db.prepare("SELECT id FROM users WHERE role = 'buyer' AND id != ? AND no_wa != ''").all(id).some((entry) => normalizeIndonesianPhone(db.prepare('SELECT no_wa FROM users WHERE id = ?').get(entry.id).no_wa) === normalizeIndonesianPhone(noWa));
+  if (duplicate) return res.status(409).json({ error: 'Nomor HP sudah terdaftar.' });
+  db.prepare('UPDATE users SET display_name = ?, no_wa = ?, address = ? WHERE id = ?').run(displayName, noWa, address, id);
+  writeAudit(req, 'user', id, 'BUYER_ACCOUNT_UPDATED');
+  res.json({ success: true });
+});
+
+app.delete('/api/admin/accounts/:id', requireRole('admin'), (req, res) => {
+  const id = Number(req.params.id);
+  const target = db.prepare('SELECT id, username, role FROM users WHERE id = ?').get(id);
+  if (!target) return res.status(404).json({ error: 'Akun tidak ditemukan.' });
+  if (target.username === 'admin') return res.status(403).json({ error: 'Akun admin utama tidak dapat dihapus.' });
+  if (target.id === req.user.id) return res.status(400).json({ error: 'Akun yang sedang digunakan tidak dapat dihapus.' });
+  const remove = db.transaction(() => {
+    if (target.role === 'buyer') db.prepare('UPDATE pesanan SET user_id = NULL WHERE user_id = ?').run(id);
+    writeAudit(req, 'user', id, 'ACCOUNT_DELETED', { role: target.role, username: target.username });
+    db.prepare('DELETE FROM users WHERE id = ?').run(id);
+  });
+  remove();
+  res.json({ success: true });
+});
+
+app.patch('/api/admin/users/:id/status', requireRole('admin'), (req, res) => {
+  const userId = Number(req.params.id);
+  const status = req.body.status;
+  if (!['ACTIVE', 'SUSPENDED'].includes(status)) return res.status(400).json({ error: 'Status akun tidak valid.' });
+  const buyer = db.prepare("SELECT id, status FROM users WHERE id = ? AND role = 'buyer'").get(userId);
+  if (!buyer) return res.status(404).json({ error: 'Akun pembeli tidak ditemukan.' });
+  db.prepare('UPDATE users SET status = ? WHERE id = ?').run(status, userId);
+  if (status === 'SUSPENDED') db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+  writeAudit(req, 'user', userId, 'ACCOUNT_STATUS_CHANGED', { from: buyer.status, to: status });
+  res.json({ success: true, status });
+});
+
+app.get('/api/admin/logs', requireRole('admin'), (req, res) => {
+  const limit = Math.max(1, Math.min(200, Number(req.query.limit) || 100));
+  const logs = db.prepare(`
+    SELECT l.*, u.username AS actor_username, u.display_name AS actor_name
+    FROM audit_logs l LEFT JOIN users u ON u.id = l.actor_user_id
+    ORDER BY l.id DESC LIMIT ?
+  `).all(limit);
+  res.json(logs.map((entry) => ({ ...entry, details: JSON.parse(entry.details) })));
+});
+
+function releaseExpiredOrders() {
+  const release = db.transaction((now) => {
+    const expiredOrders = db.prepare(`
+      SELECT id, event_id, detail_items FROM pesanan
+      WHERE status_bayar = 'BELUM LUNAS' AND expires_at <= ?
+    `).all(now);
+    const restoreQuota = db.prepare(`
+      UPDATE kelas_lomba SET kuota_tersisa = MIN(kuota_total, kuota_tersisa + ?)
+      WHERE id = ? AND event_id = ?
+    `);
+    const cancelOrder = db.prepare(`UPDATE pesanan SET status_bayar = 'BATAL' WHERE id = ? AND status_bayar = 'BELUM LUNAS'`);
+    for (const order of expiredOrders) {
+      for (const item of JSON.parse(order.detail_items)) restoreQuota.run(item.quantity, item.id, order.event_id);
+      cancelOrder.run(order.id);
+      writeAudit(null, 'order', order.id, 'ORDER_EXPIRED', { returned_quota: true });
+    }
+    return expiredOrders.length;
+  });
+  return release(Date.now());
+}
+
+releaseExpiredOrders();
+const expiryTimer = setInterval(releaseExpiredOrders, 60_000);
+expiryTimer.unref();
+
+function resolveEventId(value) {
+  if (value !== undefined) {
+    const id = Number(value);
+    return Number.isSafeInteger(id) && id > 0 && db.prepare('SELECT id FROM events WHERE id = ?').get(id) ? id : null;
+  }
+  const active = db.prepare('SELECT id FROM events WHERE is_active = 1 ORDER BY id LIMIT 1').get();
+  return active ? active.id : null;
+}
+
+app.get('/api/events', (req, res) => {
+  const archivedFilter = req.user.role === 'admin' ? '' : 'WHERE e.is_archived = 0';
+  const events = db.prepare(`
+    SELECT e.*, COUNT(DISTINCT k.id) AS total_kelas, COUNT(DISTINCT p.id) AS total_transaksi
+    FROM events e
+    LEFT JOIN kelas_lomba k ON k.event_id = e.id
+    LEFT JOIN pesanan p ON p.event_id = e.id
+    ${archivedFilter}
+    GROUP BY e.id ORDER BY e.id DESC
+  `).all();
+  res.json(events);
+});
+
+app.post('/api/events', requireRole('admin'), (req, res) => {
+  const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
+  const eventDate = typeof req.body.event_date === 'string' ? req.body.event_date.trim() : '';
+  const location = typeof req.body.location === 'string' ? req.body.location.trim() : '';
+  const classes = req.body.classes;
+  const maxTickets = Number(req.body.max_tickets_per_order ?? 99);
+  const holdMinutes = Number(req.body.hold_minutes ?? 1440);
+  if (!title || title.length > 140) return res.status(400).json({ error: 'Judul event wajib diisi (maksimal 140 karakter).' });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || Number.isNaN(Date.parse(`${eventDate}T00:00:00`))) return res.status(400).json({ error: 'Tanggal event tidak valid.' });
+  if (!location || location.length > 220) return res.status(400).json({ error: 'Lokasi event wajib diisi (maksimal 220 karakter).' });
+  if (!Number.isSafeInteger(maxTickets) || maxTickets < 1 || maxTickets > 999) return res.status(400).json({ error: 'Batas tiket per transaksi harus 1 sampai 999.' });
+  if (!Number.isSafeInteger(holdMinutes) || holdMinutes < 5 || holdMinutes > 10080) return res.status(400).json({ error: 'Durasi hold harus 5 sampai 10.080 menit.' });
+  if (!Array.isArray(classes) || classes.length < 1 || classes.length > 100) return res.status(400).json({ error: 'Tambahkan antara 1 sampai 100 kelas lomba.' });
+
+  const normalizedClasses = [];
+  for (const [index, item] of classes.entries()) {
+    const bird = typeof item.jenis_burung === 'string' ? item.jenis_burung.trim() : '';
+    const className = typeof item.kelas === 'string' ? item.kelas.trim() : '';
+    const gantangan = typeof item.gantangan === 'string' ? item.gantangan.trim() : '';
+    const price = Number(item.harga);
+    const quota = Number(item.kuota);
+    if (!bird || bird.length > 80 || !className || className.length > 80 || !gantangan || gantangan.length > 30) {
+      return res.status(400).json({ error: `Lengkapi jenis burung, nama kelas, dan gantangan di baris ${index + 1}.` });
+    }
+    if (!Number.isSafeInteger(price) || price < 0 || !Number.isSafeInteger(quota) || quota < 0 || quota > 1000000) {
+      return res.status(400).json({ error: `Harga atau kuota tidak valid di baris ${index + 1}.` });
+    }
+    normalizedClasses.push({ bird, className, gantangan, price, quota, highlight: item.is_highlight ? 1 : 0 });
+  }
+
+  try {
+    const createEvent = db.transaction(() => {
+      db.prepare('UPDATE events SET is_active = 0 WHERE is_active = 1').run();
+      const eventResult = db.prepare(`
+        INSERT INTO events (title, event_date, location, is_active, max_tickets_per_order, hold_minutes)
+        VALUES (?, ?, ?, 1, ?, ?)
+      `).run(title, eventDate, location, maxTickets, holdMinutes);
+      const insertClass = db.prepare(`
+        INSERT INTO kelas_lomba (event_id, no_urut, jenis_burung, kelas, harga, gantangan, kuota_total, kuota_tersisa, is_highlight)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      normalizedClasses.forEach((item, index) => insertClass.run(eventResult.lastInsertRowid, index + 1, item.bird, item.className, item.price, item.gantangan, item.quota, item.quota, item.highlight));
+      const created = db.prepare('SELECT * FROM events WHERE id = ?').get(eventResult.lastInsertRowid);
+      writeAudit(req, 'event', created.id, 'EVENT_CREATED', { title, class_count: normalizedClasses.length, max_tickets_per_order: maxTickets, hold_minutes: holdMinutes });
+      return created;
+    });
+    res.status(201).json(createEvent());
+  } catch {
+    res.status(500).json({ error: 'Event gagal disimpan.' });
+  }
+});
+
+app.post('/api/events/:id/duplicate', requireRole('admin'), (req, res) => {
+  const sourceId = Number(req.params.id);
+  const source = db.prepare('SELECT * FROM events WHERE id = ?').get(sourceId);
+  if (!source) return res.status(404).json({ error: 'Event tidak ditemukan.' });
+  const title = typeof req.body.title === 'string' && req.body.title.trim() ? req.body.title.trim() : `${source.title} - Salinan`;
+  const eventDate = typeof req.body.event_date === 'string' && req.body.event_date ? req.body.event_date : source.event_date;
+  const location = typeof req.body.location === 'string' && req.body.location.trim() ? req.body.location.trim() : source.location;
+  const maxTickets = Number(req.body.max_tickets_per_order ?? source.max_tickets_per_order);
+  const holdMinutes = Number(req.body.hold_minutes ?? source.hold_minutes);
+  if (title.length > 140 || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || !location || location.length > 220 || !Number.isSafeInteger(maxTickets) || maxTickets < 1 || maxTickets > 999 || !Number.isSafeInteger(holdMinutes) || holdMinutes < 5 || holdMinutes > 10080) {
+    return res.status(400).json({ error: 'Judul, tanggal, atau lokasi event tidak valid.' });
+  }
+  const duplicate = db.transaction(() => {
+    const classes = db.prepare('SELECT * FROM kelas_lomba WHERE event_id = ? ORDER BY no_urut').all(sourceId);
+    db.prepare('UPDATE events SET is_active = 0 WHERE is_active = 1').run();
+    const result = db.prepare(`
+      INSERT INTO events (title, event_date, location, is_active, max_tickets_per_order, hold_minutes)
+      VALUES (?, ?, ?, 1, ?, ?)
+    `).run(title, eventDate, location, maxTickets, holdMinutes);
+    const insertClass = db.prepare(`
+      INSERT INTO kelas_lomba (event_id, no_urut, jenis_burung, kelas, harga, gantangan, kuota_total, kuota_tersisa, is_highlight)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    for (const item of classes) {
+      insertClass.run(result.lastInsertRowid, item.no_urut, item.jenis_burung, item.kelas, item.harga, item.gantangan, item.kuota_total, item.kuota_total, item.is_highlight);
+    }
+    const created = db.prepare('SELECT * FROM events WHERE id = ?').get(result.lastInsertRowid);
+    writeAudit(req, 'event', created.id, 'EVENT_DUPLICATED', { source_event_id: sourceId, title });
+    return created;
+  });
+  res.status(201).json(duplicate());
+});
+
+app.patch('/api/events/:id', requireRole('admin'), (req, res) => {
+  const eventId = Number(req.params.id);
+  const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
+  const eventDate = typeof req.body.event_date === 'string' ? req.body.event_date.trim() : '';
+  const location = typeof req.body.location === 'string' ? req.body.location.trim() : '';
+  const maxTickets = Number(req.body.max_tickets_per_order ?? 99);
+  const holdMinutes = Number(req.body.hold_minutes ?? 1440);
+  if (!db.prepare('SELECT id FROM events WHERE id = ?').get(eventId)) return res.status(404).json({ error: 'Event tidak ditemukan.' });
+  if (!title || title.length > 140 || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || !location || location.length > 220 || !Number.isSafeInteger(maxTickets) || maxTickets < 1 || maxTickets > 999 || !Number.isSafeInteger(holdMinutes) || holdMinutes < 5 || holdMinutes > 10080) {
+    return res.status(400).json({ error: 'Judul, tanggal, atau lokasi event tidak valid.' });
+  }
+  const before = db.prepare('SELECT title, event_date, location, max_tickets_per_order, hold_minutes FROM events WHERE id = ?').get(eventId);
+  db.prepare(`
+    UPDATE events SET title = ?, event_date = ?, location = ?, max_tickets_per_order = ?, hold_minutes = ? WHERE id = ?
+  `).run(title, eventDate, location, maxTickets, holdMinutes, eventId);
+  writeAudit(req, 'event', eventId, 'EVENT_UPDATED', { before, after: { title, event_date: eventDate, location, max_tickets_per_order: maxTickets, hold_minutes: holdMinutes } });
+  res.json(db.prepare('SELECT * FROM events WHERE id = ?').get(eventId));
+});
+
+app.patch('/api/events/:id/active', requireRole('admin'), (req, res) => {
+  const eventId = Number(req.params.id);
+  if (!Number.isSafeInteger(eventId) || !db.prepare('SELECT id FROM events WHERE id = ? AND is_archived = 0').get(eventId)) {
+    return res.status(404).json({ error: 'Event tidak ditemukan.' });
+  }
+  const activate = db.transaction(() => {
+    db.prepare('UPDATE events SET is_active = 0 WHERE is_active = 1').run();
+    db.prepare('UPDATE events SET is_active = 1 WHERE id = ?').run(eventId);
+  });
+  activate();
+  res.json(db.prepare('SELECT * FROM events WHERE id = ?').get(eventId));
+});
+
+app.patch('/api/events/:id/archive', requireRole('admin'), (req, res) => {
+  const eventId = Number(req.params.id);
+  const event = db.prepare('SELECT * FROM events WHERE id = ?').get(eventId);
+  if (!Number.isSafeInteger(eventId) || !event) return res.status(404).json({ error: 'Event tidak ditemukan.' });
+  const archive = req.body.is_archived === true || req.body.is_archived === 1;
+  if (Boolean(event.is_archived) === archive) return res.json(event);
+  const fallback = archive && event.is_active
+    ? db.prepare('SELECT id FROM events WHERE id != ? AND is_archived = 0 ORDER BY id DESC LIMIT 1').get(eventId)
+    : null;
+  if (archive && event.is_active && !fallback) return res.status(409).json({ error: 'Event aktif terakhir tidak dapat diarsipkan.' });
+  const updateArchive = db.transaction(() => {
+    if (fallback) {
+      db.prepare('UPDATE events SET is_active = 0 WHERE is_active = 1').run();
+      db.prepare('UPDATE events SET is_active = 1 WHERE id = ?').run(fallback.id);
+    }
+    db.prepare('UPDATE events SET is_archived = ?, is_active = CASE WHEN ? = 1 THEN 0 ELSE is_active END WHERE id = ?').run(archive ? 1 : 0, archive ? 1 : 0, eventId);
+    writeAudit(req, 'event', eventId, archive ? 'EVENT_ARCHIVED' : 'EVENT_RESTORED', { title: event.title });
+  });
+  updateArchive();
+  res.json(db.prepare('SELECT * FROM events WHERE id = ?').get(eventId));
+});
+
+function deleteAdminEvents(req, res, rawIds) {
+  if (!Array.isArray(rawIds) || rawIds.length === 0 || rawIds.length > 100) return res.status(400).json({ error: 'Pilih setidaknya satu event.' });
+  const eventIds = [...new Set(rawIds.map(Number))];
+  if (eventIds.some((id) => !Number.isSafeInteger(id) || id < 1)) return res.status(400).json({ error: 'Daftar event tidak valid.' });
+  const placeholders = eventIds.map(() => '?').join(',');
+  const events = db.prepare(`SELECT * FROM events WHERE id IN (${placeholders})`).all(...eventIds);
+  if (events.length !== eventIds.length) return res.status(404).json({ error: 'Sebagian event tidak ditemukan.' });
+  const linkedOrders = db.prepare(`SELECT COUNT(*) AS count FROM pesanan WHERE event_id IN (${placeholders})`).get(...eventIds).count;
+  if (linkedOrders > 0) return res.status(409).json({ error: 'Event yang memiliki transaksi tidak dapat dihapus. Arsipkan event sebagai gantinya.' });
+  const deletingActive = events.some((event) => event.is_active);
+  const fallback = deletingActive
+    ? db.prepare(`SELECT id FROM events WHERE is_archived = 0 AND id NOT IN (${placeholders}) ORDER BY id DESC LIMIT 1`).get(...eventIds)
+    : null;
+  if (deletingActive && !fallback) return res.status(409).json({ error: 'Event aktif terakhir tidak dapat dihapus.' });
+  const remove = db.transaction(() => {
+    if (deletingActive) db.prepare('UPDATE events SET is_active = 0 WHERE is_active = 1').run();
+    for (const event of events) writeAudit(req, 'event', event.id, 'EVENT_DELETED', { title: event.title });
+    db.prepare(`DELETE FROM events WHERE id IN (${placeholders})`).run(...eventIds);
+    if (deletingActive) db.prepare('UPDATE events SET is_active = 1 WHERE id = ?').run(fallback.id);
+  });
+  try {
+    remove();
+    res.json({ deleted: eventIds.length });
+  } catch {
+    res.status(409).json({ error: 'Event tidak dapat dihapus karena masih memiliki data terkait.' });
+  }
+}
+
+app.delete('/api/events/:id', requireRole('admin'), (req, res) => deleteAdminEvents(req, res, [req.params.id]));
+app.post('/api/events/bulk-delete', requireRole('admin'), (req, res) => deleteAdminEvents(req, res, req.body.ids));
+
+app.get('/api/kelas', (req, res) => {
+  releaseExpiredOrders();
+  const eventId = resolveEventId(req.query.event_id);
+  if (!eventId) return res.status(404).json({ error: 'Event tidak ditemukan.' });
+  res.json(db.prepare('SELECT * FROM kelas_lomba WHERE event_id = ? ORDER BY no_urut').all(eventId));
+});
+
+app.post('/api/events/:id/kelas', requireRole('admin'), (req, res) => {
+  const eventId = Number(req.params.id);
+  const bird = typeof req.body.jenis_burung === 'string' ? req.body.jenis_burung.trim() : '';
+  const className = typeof req.body.kelas === 'string' ? req.body.kelas.trim() : '';
+  const gantangan = typeof req.body.gantangan === 'string' ? req.body.gantangan.trim() : '';
+  const price = Number(req.body.harga);
+  const quota = Number(req.body.kuota);
+  if (!db.prepare('SELECT id FROM events WHERE id = ?').get(eventId)) return res.status(404).json({ error: 'Event tidak ditemukan.' });
+  if (!bird || !className || !gantangan || !Number.isSafeInteger(price) || price < 0 || !Number.isSafeInteger(quota) || quota < 0) {
+    return res.status(400).json({ error: 'Data kelas dan kuota tidak valid.' });
+  }
+  const noUrut = db.prepare('SELECT COALESCE(MAX(no_urut), 0) + 1 AS next FROM kelas_lomba WHERE event_id = ?').get(eventId).next;
+  const result = db.prepare(`
+    INSERT INTO kelas_lomba (event_id, no_urut, jenis_burung, kelas, harga, gantangan, kuota_total, kuota_tersisa, is_highlight)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(eventId, noUrut, bird, className, price, gantangan, quota, quota, req.body.is_highlight ? 1 : 0);
+  const created = db.prepare('SELECT * FROM kelas_lomba WHERE id = ?').get(result.lastInsertRowid);
+  writeAudit(req, 'class', created.id, 'CLASS_CREATED', { event_id: eventId, no_urut: noUrut, quota_total: quota });
+  res.status(201).json(created);
+});
+
+app.patch('/api/kelas/:id/kuota', requireRole('admin'), (req, res) => {
+  const classId = Number(req.params.id);
+  const quota = Number(req.body.kuota_total);
+  if (!Number.isSafeInteger(quota) || quota < 0 || quota > 1000000) return res.status(400).json({ error: 'Kuota harus berupa bilangan antara 0 sampai 1.000.000.' });
+  const updateQuota = db.transaction(() => {
+    const eventClass = db.prepare('SELECT * FROM kelas_lomba WHERE id = ?').get(classId);
+    if (!eventClass) return { error: 'Kelas tidak ditemukan.', status: 404 };
+    const sold = eventClass.kuota_total - eventClass.kuota_tersisa;
+    if (quota < sold) return { error: `Kuota tidak dapat di bawah tiket terjual (${sold}).`, status: 409 };
+    db.prepare('UPDATE kelas_lomba SET kuota_total = ?, kuota_tersisa = ? WHERE id = ?').run(quota, quota - sold, classId);
+    writeAudit(req, 'class', classId, 'CLASS_QUOTA_CHANGED', { from: eventClass.kuota_total, to: quota, sold });
+    return { eventClass: db.prepare('SELECT * FROM kelas_lomba WHERE id = ?').get(classId) };
+  });
+  const result = updateQuota();
+  if (result.error) return res.status(result.status).json({ error: result.error });
+  res.json(result.eventClass);
+});
+
+app.patch('/api/kelas/:id', requireRole('admin'), (req, res) => {
+  const classId = Number(req.params.id);
+  const bird = typeof req.body.jenis_burung === 'string' ? req.body.jenis_burung.trim() : '';
+  const className = typeof req.body.kelas === 'string' ? req.body.kelas.trim() : '';
+  const gantangan = typeof req.body.gantangan === 'string' ? req.body.gantangan.trim() : '';
+  const price = Number(req.body.harga);
+  const quota = Number(req.body.kuota_total);
+  if (!bird || !className || !gantangan || !Number.isSafeInteger(price) || price < 0 || !Number.isSafeInteger(quota) || quota < 0) {
+    return res.status(400).json({ error: 'Data kelas dan kuota tidak valid.' });
+  }
+  const eventClass = db.prepare('SELECT * FROM kelas_lomba WHERE id = ?').get(classId);
+  if (!eventClass) return res.status(404).json({ error: 'Kelas tidak ditemukan.' });
+  const sold = eventClass.kuota_total - eventClass.kuota_tersisa;
+  if (quota < sold) return res.status(409).json({ error: `Kuota tidak dapat di bawah tiket terjual (${sold}).` });
+  db.prepare(`
+    UPDATE kelas_lomba SET jenis_burung = ?, kelas = ?, harga = ?, gantangan = ?, kuota_total = ?, kuota_tersisa = ?, is_highlight = ?
+    WHERE id = ?
+  `).run(bird, className, price, gantangan, quota, quota - sold, req.body.is_highlight ? 1 : 0, classId);
+  const updated = db.prepare('SELECT * FROM kelas_lomba WHERE id = ?').get(classId);
+  writeAudit(req, 'class', classId, 'CLASS_UPDATED', { before: eventClass, after: updated });
+  res.json(updated);
+});
+
+app.delete('/api/kelas/:id', requireRole('admin'), (req, res) => {
+  const eventClass = db.prepare('SELECT kuota_total, kuota_tersisa FROM kelas_lomba WHERE id = ?').get(Number(req.params.id));
+  if (!eventClass) return res.status(404).json({ error: 'Kelas tidak ditemukan.' });
+  if (eventClass.kuota_total !== eventClass.kuota_tersisa) return res.status(409).json({ error: 'Kelas yang sudah memiliki tiket terjual tidak dapat dihapus.' });
+  db.prepare('DELETE FROM kelas_lomba WHERE id = ?').run(Number(req.params.id));
+  writeAudit(req, 'class', Number(req.params.id), 'CLASS_DELETED');
+  res.json({ success: true });
+});
+
+app.get('/api/nomor-berikutnya', (_req, res) => {
+  const row = db.prepare(`
+    SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'pesanan'), 0) + 1 AS next
+  `).get();
+  res.json({ kode_urut: `RMC-${String(row.next).padStart(3, '0')}` });
+});
+
+app.get('/api/pesanan', (req, res) => {
+  releaseExpiredOrders();
+  const eventId = req.query.event_id === undefined ? null : resolveEventId(req.query.event_id);
+  if (req.query.event_id !== undefined && !eventId) return res.status(404).json({ error: 'Event tidak ditemukan.' });
+  let orders;
+  if (req.user.role === 'buyer') {
+    orders = eventId
+      ? db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date FROM pesanan p JOIN events e ON e.id = p.event_id WHERE p.event_id = ? AND p.user_id = ? ORDER BY p.id DESC').all(eventId, req.user.id)
+      : db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date FROM pesanan p JOIN events e ON e.id = p.event_id WHERE p.user_id = ? ORDER BY p.id DESC').all(req.user.id);
+  } else {
+    orders = eventId
+      ? db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date FROM pesanan p JOIN events e ON e.id = p.event_id WHERE p.event_id = ? ORDER BY p.id DESC').all(eventId)
+      : db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date FROM pesanan p JOIN events e ON e.id = p.event_id ORDER BY p.id DESC').all();
+  }
+  const findTickets = db.prepare('SELECT class_id, ticket_no, ticket_code, gantangan FROM class_tickets WHERE order_id = ? ORDER BY class_id, ticket_no');
+  res.json(orders.map((order) => ({ ...order, detail_items: JSON.parse(order.detail_items), ticket_numbers: findTickets.all(order.id) })));
+});
+
+app.get('/api/rekap', (req, res) => {
+  releaseExpiredOrders();
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Rekap keuangan hanya tersedia untuk admin.' });
+  const eventId = req.query.event_id === undefined ? null : resolveEventId(req.query.event_id);
+  if (req.query.event_id !== undefined && !eventId) return res.status(404).json({ error: 'Event tidak ditemukan.' });
+  const whereClause = eventId ? 'WHERE event_id = ?' : '';
+  const summary = db.prepare(`
+    SELECT COUNT(CASE WHEN status_bayar != 'BATAL' THEN 1 END) AS total_transaksi,
+      COALESCE(SUM(CASE WHEN status_bayar != 'BATAL' THEN total_tiket ELSE 0 END), 0) AS total_tiket,
+      COALESCE(SUM(CASE WHEN status_bayar = 'LUNAS' THEN total_bayar ELSE 0 END), 0) AS dana_lunas,
+      COALESCE(SUM(CASE WHEN status_bayar = 'BELUM LUNAS' THEN total_bayar ELSE 0 END), 0) AS dana_belum_lunas,
+      COUNT(CASE WHEN status_bayar = 'BATAL' THEN 1 END) AS total_batal
+    FROM pesanan ${whereClause}
+  `).get(...(eventId ? [eventId] : []));
+  res.json(summary);
+});
+
+app.get('/api/rekap/kelas', requireRole('admin'), (req, res) => {
+  releaseExpiredOrders();
+  const eventId = req.query.event_id === undefined ? null : resolveEventId(req.query.event_id);
+  if (req.query.event_id !== undefined && !eventId) return res.status(404).json({ error: 'Event tidak ditemukan.' });
+  const classes = db.prepare(`
+    SELECT k.*, e.title AS event_title FROM kelas_lomba k JOIN events e ON e.id = k.event_id
+    ${eventId ? 'WHERE k.event_id = ?' : ''} ORDER BY e.id, k.no_urut
+  `).all(...(eventId ? [eventId] : []));
+  const classRows = new Map(classes.map((item) => [`${item.event_id}:${item.id}`, { ...item, tiket_terjual: 0, total_tagihan: 0, peserta: new Set() }]));
+  const orders = db.prepare(`
+    SELECT event_id, nama_pemesan, afiliasi, detail_items FROM pesanan
+    WHERE status_bayar != 'BATAL' ${eventId ? 'AND event_id = ?' : ''}
+  `).all(...(eventId ? [eventId] : []));
+  for (const order of orders) {
+    for (const item of JSON.parse(order.detail_items)) {
+      const report = classRows.get(`${order.event_id}:${item.id}`);
+      if (!report) continue;
+      report.tiket_terjual += item.quantity;
+      report.total_tagihan += item.subtotal;
+      report.peserta.add(`${order.nama_pemesan}${order.afiliasi ? ` (${order.afiliasi})` : ''}`);
+    }
+  }
+  res.json([...classRows.values()].map((item) => ({ ...item, peserta: item.peserta.size })));
+});
+
+app.get('/api/rekap/peserta', requireRole('admin'), (req, res) => {
+  releaseExpiredOrders();
+  const eventId = req.query.event_id === undefined ? null : resolveEventId(req.query.event_id);
+  if (req.query.event_id !== undefined && !eventId) return res.status(404).json({ error: 'Event tidak ditemukan.' });
+  const rows = db.prepare(`
+    SELECT p.event_id, e.title AS event_title, p.nama_pemesan, p.afiliasi, p.no_wa,
+      COUNT(CASE WHEN p.status_bayar != 'BATAL' THEN 1 END) AS total_transaksi,
+      COALESCE(SUM(CASE WHEN p.status_bayar != 'BATAL' THEN p.total_tiket ELSE 0 END), 0) AS total_tiket,
+      COALESCE(SUM(CASE WHEN p.status_bayar = 'LUNAS' THEN p.total_bayar ELSE 0 END), 0) AS dana_lunas,
+      COALESCE(SUM(CASE WHEN p.status_bayar = 'BELUM LUNAS' THEN p.total_bayar ELSE 0 END), 0) AS dana_belum_lunas,
+      COUNT(CASE WHEN p.status_bayar = 'BATAL' THEN 1 END) AS total_batal
+    FROM pesanan p JOIN events e ON e.id = p.event_id
+    ${eventId ? 'WHERE p.event_id = ?' : ''}
+    GROUP BY p.event_id, p.nama_pemesan, p.afiliasi, p.no_wa
+    ORDER BY e.title, p.nama_pemesan
+  `).all(...(eventId ? [eventId] : []));
+  res.json(rows);
+});
+
+app.post('/api/pesanan', (req, res) => {
+  releaseExpiredOrders();
+  if (req.user.role !== 'buyer') return res.status(403).json({ error: 'Pemesanan hanya dapat dibuat dari akun pembeli.' });
+  const namaPemesan = typeof req.body.nama_pemesan === 'string' ? req.body.nama_pemesan.trim() : '';
+  const noWa = typeof req.body.no_wa === 'string' ? req.body.no_wa.trim() : '';
+  const afiliasi = typeof req.body.afiliasi === 'string' ? req.body.afiliasi.trim() : '';
+  const items = req.body.items;
+  const eventId = resolveEventId(req.body.event_id);
+
+  if (!eventId) return res.status(404).json({ error: 'Event tidak ditemukan.' });
+  if (!namaPemesan) return res.status(400).json({ error: 'Nama pemesan wajib diisi.' });
+  if (!Array.isArray(items) || items.length === 0) return res.status(400).json({ error: 'Pilih setidaknya satu tiket.' });
+  if (namaPemesan.length > 120 || noWa.length > 30 || afiliasi.length > 40) return res.status(400).json({ error: 'Data pemesan terlalu panjang.' });
+  if (noWa && !/^\+?[0-9 ()-]{8,24}$/.test(noWa)) return res.status(400).json({ error: 'Nomor WhatsApp tidak valid.' });
+
+  try {
+    const createOrder = db.transaction(() => {
+      const quantities = new Map();
+          const eventConfig = db.prepare('SELECT max_tickets_per_order, hold_minutes FROM events WHERE id = ?').get(eventId);
+          if (!eventConfig) throw Object.assign(new Error('Event tidak ditemukan.'), { status: 404 });
+      for (const item of items) {
+        const id = Number(item.id);
+        const quantity = Number(item.quantity);
+        if (!Number.isSafeInteger(id) || id < 1 || !Number.isSafeInteger(quantity) || quantity < 0 || quantity > 999) {
+          throw Object.assign(new Error('Data jumlah tiket tidak valid.'), { status: 400 });
+        }
+        if (quantity > 0) quantities.set(id, (quantities.get(id) || 0) + quantity);
+      }
+
+      if (quantities.size === 0) throw Object.assign(new Error('Pilih setidaknya satu tiket.'), { status: 400 });
+      const requestedTickets = [...quantities.values()].reduce((sum, quantity) => sum + quantity, 0);
+      if (requestedTickets > eventConfig.max_tickets_per_order) {
+        throw Object.assign(new Error(`Maksimal ${eventConfig.max_tickets_per_order} tiket per transaksi untuk event ini.`), { status: 400 });
+      }
+
+      const classes = db.prepare(`
+        SELECT id, no_urut, jenis_burung, kelas, harga, gantangan, kuota_total, kuota_tersisa
+        FROM kelas_lomba WHERE id = ? AND event_id = ?
+      `);
+      const reserveQuota = db.prepare(`
+        UPDATE kelas_lomba SET kuota_tersisa = kuota_tersisa - ?
+        WHERE id = ? AND event_id = ? AND kuota_tersisa >= ?
+      `);
+      const detailItems = [];
+      for (const [id, quantity] of quantities) {
+        const eventClass = classes.get(id, eventId);
+        if (!eventClass) throw Object.assign(new Error('Kelas tidak tersedia pada event ini.'), { status: 400 });
+        if (reserveQuota.run(quantity, id, eventId, quantity).changes === 0) {
+          throw Object.assign(new Error(`Kuota ${eventClass.jenis_burung} - ${eventClass.kelas} tidak mencukupi.`), { status: 409 });
+        }
+        detailItems.push({ ...eventClass, quantity, subtotal: eventClass.harga * quantity });
+      }
+
+      const totalTiket = detailItems.reduce((sum, item) => sum + item.quantity, 0);
+      const totalBayar = detailItems.reduce((sum, item) => sum + item.subtotal, 0);
+      const expiresAt = Date.now() + eventConfig.hold_minutes * 60 * 1000;
+      const next = db.prepare(`
+        SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'pesanan'), 0) + 1 AS next
+      `).get().next;
+      const kodeUrut = `RMC-${String(next).padStart(3, '0')}`;
+      const result = db.prepare(`
+        INSERT INTO pesanan (event_id, user_id, kode_urut, nama_pemesan, no_wa, afiliasi, total_tiket, total_bayar, detail_items, expires_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(eventId, req.user.id, kodeUrut, namaPemesan, noWa, afiliasi, totalTiket, totalBayar, JSON.stringify(detailItems), expiresAt);
+      db.prepare('UPDATE users SET display_name = ?, no_wa = ? WHERE id = ?').run(namaPemesan, noWa, req.user.id);
+      writeAudit(req, 'order', result.lastInsertRowid, 'ORDER_CREATED', { event_id: eventId, kode_urut: kodeUrut, total_tiket: totalTiket, total_bayar: totalBayar, expires_at: expiresAt });
+      const eventTitle = db.prepare('SELECT title FROM events WHERE id = ?').get(eventId).title;
+      return { id: Number(result.lastInsertRowid), event_id: eventId, event_title: eventTitle, kode_urut: kodeUrut, nama_pemesan: namaPemesan, no_wa: noWa, afiliasi, total_tiket: totalTiket, total_bayar: totalBayar, status_bayar: 'BELUM LUNAS', expires_at: expiresAt, detail_items: detailItems, ticket_numbers: [] };
+    });
+
+    res.status(201).json(createOrder());
+  } catch (error) {
+    res.status(error.status || 500).json({ error: error.status ? error.message : 'Pesanan gagal disimpan.' });
+  }
+});
+
+app.post('/api/pesanan/:id/bukti', requireRole('buyer'), (req, res) => {
+  releaseExpiredOrders();
+  const orderId = Number(req.params.id);
+  const note = typeof req.body.catatan_transfer === 'string' ? req.body.catatan_transfer.trim() : '';
+  const proof = typeof req.body.bukti_transfer === 'string' ? req.body.bukti_transfer : '';
+  if (note.length > 2000) return res.status(400).json({ error: 'Catatan maksimal 2.000 karakter.' });
+  if (proof && (proof.length > 2_800_000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(proof))) {
+    return res.status(400).json({ error: 'Bukti harus berupa gambar JPG, PNG, atau WebP maksimal 2 MB.' });
+  }
+  if (!note && !proof) return res.status(400).json({ error: 'Isi catatan atau pilih gambar bukti transfer.' });
+  const order = db.prepare('SELECT user_id, status_bayar FROM pesanan WHERE id = ?').get(orderId);
+  if (!order || order.user_id !== req.user.id) return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
+  if (order.status_bayar === 'BATAL') return res.status(409).json({ error: 'Pesanan batal tidak dapat dikonfirmasi.' });
+  db.prepare('UPDATE pesanan SET catatan_transfer = ?, bukti_transfer = ? WHERE id = ?').run(note, proof, orderId);
+  writeAudit(req, 'order', orderId, 'ORDER_PROOF_SUBMITTED', { has_note: Boolean(note), has_proof: Boolean(proof) });
+  res.json({ success: true });
+});
+
+function allocateOrderTickets(orderId, eventId, detailItems) {
+  const ensureSequence = db.prepare('INSERT OR IGNORE INTO class_ticket_sequences (class_id, next_no) VALUES (?, 1)');
+  const nextTicket = db.prepare('SELECT next_no FROM class_ticket_sequences WHERE class_id = ?');
+  const advanceSequence = db.prepare('UPDATE class_ticket_sequences SET next_no = ? WHERE class_id = ?');
+  const insertTicket = db.prepare(`
+    INSERT INTO class_tickets (order_id, event_id, class_id, ticket_no, ticket_code, gantangan)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `);
+  const allocated = [];
+  for (const item of detailItems) {
+    ensureSequence.run(item.id);
+    let number = nextTicket.get(item.id).next_no;
+    advanceSequence.run(number + item.quantity, item.id);
+    for (let index = 0; index < item.quantity; index += 1) {
+      const ticketCode = `E${eventId}-${item.gantangan}-${String(item.no_urut).padStart(2, '0')}-${String(number).padStart(3, '0')}`;
+      insertTicket.run(orderId, eventId, item.id, number, ticketCode, item.gantangan);
+      allocated.push({ class_id: item.id, gantangan: item.gantangan, ticket_no: number, ticket_code: ticketCode });
+      number += 1;
+    }
+  }
+  return allocated;
+}
+
+app.patch('/api/pesanan/:id/status', requireRole('admin'), (req, res) => {
+  releaseExpiredOrders();
+  const status = req.body.status_bayar;
+  if (!['LUNAS', 'BELUM LUNAS', 'BATAL'].includes(status)) return res.status(400).json({ error: 'Status pembayaran tidak valid.' });
+  const updateStatus = db.transaction(() => {
+    const order = db.prepare('SELECT event_id, user_id, kode_urut, detail_items, status_bayar, nomor_tiket FROM pesanan WHERE id = ?').get(Number(req.params.id));
+    if (!order) return { error: 'Pesanan tidak ditemukan.', status: 404 };
+    if (order.status_bayar === 'BATAL' && status !== 'BATAL') return { error: 'Pesanan batal tidak dapat diaktifkan kembali.', status: 409 };
+    let ticketNumbers = JSON.parse(order.nomor_tiket || '[]');
+    if (status === 'LUNAS' && order.status_bayar !== 'LUNAS') {
+      ticketNumbers = allocateOrderTickets(Number(req.params.id), order.event_id, JSON.parse(order.detail_items));
+    }
+    if (status === 'BATAL' && order.status_bayar !== 'BATAL') {
+      const restoreQuota = db.prepare(`
+        UPDATE kelas_lomba SET kuota_tersisa = MIN(kuota_total, kuota_tersisa + ?)
+        WHERE id = ? AND event_id = ?
+      `);
+      for (const item of JSON.parse(order.detail_items)) restoreQuota.run(item.quantity, item.id, order.event_id);
+      db.prepare('DELETE FROM class_tickets WHERE order_id = ?').run(Number(req.params.id));
+      ticketNumbers = [];
+    } else if (status === 'BELUM LUNAS' && order.status_bayar === 'LUNAS') {
+      db.prepare('DELETE FROM class_tickets WHERE order_id = ?').run(Number(req.params.id));
+      ticketNumbers = [];
+    }
+    const gantangan = [...new Set(ticketNumbers.map((ticket) => ticket.gantangan))].join(', ');
+    db.prepare('UPDATE pesanan SET status_bayar = ?, nomor_gantangan = ?, nomor_tiket = ? WHERE id = ?')
+      .run(status, gantangan, JSON.stringify(ticketNumbers), Number(req.params.id));
+    if (status === 'LUNAS' && order.status_bayar !== 'LUNAS') {
+      const ticketText = ticketNumbers.map((ticket) => ticket.ticket_code).join(', ');
+      db.prepare(`
+        INSERT INTO notifications (user_id, order_id, type, title, message)
+        VALUES (?, ?, 'PAYMENT_CONFIRMED', ?, ?)
+      `).run(order.user_id, Number(req.params.id), 'Pembayaran berhasil dikonfirmasi', `Pesanan ${order.kode_urut} sudah LUNAS.${ticketText ? ` Nomor tiket: ${ticketText}` : ''}`);
+    }
+    writeAudit(req, 'order', Number(req.params.id), 'ORDER_STATUS_CHANGED', {
+      kode_urut: order.kode_urut,
+      from: order.status_bayar,
+      to: status,
+      ticket_codes: ticketNumbers.map((ticket) => ticket.ticket_code)
+    });
+    return { status_bayar: status, ticket_numbers: ticketNumbers, nomor_gantangan: gantangan };
+  });
+  const result = updateStatus();
+  if (result.error) return res.status(result.status).json({ error: result.error });
+  res.json({ success: true, ...result });
+});
+
+app.delete('/api/pesanan/:id', requireRole('admin'), (req, res) => {
+  releaseExpiredOrders();
+  const deleteOrder = db.transaction(() => {
+    const order = db.prepare('SELECT event_id, detail_items, status_bayar FROM pesanan WHERE id = ?').get(Number(req.params.id));
+    if (!order) return false;
+    if (order.status_bayar !== 'BATAL') {
+      const restoreQuota = db.prepare(`
+        UPDATE kelas_lomba SET kuota_tersisa = MIN(kuota_total, kuota_tersisa + ?)
+        WHERE id = ? AND event_id = ?
+      `);
+      for (const item of JSON.parse(order.detail_items)) restoreQuota.run(item.quantity, item.id, order.event_id);
+    }
+    writeAudit(req, 'order', Number(req.params.id), 'ORDER_DELETED', { status: order.status_bayar, returned_quota: order.status_bayar !== 'BATAL' });
+    db.prepare('DELETE FROM pesanan WHERE id = ?').run(Number(req.params.id));
+    return true;
+  });
+  if (!deleteOrder()) return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
+  res.json({ success: true });
+});
+
+app.listen(port, () => {
+  console.log(`RMC ARENA berjalan di http://localhost:${port}`);
+});
