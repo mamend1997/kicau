@@ -1457,6 +1457,61 @@ app.get('/api/rekap/kelas', requireRole('admin'), (_req, res) => {
   res.json(rows);
 });
 
+app.get('/api/rekap/event/:id', requireRole('admin'), (req, res) => {
+  releaseExpiredOrders();
+  const eventId = Number(req.params.id);
+  const event = db.prepare('SELECT * FROM events WHERE id = ?').get(eventId);
+  if (!event) return res.status(404).json({ error: 'Event tidak ditemukan.' });
+
+  const classes = db.prepare(`
+    SELECT id, no_urut, jenis_burung, kelas, harga, gantangan, kuota_total, kuota_tersisa
+    FROM kelas_lomba WHERE event_id = ? ORDER BY no_urut
+  `).all(eventId);
+
+  const orders = db.prepare(`
+    SELECT p.*, e.title AS event_title
+    FROM pesanan p JOIN events e ON e.id = p.event_id
+    WHERE p.event_id = ? ORDER BY p.id DESC
+  `).all(eventId);
+
+  const classSlots = classes.map((item) => {
+    const slots = [];
+    for (let slotNo = 1; slotNo <= item.kuota_total; slotNo += 1) {
+      let occupied = null;
+      for (const order of orders) {
+        const detail = JSON.parse(order.detail_items || '[]').find((detailItem) => Number(detailItem.id) === item.id);
+        if (!detail) continue;
+        const ticketNumbers = JSON.parse(order.nomor_tiket || '[]').filter((ticket) => Number(ticket.class_id) === item.id);
+        const detailSlotIndex = slotNo;
+        const slotOwner = detail.slots?.[detailSlotIndex - 1];
+        if (slotOwner) {
+          occupied = {
+            nomor_slot: slotNo,
+            nama_pemilik: slotOwner.nama_pemilik || '-',
+            nomor_wa: slotOwner.nomor_wa || '-',
+            keterangan: slotOwner.keterangan || '-',
+            status_pembayaran: order.status_bayar,
+            kode_pesanan: order.kode_urut,
+            nama_pemesan: order.nama_pemesan,
+            ticket_code: ticketNumbers[detailSlotIndex - 1]?.ticket_code || '-'
+          };
+          break;
+        }
+      }
+      slots.push(occupied || { nomor_slot: slotNo, nama_pemilik: '-', nomor_wa: '-', keterangan: '-', status_pembayaran: 'KOSONG', kode_pesanan: '-', nama_pemesan: '-', ticket_code: '-' });
+    }
+    return { ...item, total_terjual: item.kuota_total - item.kuota_tersisa, slot: slots };
+  });
+
+  const summary = {
+    total_tiket: orders.reduce((sum, order) => sum + Number(order.total_tiket || 0), 0),
+    sisa_slot: classes.reduce((sum, item) => sum + Number(item.kuota_tersisa || 0), 0),
+    dana_lunas: orders.filter((order) => order.status_bayar === 'LUNAS').reduce((sum, order) => sum + Number(order.total_bayar || 0), 0),
+    dana_belum_lunas: orders.filter((order) => order.status_bayar !== 'LUNAS').reduce((sum, order) => sum + Number(order.total_bayar || 0), 0)
+  };
+  res.json({ event, summary, classes: classSlots });
+});
+
 app.get('/api/rekap/peserta', requireRole('admin'), (_req, res) => {
   releaseExpiredOrders();
   const rows = db.prepare(`

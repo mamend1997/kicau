@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root{--red:#b51217;--deep:#400506;--gold:#d4af37;--ink:#17191c;--paper:#f6f5f2;--line:#c9c9c9}
     html{overflow-x:hidden;overflow-y:scroll}
@@ -394,9 +395,11 @@
     .admin-account-table th{height:46px;padding:0 13px;background:linear-gradient(110deg,#b51217,#73070c)!important;color:#fff!important;text-align:left;font-size:11px;font-weight:700!important;letter-spacing:.04em;border-bottom:1px solid #8e0a10;white-space:nowrap}
     .admin-account-table td{height:60px;padding:8px 13px;border-bottom:1px solid #edf0f4;color:#344054}.admin-account-table tbody tr:hover{background:#fff7f7}.admin-account-table-wrap{border:1px solid #e4d7d8;border-radius:6px}.account-table-toolbar{min-height:54px;margin-bottom:12px}.account-add-button{display:inline-flex!important;align-items:center!important;gap:8px!important;white-space:nowrap!important}.account-add-button i,.account-add-button svg{flex:none}.account-select-cell{width:42px!important}.account-select-cell input{width:16px;height:16px;accent-color:#a80d14}
     .admin-account-table tbody tr:last-child td{border-bottom:0}
+    .recap-filter-panel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 1fr 1fr 130px auto;align-items:end;gap:8px;margin:-4px 0 14px;padding:10px;background:#fff;border:1px solid #e7dfdc;border-radius:8px}.recap-filter-panel label{display:grid;gap:4px;min-width:0}.recap-filter-panel label span{color:#665b5d;font-size:11px;font-weight:700}.recap-filter-panel input,.recap-filter-panel select{width:100%;height:38px;min-width:0;border:1px solid #cbc4c1;border-radius:6px;padding:0 8px;background:#fff;font-size:12px}.recap-reset-button{height:38px;border:1px solid #d9cfd1;border-radius:6px;background:#fff;color:#8e0b10;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:700;white-space:nowrap}.recap-reset-button svg{width:15px;height:15px}@media(max-width:1100px){.recap-filter-panel{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:700px){.recap-filter-panel{grid-template-columns:repeat(2,minmax(0,1fr))}.recap-reset-button{grid-column:1/-1}}@media(max-width:420px){.recap-filter-panel{grid-template-columns:1fr}}
     .admin-account-table .account-actions{display:flex;justify-content:flex-end;gap:5px}
     .admin-account-table .account-actions button{min-height:30px;padding:0 8px;border:1px solid #d1c8c5;border-radius:5px;background:#fff;color:#781014;font-size:11px;font-weight:800}
     .admin-account-table .account-actions button.danger{color:#b10d12;border-color:#e4babb}
+    .recap-event-toolbar{margin:0 0 12px}.recap-event-toolbar label{display:grid;max-width:520px;gap:5px}.recap-event-toolbar label span{font-size:12px;font-weight:700}.recap-event-toolbar select{height:40px;border:1px solid #cbc4c1;border-radius:6px;padding:0 9px;background:#fff}.recap-event-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}.recap-event-summary article{min-height:94px;padding:14px;border:1px solid #e4dcda;border-radius:8px;background:#fff}.recap-event-summary span{display:block;color:#6b6465;font-size:12px}.recap-event-summary strong{display:block;margin-top:8px;font-size:20px}.recap-class-card{margin:0 0 12px;border:1px solid #e4dcda;border-radius:8px;background:#fff;overflow:hidden}.recap-class-card>header{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid #eee}.recap-class-card>header strong{display:block}.recap-class-card>header small{display:block;margin-top:4px;color:#777}.recap-slot-table{min-width:760px}.recap-slot-status{display:inline-flex;min-height:26px;padding:0 8px;border-radius:99px;align-items:center;font-size:11px;font-weight:700}.recap-slot-status.filled{background:#dcfce7;color:#166534}.recap-slot-status.empty{background:#f1f5f9;color:#64748b}@media(max-width:900px){.recap-event-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.recap-event-summary{grid-template-columns:1fr 1fr}.recap-event-summary strong{font-size:16px}}
     .settings-panel{background:#fff;border:1px solid #e4dedb;border-radius:6px;padding:18px}
     .settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
     .settings-grid label{display:grid;gap:6px;font-size:12px;font-weight:700;color:#51494a}
@@ -769,8 +772,18 @@
 
       <section class="view" id="view-history">
         <section class="buyer-ticket-history" id="buyer-ticket-history" hidden><div class="ticket-period-tabs" role="tablist" aria-label="Periode tiket"><button class="active" type="button" role="tab" aria-selected="true" data-ticket-period="upcoming">Event Mendatang</button><button type="button" role="tab" aria-selected="false" data-ticket-period="past">Event Berlalu</button></div><div class="ticket-empty" id="buyer-ticket-empty" hidden><i data-lucide="ticket"></i><h2>Belum Ada Tiket</h2><p id="buyer-ticket-empty-message">Tiket Anda untuk acara mendatang akan ditampilkan di sini.</p></div></section>
-        <div class="section-top"><h1 class="page-heading" id="history-heading">Rekap Pembayaran</h1><div style="display:flex;gap:6px"><button class="export-btn" id="print-recap" hidden><i data-lucide="printer" style="width:16px"></i> Cetak Nota</button><button class="export-btn" id="export-csv"><i data-lucide="download" style="width:16px"></i> Ekspor CSV</button></div></div>
-        <div class="report-tabs" id="admin-report-tabs" hidden><button class="active" data-report="orders">Pesanan</button><button data-report="classes">Per Kelas</button><button data-report="participants">Per Peserta</button></div>
+        <div class="section-top"><h1 class="page-heading" id="history-heading">Rekap Pembayaran</h1><div style="display:flex;gap:6px"><button class="export-btn" id="print-recap" hidden><i data-lucide="printer" style="width:16px"></i> Cetak</button><button class="export-btn" id="export-csv"><i data-lucide="download" style="width:16px"></i> Ekspor Excel</button></div></div>
+        <div class="recap-filter-panel" id="recap-filter-panel">
+          <label><span>Nama</span><input id="recap-filter-name" type="search" placeholder="Pemesan atau pemilik tiket"></label>
+          <label><span>Jenis Burung</span><input id="recap-filter-bird" type="search" placeholder="Nama jenis burung"></label>
+          <label><span>Kelas</span><input id="recap-filter-class" type="search" placeholder="Nama kelas"></label>
+          <label><span>Gantangan</span><input id="recap-filter-gantangan" type="search" placeholder="G24 / G16"></label>
+          <label><span>Dari Tanggal</span><input id="recap-filter-from" type="date"></label>
+          <label><span>Sampai Tanggal</span><input id="recap-filter-to" type="date"></label>
+          <label><span>Urutkan</span><select id="recap-filter-sort"><option value="newest">Terbaru</option><option value="oldest">Terlama</option></select></label>
+          <button type="button" id="recap-filter-reset" class="recap-reset-button"><i data-lucide="rotate-ccw"></i>Reset</button>
+        </div>
+        <div class="report-tabs" id="admin-report-tabs" hidden><button class="active" data-report="orders">Pesanan</button><button data-report="classes">Per Kelas</button><button data-report="participants">Per Peserta</button><button data-report="event">Per Event</button></div>
         <div class="stats-grid" id="admin-financial-stats">
           <div class="stat"><div class="stat-label">Total Transaksi</div><div class="stat-value" id="stat-orders">0</div></div>
           <div class="stat"><div class="stat-label">Total Tiket Terjual</div><div class="stat-value" id="stat-tickets">0</div></div>
@@ -778,7 +791,7 @@
           <div class="stat"><div class="stat-label">Total Dana Belum Lunas</div><div class="stat-value" id="stat-unpaid">Rp0</div></div>
         </div>
         <div class="orders-list" id="orders-list"></div>
-        <div id="class-report" hidden></div><div id="participant-report" hidden></div><div id="audit-report" hidden></div>
+        <div id="class-report" hidden></div><div id="participant-report" hidden></div><div id="event-report" hidden></div><div id="audit-report" hidden></div>
       </section>
 
       <section class="view" id="view-proof"><div class="proof-page"><button class="proof-back-button" id="proof-back-history" type="button"><i data-lucide="arrow-left"></i>Kembali ke Riwayat</button><div class="proof-page-heading"><span>Upload Bukti Transfer</span><p>Unggah bukti pembayaran untuk pesanan yang dipilih.</p></div><div class="proof-order-card" id="proof-page-order-card"></div><form class="proof-upload-card" id="proof-page-form"><label class="proof-note-field"><span>Catatan</span><textarea id="proof-page-note" maxlength="2000" placeholder="Tambahkan catatan transfer jika diperlukan"></textarea></label><label class="proof-file-field"><span>Pilih Bukti Transfer</span><input id="proof-page-file" type="file" accept="image/jpeg,image/png,image/webp" required><small>JPG, PNG, atau WebP maksimal 2 MB</small></label><button class="proof-submit-button" type="submit"><i data-lucide="upload"></i>Kirim Bukti Transfer</button></form></div></section>
@@ -861,6 +874,7 @@
     let activeEvent = null;
     let currentUser = null;
     let displayedOrders = [];
+    let activeFilteredRecapRows = [];
     let adminEvents = [];
     let masterData = { bird: [], class: [], gantangan: [] };
     let masterDataCategory = 'bird';
@@ -870,6 +884,7 @@
     let eventFormMode = 'create';
     let eventFormEventId = null;
     let reportMode = 'orders';
+    const recapFilterState = { name: '', bird: '', className: '', gantangan: '', from: '', to: '', sort: 'newest' };
     let buyerTicketPeriod = 'upcoming';
     const authStorageKey = 'rmc_auth_session';
     const activeRouteStorageKey = 'rmc_active_tab';
@@ -2033,6 +2048,38 @@
     document.getElementById('close-pending-dialog').addEventListener('click', () => document.getElementById('pending-dialog').close());
     document.getElementById('pending-open-history').addEventListener('click', () => { document.getElementById('pending-dialog').close(); activateView('history'); });
 
+    function normalizeRecapDate(value) {
+      if (!value) return '';
+      const date = new Date(String(value).replace(' ', 'T'));
+      return Number.isNaN(date.getTime()) ? '' : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    }
+
+    function matchesRecapFilters(order) {
+      const name = recapFilterState.name.toLowerCase();
+      const bird = recapFilterState.bird.toLowerCase();
+      const className = recapFilterState.className.toLowerCase();
+      const gantangan = recapFilterState.gantangan.toLowerCase();
+      const ownerNames = (order.detail_items || []).flatMap((item) => (item.slots || []).map((slot) => String(slot.nama_pemilik || '')).join(' '));
+      const itemText = (order.detail_items || []).map((item) => `${item.jenis_burung || ''} ${item.kelas || ''} ${item.gantangan || ''}`).join(' ');
+      const ownerText = `${order.nama_pemesan || ''} ${ownerNames.join(' ')}`.toLowerCase();
+      const date = normalizeRecapDate(order.created_at);
+      if (name && !ownerText.includes(name)) return false;
+      if (bird && !itemText.toLowerCase().includes(bird)) return false;
+      if (className && !itemText.toLowerCase().includes(className)) return false;
+      if (gantangan && !itemText.toLowerCase().includes(gantangan)) return false;
+      if (recapFilterState.from && (!date || date < recapFilterState.from)) return false;
+      if (recapFilterState.to && (!date || date > recapFilterState.to)) return false;
+      return true;
+    }
+
+    function applyRecapSorting(orders) {
+      return [...orders].sort((a, b) => {
+        const timeA = new Date(String(a.created_at).replace(' ', 'T')).getTime() || 0;
+        const timeB = new Date(String(b.created_at).replace(' ', 'T')).getTime() || 0;
+        return recapFilterState.sort === 'oldest' ? timeA - timeB || a.id - b.id : timeB - timeA || b.id - a.id;
+      });
+    }
+
     async function loadHistory() {
       const orders = await api('/api/pesanan');
       let visibleOrders = orders;
@@ -2051,7 +2098,10 @@
         emptyState.hidden = true;
         list.hidden = false;
       }
+      if (currentUser.role === 'admin') visibleOrders = visibleOrders.filter(matchesRecapFilters);
+      visibleOrders = applyRecapSorting(visibleOrders);
       displayedOrders = visibleOrders;
+      activeFilteredRecapRows = visibleOrders;
       if (currentUser.role === 'admin') {
         const summary = await api('/api/rekap');
         document.getElementById('stat-orders').textContent = new Intl.NumberFormat('id-ID').format(summary.total_transaksi);
@@ -2077,13 +2127,47 @@
           const statusClass = order.status_bayar === 'LUNAS' ? 'status-paid' : order.status_bayar === 'BATAL' ? 'status-cancelled' : 'status-unpaid';
           const assignedTickets = order.status_bayar === 'LUNAS' && order.ticket_numbers?.length ? `<div class="proof-review"><b>Nomor gantangan / tiket</b><div>${order.ticket_numbers.map((ticket) => `${escapeHtml(ticket.ticket_code)} · ${escapeHtml(ticket.owner_name || '-')}`).join('<br>')}</div></div>` : '';
           const proofReview = order.catatan_transfer || order.bukti_transfer ? `<div class="proof-review"><b>Konfirmasi transfer</b>${order.catatan_transfer ? `<p>${escapeHtml(order.catatan_transfer)}</p>` : ''}${order.bukti_transfer ? `<a href="${escapeHtml(order.bukti_transfer)}" target="_blank" rel="noreferrer"><img src="${escapeHtml(order.bukti_transfer)}" alt="Bukti transfer ${escapeHtml(order.kode_urut)}"></a>` : ''}</div>` : '';
-          const adminActions = currentUser.role === 'admin' ? `<div class="admin-status-actions">${order.status_bayar === 'BELUM LUNAS' ? `<button class="action-btn" data-approve-payment>Setujui Pembayaran</button><button class="action-btn danger" data-reject-payment>Tolak</button>` : ''}<button class="action-btn danger" data-delete>Hapus</button></div>` : '';
+          const adminActions = currentUser.role === 'admin' ? `<div class="admin-status-actions"><button class="action-btn" type="button" data-print-receipt>Cetak Kuitansi</button>${order.status_bayar === 'BELUM LUNAS' ? `<button class="action-btn" data-approve-payment>Konfirmasi</button><button class="action-btn danger" data-reject-payment>Tolak</button>` : ''}<button class="action-btn danger" data-delete>Hapus</button></div>` : '';
           const buyerActions = currentUser.role === 'buyer' ? `<div class="buyer-order-actions"><button class="action-btn" data-whatsapp>Konfirmasi WhatsApp</button><button class="action-btn" data-copy-ticket>Salin E-Tiket</button><button class="action-btn" data-print-ticket>Cetak</button>${order.status_bayar === 'BATAL' ? '' : `<button class="action-btn" type="button" data-open-proof>Upload Bukti Transfer</button>`}</div>` : '';
           return `<article class="order-card" data-order-id="${order.id}"><div class="order-top"><div><div class="order-code">${escapeHtml(order.kode_urut)}</div><div class="order-date">${escapeHtml(order.event_title)} · ${escapeHtml(date)}</div></div><span class="status-badge ${statusClass}">${escapeHtml(order.status_bayar)}</span></div><div class="order-person">${escapeHtml(order.nama_pemesan)}${order.afiliasi ? ` · ${escapeHtml(order.afiliasi)}` : ''}${order.no_wa ? ` · ${escapeHtml(order.no_wa)}` : ''}</div><div class="order-lines">${details}<div style="font-weight:800;margin-top:4px">${order.total_tiket} tiket</div></div><div class="order-bottom"><span class="order-total">${formatRupiah(order.total_bayar)}</span>${adminActions}</div>${assignedTickets}${proofReview}${buyerActions}</article>`;
         }).join('');
       }
       if (currentUser.role === 'admin') await loadAdminReport(reportMode);
     }
+
+    function syncRecapFilterState() {
+      recapFilterState.name = document.getElementById('recap-filter-name')?.value.trim() || '';
+      recapFilterState.bird = document.getElementById('recap-filter-bird')?.value.trim() || '';
+      recapFilterState.className = document.getElementById('recap-filter-class')?.value.trim() || '';
+      recapFilterState.gantangan = document.getElementById('recap-filter-gantangan')?.value.trim() || '';
+      recapFilterState.from = document.getElementById('recap-filter-from')?.value || '';
+      recapFilterState.to = document.getElementById('recap-filter-to')?.value || '';
+      recapFilterState.sort = document.getElementById('recap-filter-sort')?.value || 'newest';
+    }
+
+    for (const id of ['recap-filter-name', 'recap-filter-bird', 'recap-filter-class', 'recap-filter-gantangan', 'recap-filter-from', 'recap-filter-to', 'recap-filter-sort']) {
+      const field = document.getElementById(id);
+      if (!field) continue;
+      field.addEventListener(id === 'recap-filter-sort' || id.includes('from') || id.includes('to') ? 'change' : 'input', () => {
+        syncRecapFilterState();
+        if (currentUser?.role === 'admin') loadHistory().catch((error) => showToast(error.message));
+      });
+      field.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          syncRecapFilterState();
+          if (currentUser?.role === 'admin') loadHistory().catch((error) => showToast(error.message));
+        }
+      });
+    }
+    document.getElementById('recap-filter-reset')?.addEventListener('click', () => {
+      for (const id of ['recap-filter-name', 'recap-filter-bird', 'recap-filter-class', 'recap-filter-gantangan', 'recap-filter-from', 'recap-filter-to']) {
+        const field = document.getElementById(id); if (field) field.value = '';
+      }
+      const sort = document.getElementById('recap-filter-sort'); if (sort) sort.value = 'newest';
+      syncRecapFilterState();
+      if (currentUser?.role === 'admin') loadHistory().catch((error) => showToast(error.message));
+    });
 
     document.querySelectorAll('.ticket-period-tabs [data-ticket-period]').forEach((button) => button.addEventListener('click', () => {
       buyerTicketPeriod = button.dataset.ticketPeriod;
@@ -2095,15 +2179,31 @@
       loadHistory().catch((error) => showToast(error.message));
     }));
 
+    async function renderRecapEvent(eventId) {
+      const target = document.getElementById('recap-event-content');
+      if (!target) return;
+      try {
+        const data = await api(`/api/rekap/event/${eventId}`);
+        const summaryCards = `<div class="recap-event-summary"><article><span>Total Tiket Terjual</span><strong>${new Intl.NumberFormat('id-ID').format(data.summary.total_tiket)}</strong></article><article><span>Sisa Slot</span><strong>${new Intl.NumberFormat('id-ID').format(data.summary.sisa_slot)}</strong></article><article><span>Dana Lunas</span><strong>${formatRupiah(data.summary.dana_lunas)}</strong></article><article><span>Dana Belum Lunas</span><strong>${formatRupiah(data.summary.dana_belum_lunas)}</strong></article></div>`;
+        const classCards = data.classes.map((item) => {
+          const slots = item.slot.map((slot) => `<tr><td>${slot.nomor_slot}</td><td><span class="recap-slot-status ${slot.status_pembayaran === 'KOSONG' ? 'empty' : 'filled'}">${slot.status_pembayaran === 'KOSONG' ? 'Kosong' : 'Terisi'}</span></td><td>${escapeHtml(slot.nama_pemilik)}</td><td>${escapeHtml(slot.nomor_wa)}</td><td>${escapeHtml(slot.keterangan)}</td><td>${escapeHtml(slot.status_pembayaran)}</td></tr>`).join('');
+          return `<section class="recap-class-card"><header><div><strong>${escapeHtml(item.jenis_burung)} · ${escapeHtml(item.kelas)}</strong><small>Gantangan ${escapeHtml(item.gantangan)} · Terjual ${item.total_terjual}/${item.kuota_total}</small></div><strong>${formatRupiah(item.harga)}</strong></header><div class="report-table-wrap"><table class="report-table recap-slot-table"><thead><tr><th>Nomor Slot</th><th>Status</th><th>Nama Pemilik</th><th>Nomor WA</th><th>Keterangan</th><th>Status Pembayaran</th></tr></thead><tbody>${slots}</tbody></table></div></section>`;
+        }).join('');
+        target.innerHTML = summaryCards + classCards;
+      } catch (error) { target.innerHTML = `<div class="empty-state">${escapeHtml(error.message)}</div>`; }
+    }
+
     async function loadAdminReport(mode) {
       const orders = document.getElementById('orders-list');
       const classReport = document.getElementById('class-report');
       const participantReport = document.getElementById('participant-report');
       const auditReport = document.getElementById('audit-report');
+      const eventReport = document.getElementById('event-report');
       orders.hidden = mode !== 'orders';
       classReport.hidden = mode !== 'classes';
       participantReport.hidden = mode !== 'participants';
       auditReport.hidden = mode !== 'logs';
+      if (eventReport) eventReport.hidden = mode !== 'event';
       if (mode === 'orders') return;
       if (mode === 'classes') {
         const rows = await api('/api/rekap/kelas');
@@ -2111,6 +2211,20 @@
       } else if (mode === 'participants') {
         const rows = await api('/api/rekap/peserta');
         participantReport.innerHTML = `<div class="report-table-wrap"><table class="report-table"><thead><tr><th>Event</th><th>Nama Pemesan</th><th>Nama Pemilik Tiket</th><th>BC / SF</th><th>No. WhatsApp</th><th>Transaksi</th><th>Tiket</th><th>Lunas</th><th>Belum Lunas</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${escapeHtml(row.event_title)}</td><td>${escapeHtml(row.nama_pemesan)}</td><td>${escapeHtml((row.pemilik_tiket || []).join(', ') || row.nama_pemesan)}</td><td>${escapeHtml(row.afiliasi || '-')}</td><td>${escapeHtml(row.no_wa || '-')}</td><td class="numeric">${row.total_transaksi}</td><td class="numeric">${row.total_tiket}</td><td class="numeric">${formatRupiah(row.dana_lunas)}</td><td class="numeric">${formatRupiah(row.dana_belum_lunas)}</td></tr>`).join('')}</tbody></table></div>`;
+      } else if (mode === 'event') {
+        const events = await api('/api/events');
+        const eventOptions = [...events].sort((a, b) => String(b.event_date).localeCompare(String(a.event_date)) || Number(b.id) - Number(a.id));
+        if (!eventOptions.length) {
+          eventReport.innerHTML = '<div class="empty-state">Belum ada event.</div>';
+        } else {
+          const selectedId = eventReport.dataset.selectedEventId || String(eventOptions.find((event) => event.is_active === 1)?.id || eventOptions[0].id);
+          eventReport.innerHTML = `<div class="recap-event-toolbar"><label><span>Pilih Event</span><select id="recap-event-select">${eventOptions.map((event) => `<option value="${event.id}" ${String(event.id) === String(selectedId) ? 'selected' : ''}>${escapeHtml(event.title)} · ${escapeHtml(formatEventDate(event.event_date))}</option>`).join('')}</select></label></div><div id="recap-event-content"><div class="empty-state">Memuat rincian event...</div></div>`;
+          document.getElementById('recap-event-select').addEventListener('change', async (event) => {
+            eventReport.dataset.selectedEventId = event.target.value;
+            await renderRecapEvent(event.target.value);
+          });
+          await renderRecapEvent(selectedId);
+        }
       } else {
         const logs = await api('/api/admin/logs?limit=100');
         auditReport.innerHTML = `<div class="orders-list">${logs.map((entry) => `<article class="order-card"><div class="order-top"><div><div class="order-code">${escapeHtml(entry.action)}</div><div class="order-date">${escapeHtml(entry.created_at)} · ${escapeHtml(entry.actor_name || 'Sistem')}</div></div><span class="status-badge">${escapeHtml(entry.entity_type)} #${entry.entity_id || '-'}</span></div><div class="order-lines">${escapeHtml(JSON.stringify(entry.details))}</div></article>`).join('') || '<div class="empty-state">Belum ada log aktivitas.</div>'}</div>`;
@@ -2122,8 +2236,15 @@
       if (!card) return;
       try {
         const order = displayedOrders.find((item) => item.id === Number(card.dataset.orderId));
+        if (event.target.closest('[data-print-receipt]')) {
+          printReceipt(order);
+          return;
+        }
         if (event.target.closest('[data-approve-payment]') || event.target.closest('[data-reject-payment]')) {
           const approved = Boolean(event.target.closest('[data-approve-payment]'));
+          const actionTitle = approved ? 'Konfirmasi Pembayaran?' : 'Tolak Pembayaran?';
+          const actionMessage = `Pesanan ${order.kode_urut} · ${order.nama_pemesan || '-'} · ${formatRupiah(order.total_bayar)}`;
+          if (!await confirmAction(actionTitle, actionMessage, approved ? 'Konfirmasi' : 'Tolak')) return;
           const status = approved ? 'LUNAS' : 'BATAL';
           await api(`/api/pesanan/${card.dataset.orderId}/status`, { method: 'PATCH', body: JSON.stringify({ status_bayar: status }) });
           await loadHistory();
@@ -2131,7 +2252,7 @@
           return;
         }
         if (event.target.closest('[data-delete]')) {
-          if (!await confirmAction('Hapus Pesanan?', 'Tindakan ini tidak dapat dibatalkan.', 'Hapus')) return;
+          if (!await confirmAction('Hapus Pesanan?', `Hapus ${order.kode_urut} milik ${order.nama_pemesan || '-'} senilai ${formatRupiah(order.total_bayar)}?`, 'Hapus')) return;
           await api(`/api/pesanan/${card.dataset.orderId}`, { method: 'DELETE' });
           await loadHistory();
           showToast('Pesanan dihapus.');
@@ -2156,6 +2277,15 @@
         }
       } catch (error) { showToast(error.message); }
     });
+
+    function printReceipt(order) {
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) return showToast('Izinkan pop-up untuk mencetak kuitansi.', 'warning');
+      const slotRows = (order.detail_items || []).flatMap((item) => (item.slots || []).map((slot) => `<tr><td>${escapeHtml(slot.slot)}</td><td>${escapeHtml(slot.nama_pemilik || '-')}</td><td>${escapeHtml(item.jenis_burung)} · ${escapeHtml(item.kelas)} · G${escapeHtml(item.gantangan)}</td><td>${escapeHtml(slot.nomor_wa || '-')}</td><td>${escapeHtml(slot.keterangan || '-')}</td><td>${formatRupiah(item.harga)}</td></tr>`)).join('');
+      const method = order.metode_pembayaran === 'bank' ? 'Transfer BRI' : order.metode_pembayaran === 'qris' ? 'QRIS' : order.metode_pembayaran === 'gateway' ? 'Payment Gateway' : (order.metode_pembayaran || '-');
+      printWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Kuitansi ${escapeHtml(order.kode_urut)}</title><style>body{font:13px Arial,sans-serif;color:#1f2937;padding:28px}main{max-width:760px;margin:auto;border:1px solid #ddd;border-radius:10px;padding:22px}.brand{color:#8e0b10;font-size:22px;font-weight:800}.head{display:flex;justify-content:space-between;border-bottom:2px solid #8e0b10;padding-bottom:12px}.meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}.meta div{padding:9px;background:#f8fafc;border-radius:6px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{text-align:left;padding:8px;border:1px solid #ddd;font-size:12px}th{background:#991b1b;color:#fff}.total{text-align:right;font-size:20px;font-weight:800;margin-top:16px}@media print{body{padding:0}main{border:0}}</style></head><body><main><div class="head"><div><div class="brand">RMC ARENA</div><div>KUITANSI PEMBAYARAN</div></div><div><b>${escapeHtml(order.kode_urut)}</b><br>${escapeHtml(new Date(order.created_at.replace(' ', 'T')).toLocaleString('id-ID'))}</div></div><div class="meta"><div><small>Event</small><br><b>${escapeHtml(order.event_title)}</b></div><div><small>Status</small><br><b>${escapeHtml(order.status_bayar)}</b></div><div><small>Pemesan</small><br><b>${escapeHtml(order.nama_pemesan)}</b></div><div><small>Metode Pembayaran</small><br><b>${escapeHtml(method)}</b></div></div><table><thead><tr><th>Slot</th><th>Nama Pemilik</th><th>Kelas / Gantangan</th><th>Nomor WA</th><th>Keterangan</th><th>Harga</th></tr></thead><tbody>${slotRows}</tbody></table><div class="total">Total: ${formatRupiah(order.total_bayar)}</div></main><script>window.onload=()=>window.print()<\/script></body></html>`);
+      printWindow.document.close();
+    }
 
     function ticketSummary(order) {
       const slotLines = order.detail_items.flatMap((item) => (item.slots || []).map((slot) => `Slot ${safeNumber(slot.slot)}: ${item.jenis_burung} - ${item.kelas} (${item.gantangan}) | ${slot.nama_pemilik || '-'}${slot.nomor_wa ? ` | WA ${slot.nomor_wa}` : ''}${slot.keterangan ? ` | ${slot.keterangan}` : ''}`));
@@ -2212,24 +2342,25 @@
 
     document.getElementById('export-csv').addEventListener('click', async () => {
       try {
-        const orders = await api('/api/pesanan');
-        const rows = [['Event','No Urut','Nama Pemesan','BC/SF','No WhatsApp','Status Bayar','Catatan Transfer','Nomor Gantangan/Tiket','Jenis Burung','Kelas','Gantangan','Jumlah','Harga Satuan','Subtotal','Total Pesanan','Tanggal']];
-        orders.forEach((order) => order.detail_items.forEach((item) => rows.push([order.event_title, order.kode_urut, order.nama_pemesan, order.afiliasi, order.no_wa, order.status_bayar, order.catatan_transfer, (order.ticket_numbers || []).map((ticket) => ticket.ticket_code).join(' '), item.jenis_burung, item.kelas, item.gantangan, item.quantity, item.harga, item.subtotal, order.total_bayar, order.created_at])));
-        const csv = '\ufeff' + rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\r\n');
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-        link.download = 'rekap-pembayaran-rmc-arena.csv';
-        link.click();
-        URL.revokeObjectURL(link.href);
-        showToast('Rekap CSV berhasil diekspor.');
+        const orders = activeFilteredRecapRows.length ? activeFilteredRecapRows : await api('/api/pesanan');
+        const rows = [['Event','No Urut','Nama Pemesan','Nama Pemilik Tiket','BC/SF','Nomor WA Pemilik','Nomor WhatsApp','Status Bayar','Catatan Transfer','Nomor Gantangan/Tiket','Jenis Burung','Kelas','Gantangan','Nomor Slot','Jumlah','Harga Satuan','Subtotal','Total Pesanan','Tanggal']];
+        orders.forEach((order) => order.detail_items.forEach((item) => (item.slots || []).forEach((slot) => rows.push([order.event_title, order.kode_urut, order.nama_pemesan, slot.nama_pemilik || '-', order.afiliasi, slot.nomor_wa || '-', order.no_wa, order.status_bayar, slot.keterangan || order.catatan_transfer || '', (order.ticket_numbers || []).map((ticket) => ticket.ticket_code).join(' '), item.jenis_burung, item.kelas, item.gantangan, slot.slot || '-', item.quantity, item.harga, item.subtotal, order.total_bayar, order.created_at]))));
+        if (!window.XLSX) throw new Error('Pustaka Excel belum tersedia. Periksa koneksi internet lalu coba lagi.');
+        const worksheet = window.XLSX.utils.aoa_to_sheet(rows);
+        worksheet['!cols'] = rows[0].map((_, index) => ({ wch: Math.min(30, Math.max(12, ...rows.slice(1).map((row) => String(row[index] || '').length + 2))) }));
+        const workbook = window.XLSX.utils.book_new();
+        window.XLSX.utils.book_append_sheet(workbook, worksheet, 'Rekap Pembayaran');
+        window.XLSX.writeFile(workbook, `rekap-pembayaran-rmc-arena-${new Date().toISOString().slice(0, 10)}.xlsx`);
+        showToast('Rekap Excel berhasil diekspor.', 'success');
       } catch (error) { showToast(error.message); }
     });
 
     document.getElementById('print-recap').addEventListener('click', async () => {
       try {
-        const [orders, summary] = await Promise.all([api('/api/pesanan'), api('/api/rekap')]);
+        const orders = activeFilteredRecapRows.length ? activeFilteredRecapRows : await api('/api/pesanan');
+        const summary = await api('/api/rekap');
         const printWindow = window.open('', '_blank');
-        if (!printWindow) return showToast('Izinkan pop-up untuk mencetak nota rekap.');
+        if (!printWindow) return showToast('Izinkan pop-up untuk mencetak rekap.', 'warning');
         const rows = orders.map((order) => `<tr><td>${escapeHtml(order.kode_urut)}</td><td>${escapeHtml(order.event_title)}</td><td>${escapeHtml(order.nama_pemesan)}${order.afiliasi ? ` (${escapeHtml(order.afiliasi)})` : ''}</td><td>${order.total_tiket}</td><td>${formatRupiah(order.total_bayar)}</td><td>${escapeHtml(order.status_bayar)}</td><td>${escapeHtml((order.ticket_numbers || []).map((ticket) => ticket.ticket_code).join(', '))}</td></tr>`).join('');
         printWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Nota Rekap RMC ARENA</title><style>body{font:13px Arial,sans-serif;color:#171717;padding:24px}h1{color:#8f0b0d}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{text-align:left;padding:8px;border:1px solid #ccc}.totals{display:flex;gap:24px;margin-top:14px;font-weight:bold}@media print{body{padding:0}}</style></head><body><h1>RMC ARENA · Nota Rekap</h1><p>Dicetak: ${new Date().toLocaleString('id-ID')}</p><div class="totals"><span>Transaksi: ${summary.total_transaksi}</span><span>Tiket: ${summary.total_tiket}</span><span>Lunas: ${formatRupiah(summary.dana_lunas)}</span><span>Belum lunas: ${formatRupiah(summary.dana_belum_lunas)}</span></div><table><thead><tr><th>Kode</th><th>Event</th><th>Peserta / BC-SF</th><th>Tiket</th><th>Total</th><th>Status</th><th>Nomor Tiket</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>window.print()<\/script></body></html>`);
         printWindow.document.close();
