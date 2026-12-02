@@ -341,11 +341,11 @@ app.get('/admin/event/:id/edit', (req, res, next) => {
 });
 
 function readSessionUser(req) {
-  const cookie = (req.headers.cookie || '').split(';').map((part) => part.trim()).find((part) => part.startsWith('rmc_session='));
   const authorization = req.headers.authorization || '';
-  const token = cookie
-    ? decodeURIComponent(cookie.slice('rmc_session='.length))
-    : authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
+  const cookie = (req.headers.cookie || '').split(';').map((part) => part.trim()).find((part) => part.startsWith('rmc_session='));
+  const bearerToken = authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
+  const cookieToken = cookie ? decodeURIComponent(cookie.slice('rmc_session='.length)) : '';
+  const token = bearerToken || cookieToken;
   if (!token) return null;
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
   return db.prepare(`
