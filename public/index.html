@@ -195,6 +195,7 @@
     .buyer-nav .nav-ticket span{display:block}
     .buyer-nav .nav-ticket.active{background:#ffeb00;color:#b51217;box-shadow:inset 0 0 0 1px #dfb600}
     .buyer-home .buyer-nav .nav-item.active:not(.nav-ticket){background:linear-gradient(#ca1318,#92070b);box-shadow:inset 0 0 0 1px #e43535;color:#fff}
+    .proof-page{width:min(100%,860px);margin:0 auto}.proof-back-button{min-height:40px;margin-bottom:12px;border:0;background:transparent;color:#8e0b10;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;cursor:pointer}.proof-back-button svg{width:18px;height:18px}.proof-page-heading{margin-bottom:14px}.proof-page-heading span{display:block;font-size:24px;font-weight:800;color:#24191a}.proof-page-heading p{margin:5px 0 0;color:#777;font-size:13px}.proof-order-card{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}.proof-order-card>div{min-width:0;padding:14px;border:1px solid #e7dfdc;border-radius:10px;background:#fff}.proof-order-card small,.proof-order-card strong{display:block}.proof-order-card small{margin-bottom:5px;color:#777;font-size:11px}.proof-order-card strong{font-size:14px;overflow-wrap:anywhere}.proof-upload-card{display:grid;gap:12px;padding:18px;border:1px solid #e4dcda;border-radius:12px;background:#fff}.proof-note-field,.proof-file-field{display:grid;gap:6px}.proof-note-field span,.proof-file-field span{font-size:12px;font-weight:700}.proof-note-field textarea{width:100%;min-height:110px;resize:vertical;border:1px solid #cbc4c1;border-radius:8px;padding:10px;font:inherit}.proof-file-field input{width:100%;min-height:44px;padding:6px;border:1px solid #cbc4c1;border-radius:8px;background:#fafafa}.proof-file-field small{color:#777}.proof-submit-button{min-height:46px;border:0;border-radius:8px;background:linear-gradient(115deg,#c51b24,#79070d);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:800}.proof-submit-button svg{width:18px;height:18px}.proof-submit-button:disabled{opacity:.65}@media(max-width:600px){.proof-order-card{grid-template-columns:1fr}.proof-upload-card{padding:14px}}
     .buyer-checkout tbody td{font-weight:400}
     .buyer-checkout .table-wrap th{position:sticky;top:0;z-index:30;background:#991b1b!important;color:#ffffff!important;text-align:center;font-weight:700!important}
     .buyer-checkout tbody tr.highlight{font-weight:400}
@@ -333,7 +334,9 @@
     .contact-socials [role="img"]{width:24px;height:24px;display:grid;place-items:center;color:#1b2233}
     .contact-socials svg{width:23px;height:23px;stroke-width:2}
     .contact-social-letter{font-size:21px;font-weight:800;line-height:1}
-    .account-profile{display:grid;grid-template-columns:96px minmax(0,1fr);gap:22px;align-items:start;max-width:760px;margin:0 auto;padding:12px 0 36px;color:#1b2233}
+    .account-profile{display:grid;grid-template-columns:180px minmax(0,1fr);gap:22px;align-items:center;max-width:760px;margin:0 auto;padding:12px 0 36px;color:#1b2233}
+    .account-profile-avatar{width:180px!important;height:180px!important;border:2px solid #e6d7d7;border-radius:16px!important;background:#f4eeee;color:#8f0b0d}
+    .account-profile-avatar img{border-radius:14px}.account-profile-avatar svg{width:56px;height:56px}.profile-menu-action{cursor:pointer!important;pointer-events:auto!important}.account-profile .profile-menu-action{position:relative;z-index:2;min-height:42px}
     .account-profile-avatar{width:88px;height:88px;border:2px solid #e6d7d7;background:#f4eeee;color:#8f0b0d}
     .account-profile-avatar svg{width:34px;height:34px}
     .account-profile h1{font-size:25px;line-height:1.25;margin:0 0 18px;font-weight:800}
@@ -352,12 +355,12 @@
     .ticket-empty p{margin:0;color:#7a7d85;font-size:15px;line-height:1.5}
     .buyer-session #view-history .section-top{display:none}
     .buyer-session .account-profile{grid-template-columns:128px minmax(0,1fr);gap:28px;padding:24px 0 40px}
-    .buyer-session .account-profile-avatar{width:120px;height:120px;border:3px solid #d4af37;background:#f7eeee;box-shadow:0 5px 16px #500a0e20}
+    .buyer-session .account-profile-avatar{width:180px!important;height:180px!important;border:3px solid #d4af37;border-radius:16px!important;background:#f7eeee;box-shadow:0 5px 16px #500a0e20}
     .buyer-session .account-profile-avatar svg{width:42px;height:42px}
     .buyer-session .account-profile h1{font-size:30px;margin:5px 0 20px}
     .buyer-session .account-profile-line{padding:10px 0;border-bottom:1px solid #e8e3e3;font-size:16px}
-    .buyer-session .account-profile .profile-menu-action{height:44px;margin-top:22px;border-color:#b51217;background:#b51217;color:#fff}
-    @media(max-width:600px){.buyer-session .account-profile{grid-template-columns:minmax(0,1fr);justify-items:center;gap:16px;padding:8px 0 28px;text-align:center}.buyer-session .account-profile-avatar{width:104px;height:104px}.buyer-session .account-profile>div{width:100%;max-width:460px}.buyer-session .account-profile h1{font-size:24px;margin:0 0 18px}.buyer-session .account-profile-line{text-align:left;font-size:15px}.buyer-session .account-profile .profile-menu-action{margin:20px auto 0}}
+    .buyer-session .account-profile .profile-menu-action{position:relative;z-index:5;width:auto;height:44px;min-height:44px;margin-top:22px;border:0;border-radius:8px;background:#b51217!important;color:#fff!important;cursor:pointer;pointer-events:auto!important}.buyer-session .account-profile .profile-menu-action *{pointer-events:none}
+    @media(max-width:600px){.buyer-session .account-profile{grid-template-columns:minmax(0,1fr);justify-items:center;gap:16px;padding:8px 0 28px;text-align:center}.buyer-session .account-profile-avatar{width:160px!important;height:160px!important}.buyer-session .account-profile>div{width:100%;max-width:460px}.buyer-session .account-profile h1{font-size:24px;margin:0 0 18px}.buyer-session .account-profile-line{text-align:left;font-size:15px}.buyer-session .account-profile .profile-menu-action{margin:20px auto 0}}
     .admin-account-page{width:min(100%,1020px);margin:0 auto;padding:4px 0 48px;color:#242126}
     .admin-account-page>h1{margin:0 0 20px;font-size:27px}
     .admin-account-section{padding:18px 0 22px;border-bottom:1px solid #e3dfdc}
@@ -402,7 +405,7 @@
     .settings-logo-row{display:flex;align-items:center;gap:14px;margin-bottom:14px}
     .settings-logo-preview{width:96px;height:64px;object-fit:contain;border:1px solid #ddd;background:#f7f7f7}
     @media(max-width:600px){.admin-account-page>h1{font-size:23px}.admin-account-section-head{align-items:flex-start;flex-direction:column}.admin-account-password-grid{grid-template-columns:1fr;gap:0}.admin-account-row{grid-template-columns:1fr;gap:8px}.admin-account-actions{justify-content:flex-start}}
-    @media(max-width:600px){.contact-page{padding:4px 0 36px}.contact-page h1{font-size:28px;margin-bottom:16px}.contact-page p{font-size:16px;line-height:1.65;margin-bottom:16px}.contact-page .contact-promise{margin-top:18px}.contact-details{gap:12px;margin-top:26px}.contact-detail{grid-template-columns:22px minmax(0,1fr);gap:12px;font-size:16px}.contact-detail svg{width:22px;height:22px}.contact-socials{gap:20px;margin-top:40px}.account-profile{grid-template-columns:72px minmax(0,1fr);gap:15px;padding-top:4px}.account-profile-avatar{width:68px;height:68px}.account-profile h1{font-size:21px;margin-bottom:13px}.account-profile-line{font-size:14px;gap:8px}.ticket-period-tabs button{min-height:46px;padding:0 12px;font-size:13px}.ticket-empty{padding-top:62px}}
+    @media(max-width:600px){.contact-page{padding:4px 0 36px}.contact-page h1{font-size:28px;margin-bottom:16px}.contact-page p{font-size:16px;line-height:1.65;margin-bottom:16px}.contact-page .contact-promise{margin-top:18px}.contact-details{gap:12px;margin-top:26px}.contact-detail{grid-template-columns:22px minmax(0,1fr);gap:12px;font-size:16px}.contact-detail svg{width:22px;height:22px}.contact-socials{gap:20px;margin-top:40px}.account-profile{grid-template-columns:minmax(0,1fr);justify-items:center;gap:16px;padding-top:4px}.account-profile-avatar{width:160px!important;height:160px!important}.account-profile h1{font-size:21px;margin-bottom:13px}.account-profile-line{font-size:14px;gap:8px}.ticket-period-tabs button{min-height:46px;padding:0 12px;font-size:13px}.ticket-empty{padding-top:62px}}
     .bottom-nav.admin-nav{width:min(100%,520px);grid-template-columns:repeat(6,minmax(0,1fr))}
     .admin-nav .nav-item{gap:2px;min-width:0;font-size:11px}
     .class-page-actions{display:flex;justify-content:flex-end;margin-top:14px}
@@ -623,7 +626,7 @@
     .buyer-session .avatar-icon,.buyer-home .avatar-icon,.buyer-checkout .avatar-icon{width:34px!important;height:34px!important}
     .header-popover{top:62px!important;right:12px!important;width:min(300px,calc(100vw - 24px))!important;max-height:min(420px,calc(100dvh - 82px))!important;padding:8px!important;border-radius:8px!important;animation:headerPopoverIn 240ms cubic-bezier(.16,1,.3,1) both}.header-popover.is-closing{animation:headerPopoverOut 220ms ease both}.notification-popover,.profile-popover{transform-origin:top right}@keyframes headerPopoverIn{from{opacity:0;transform:translateY(-8px) translateX(8px)}to{opacity:1;transform:translateY(0) translateX(0)}}@keyframes headerPopoverOut{from{opacity:1;transform:translateY(0) translateX(0)}to{opacity:0;transform:translateY(-6px) translateX(6px)}}
     .header-popover .popover-title{font-size:14px!important;margin:4px 4px 8px!important}.header-popover .notification-item{padding:7px 8px!important}.header-popover .profile-menu-action{min-height:40px!important;padding:7px 8px!important}.profile-edit-dialog{animation:profileDialogIn 280ms cubic-bezier(.16,1,.3,1) both}.profile-edit-dialog.is-closing{animation:profileDialogOut 220ms ease both}@keyframes profileDialogIn{from{opacity:0;transform:scale(.94) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}@keyframes profileDialogOut{from{opacity:1;transform:scale(1) translateY(0)}to{opacity:0;transform:scale(.96) translateY(6px)}}
-    .home-section-heading{display:none!important}.home-event-info{background:linear-gradient(135deg,#9e1016 0%,#6d070b 100%)!important;color:#fff!important}.home-event-card{background:linear-gradient(135deg,#9e1016,#5a0508)!important}.home-event-title{min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important}.home-event-marquee,.home-event-marquee-location{display:block!important;width:100%!important;min-width:0!important;overflow:hidden!important;white-space:nowrap!important}.home-event-meta{min-width:0!important}.home-event-marquee-location{flex:1!important}.home-event-marquee-location>span{display:inline-block!important}.home-event-marquee.is-overflow [data-marquee-track]{display:inline-block!important;min-width:max-content!important;animation:eventMarquee 7s linear infinite!important}.home-event-marquee-location.is-overflow>span{display:inline-block!important;min-width:max-content!important;animation:eventMarqueeLocation 8s linear infinite!important}@keyframes eventMarquee{0%,12%{transform:translateX(0)}88%,100%{transform:translateX(calc(-100% + 180px))}}@keyframes eventMarqueeLocation{0%,12%{transform:translateX(0)}88%,100%{transform:translateX(calc(-100% + 180px))}}
+    .home-section-heading{display:none!important}.home-event-info{background:linear-gradient(135deg,#9e1016 0%,#6d070b 100%)!important;color:#fff!important}.home-event-card{background:linear-gradient(135deg,#9e1016,#5a0508)!important}.home-event-title{min-width:0!important;white-space:nowrap!important}.home-event-marquee,.home-event-marquee-location{display:block!important;width:100%!important;min-width:0!important;overflow:hidden!important;white-space:nowrap!important}.home-event-meta{min-width:0!important}.home-event-marquee-location{flex:1!important}.seamless-track{display:inline-flex!important;width:max-content!important;align-items:center!important}.seamless-track>.marquee-copy{margin-left:48px!important}.home-event-marquee.is-overflow .seamless-track,.home-event-marquee-location.is-overflow .seamless-track{animation:eventMarqueeSeamless 8s linear infinite!important}@keyframes eventMarqueeSeamless{from{transform:translateX(0)}to{transform:translateX(-50%)}}
     @media(max-width:600px){.buyer-session .brand-head,.buyer-checkout .brand-head,.buyer-home .brand-head{height:66px!important;min-height:66px!important;padding:3px 12px!important;grid-template-columns:38px minmax(0,1fr) 82px!important}.buyer-session .brand-logo-image,.buyer-home .brand-logo-image,.buyer-checkout .brand-logo-image{width:78px!important;height:42px!important}.buyer-session .header-popover{top:58px!important}.buyer-session .avatar-icon,.buyer-home .avatar-icon,.buyer-checkout .avatar-icon{width:32px!important;height:32px!important}}
     #classes-body td.col-price .rupiah-number,#classes-body td.col-total .rupiah-number{margin-left:auto!important;text-align:right!important}
     .table-wrap table th{box-sizing:border-box!important}
@@ -777,6 +780,8 @@
         <div id="class-report" hidden></div><div id="participant-report" hidden></div><div id="audit-report" hidden></div>
       </section>
 
+      <section class="view" id="view-proof"><div class="proof-page"><button class="proof-back-button" id="proof-back-history" type="button"><i data-lucide="arrow-left"></i>Kembali ke Riwayat</button><div class="proof-page-heading"><span>Upload Bukti Transfer</span><p>Unggah bukti pembayaran untuk pesanan yang dipilih.</p></div><div class="proof-order-card" id="proof-page-order-card"></div><form class="proof-upload-card" id="proof-page-form"><label class="proof-note-field"><span>Catatan</span><textarea id="proof-page-note" maxlength="2000" placeholder="Tambahkan catatan transfer jika diperlukan"></textarea></label><label class="proof-file-field"><span>Pilih Bukti Transfer</span><input id="proof-page-file" type="file" accept="image/jpeg,image/png,image/webp" required><small>JPG, PNG, atau WebP maksimal 2 MB</small></label><button class="proof-submit-button" type="submit"><i data-lucide="upload"></i>Kirim Bukti Transfer</button></form></div></section>
+
       <section class="view" id="view-guide"><h1 class="page-heading">Panduan Pemesanan</h1><div class="content-panel"><h2>Alur Pemesanan Tiket</h2><ol class="guide-list"><li>Isi nama peserta dan pilih jumlah tiket pada kelas yang diinginkan.</li><li>Periksa total pembayaran, lalu tekan <b>Kirim Pemesanan</b>.</li><li>Transfer ke rekening BRI yang tertera dengan nominal sesuai pesanan.</li><li>Kirim bukti transfer ke WhatsApp panitia maksimal 1 x 24 jam.</li><li>Tiket dinyatakan lunas setelah pembayaran dikonfirmasi panitia.</li></ol><p>Pesanan yang melewati batas konfirmasi dapat dibatalkan. Tiket yang sudah dibeli tidak dapat ditukar atau dikembalikan.</p></div></section>
 
       <section class="view" id="view-contact"><div class="contact-page"><h1>Hubungi Kami</h1><p>Jika Anda memiliki pertanyaan seputar kerja sama atau mengalami kendala terkait tiket, silakan hubungi kami melalui kontak yang tersedia.</p><p class="contact-promise">Tim kami siap membantu Anda sebaik mungkin.</p><div class="contact-details" id="contact-details"></div><div class="contact-socials" id="contact-socials" aria-label="Media sosial"></div></div></section>
@@ -923,6 +928,8 @@
     };
 
     function resolvePageRoute(role, pathname) {
+      const proofMatch = role === 'buyer' ? pathname.match(/^\/riwayat\/upload-bukti\/([0-9]+)$/) : null;
+      if (proofMatch) return { view: 'proof', action: 'proof', orderId: Number(proofMatch[1]), path: pathname };
       const eventEditMatch = role === 'admin' ? pathname.match(/^\/admin\/event\/(\d+)\/edit$/) : null;
       if (eventEditMatch) return { view: 'event-form', action: 'edit-event', eventId: Number(eventEditMatch[1]), path: pathname };
       const routes = role === 'admin' ? adminPageRoutes : buyerPageRoutes;
@@ -1486,7 +1493,9 @@
       const grid = document.getElementById('home-event-grid');
       grid.innerHTML = visibleEvents.map((event, index) => {
         const finished = isEventFinished(event);
-        return `<button class="home-event-card ${finished ? 'is-finished' : ''}" type="button" data-home-event-id="${event.id}" data-event-finished="${finished}" style="--card-delay:${Math.min(index * 70, 490)}ms" aria-label="${finished ? 'Lihat event selesai' : 'Pilih event'} ${escapeHtml(event.title)}"><img src="/event-poster.png" alt="Poster ${escapeHtml(event.title)}">${finished ? '<span class="home-event-status">SELESAI</span>' : ''}<span class="home-event-info"><span class="home-event-marquee" data-marquee><strong class="home-event-title" data-marquee-track>${escapeHtml(event.title)}</strong></span><span class="home-event-meta"><i data-lucide="calendar-days"></i>${escapeHtml(formatEventDate(event.event_date))}</span><span class="home-event-meta"><i data-lucide="map-pin"></i><span class="home-event-marquee-location" data-marquee-location><span data-marquee-track>${escapeHtml(event.location)}</span></span></span></span></button>`;
+        const title = escapeHtml(event.title);
+        const location = escapeHtml(event.location);
+        return `<button class="home-event-card ${finished ? 'is-finished' : ''}" type="button" data-home-event-id="${event.id}" data-event-finished="${finished}" style="--card-delay:${Math.min(index * 70, 490)}ms" aria-label="${finished ? 'Lihat event selesai' : 'Pilih event'} ${escapeHtml(event.title)}"><img src="/event-poster.png" alt="Poster ${escapeHtml(event.title)}">${finished ? '<span class="home-event-status">SELESAI</span>' : ''}<span class="home-event-info"><span class="home-event-marquee" data-marquee><span class="seamless-track" data-marquee-track><strong class="home-event-title">${title}</strong><strong class="home-event-title marquee-copy" aria-hidden="true">${title}</strong></span></span><span class="home-event-meta"><i data-lucide="calendar-days"></i><span>${escapeHtml(formatEventDate(event.event_date))}</span></span><span class="home-event-meta"><i data-lucide="map-pin"></i><span class="home-event-marquee-location" data-marquee-location><span class="seamless-track" data-marquee-track><span>${location}</span><span class="marquee-copy" aria-hidden="true">${location}</span></span></span></span></span></button>`;
       }).join('');
       grid.querySelectorAll('.home-event-card').forEach((card) => {
         card.addEventListener('animationend', () => {
@@ -1976,6 +1985,35 @@
     });
 
     document.getElementById('close-proof-dialog').addEventListener('click', () => document.getElementById('proof-dialog').close());
+    document.getElementById('proof-back-history').addEventListener('click', () => activateView('history'));
+    document.getElementById('proof-page-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const file = document.getElementById('proof-page-file').files[0];
+      if (!file) return showToast('Pilih bukti transfer.', 'warning');
+      if (file.size > 2 * 1024 * 1024) return showToast('Ukuran bukti maksimal 2 MB.', 'warning');
+      const submit = event.currentTarget.querySelector('.proof-submit-button');
+      submit.disabled = true;
+      submit.innerHTML = '<i data-lucide="loader-circle"></i>Memproses...';
+      try {
+        const proof = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+        await api(`/api/pesanan/${event.currentTarget.dataset.orderId}/bukti`, { method: 'POST', body: JSON.stringify({ catatan_transfer: document.getElementById('proof-page-note').value.trim(), bukti_transfer: proof }) });
+        showToast('Bukti transfer berhasil dikirim.', 'success');
+        activateView('history');
+      } catch (error) {
+        console.error('Gagal mengirim bukti transfer:', error);
+        showToast(error.message || 'Bukti transfer gagal dikirim.', 'error');
+      } finally {
+        submit.disabled = false;
+        submit.innerHTML = '<i data-lucide="upload"></i>Kirim Bukti Transfer';
+        if (window.lucide) lucide.createIcons();
+      }
+    });
+
     document.getElementById('proof-payment-form').addEventListener('submit', async (event) => {
       event.preventDefault();
       const file = document.getElementById('proof-payment-file').files[0];
@@ -2040,7 +2078,7 @@
           const assignedTickets = order.status_bayar === 'LUNAS' && order.ticket_numbers?.length ? `<div class="proof-review"><b>Nomor gantangan / tiket</b><div>${order.ticket_numbers.map((ticket) => `${escapeHtml(ticket.ticket_code)} · ${escapeHtml(ticket.owner_name || '-')}`).join('<br>')}</div></div>` : '';
           const proofReview = order.catatan_transfer || order.bukti_transfer ? `<div class="proof-review"><b>Konfirmasi transfer</b>${order.catatan_transfer ? `<p>${escapeHtml(order.catatan_transfer)}</p>` : ''}${order.bukti_transfer ? `<a href="${escapeHtml(order.bukti_transfer)}" target="_blank" rel="noreferrer"><img src="${escapeHtml(order.bukti_transfer)}" alt="Bukti transfer ${escapeHtml(order.kode_urut)}"></a>` : ''}</div>` : '';
           const adminActions = currentUser.role === 'admin' ? `<div class="admin-status-actions">${order.status_bayar === 'BELUM LUNAS' ? `<button class="action-btn" data-approve-payment>Setujui Pembayaran</button><button class="action-btn danger" data-reject-payment>Tolak</button>` : ''}<button class="action-btn danger" data-delete>Hapus</button></div>` : '';
-          const buyerActions = currentUser.role === 'buyer' ? `<div class="buyer-order-actions"><button class="action-btn" data-whatsapp>Konfirmasi WhatsApp</button><button class="action-btn" data-copy-ticket>Salin E-Tiket</button><button class="action-btn" data-print-ticket>Cetak</button></div>${order.status_bayar === 'BATAL' ? '' : `<form class="proof-form" data-proof-form><textarea data-proof-note maxlength="2000" placeholder="Catatan transfer">${escapeHtml(order.catatan_transfer || '')}</textarea><input type="file" data-proof-file accept="image/jpeg,image/png,image/webp"><button class="action-btn" type="submit">Kirim Bukti / Catatan</button></form>`}` : '';
+          const buyerActions = currentUser.role === 'buyer' ? `<div class="buyer-order-actions"><button class="action-btn" data-whatsapp>Konfirmasi WhatsApp</button><button class="action-btn" data-copy-ticket>Salin E-Tiket</button><button class="action-btn" data-print-ticket>Cetak</button>${order.status_bayar === 'BATAL' ? '' : `<button class="action-btn" type="button" data-open-proof>Upload Bukti Transfer</button>`}</div>` : '';
           return `<article class="order-card" data-order-id="${order.id}"><div class="order-top"><div><div class="order-code">${escapeHtml(order.kode_urut)}</div><div class="order-date">${escapeHtml(order.event_title)} · ${escapeHtml(date)}</div></div><span class="status-badge ${statusClass}">${escapeHtml(order.status_bayar)}</span></div><div class="order-person">${escapeHtml(order.nama_pemesan)}${order.afiliasi ? ` · ${escapeHtml(order.afiliasi)}` : ''}${order.no_wa ? ` · ${escapeHtml(order.no_wa)}` : ''}</div><div class="order-lines">${details}<div style="font-weight:800;margin-top:4px">${order.total_tiket} tiket</div></div><div class="order-bottom"><span class="order-total">${formatRupiah(order.total_bayar)}</span>${adminActions}</div>${assignedTickets}${proofReview}${buyerActions}</article>`;
         }).join('');
       }
@@ -2103,6 +2141,11 @@
           const slotLines = order.detail_items.flatMap((item) => (item.slots || []).map((slot) => `Slot ${safeNumber(slot.slot)} ${item.jenis_burung} / ${item.kelas} (${item.gantangan}) - ${slot.nama_pemilik || '-'}${slot.nomor_wa ? ` · WA ${slot.nomor_wa}` : ''}${slot.keterangan ? ` · ${slot.keterangan}` : ''}`));
           const message = [`Konfirmasi pembayaran RMC ARENA`, `Event: ${order.event_title}`, `No. Urut: ${order.kode_urut}`, `Nama pemesan: ${order.nama_pemesan}`, `Status: ${order.status_bayar}`, order.ticket_numbers?.length ? `Nomor tiket: ${order.ticket_numbers.map((ticket) => `${ticket.ticket_code} (${ticket.owner_name || '-'})`).join(', ')}` : '', '', ...slotLines, '', `Jumlah tiket: ${safeNumber(order.total_tiket)}`, `Total: ${formatRupiah(order.total_bayar)}`].filter(Boolean).join('\n');
           window.open(`https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+        }
+        if (event.target.closest('[data-open-proof]')) {
+          window.history.pushState({ path: `/riwayat/upload-bukti/${order.id}` }, '', `/riwayat/upload-bukti/${order.id}`);
+          openProofPage(order);
+          return;
         }
         if (event.target.closest('[data-copy-ticket]')) {
           await navigator.clipboard.writeText(ticketSummary(order));
@@ -2193,6 +2236,31 @@
       } catch (error) { showToast(error.message); }
     });
 
+    async function openProofPageById(orderId) {
+      activateView('proof', false);
+      try {
+        const orders = await api('/api/pesanan');
+        openProofPage(orders.find((order) => Number(order.id) === Number(orderId)));
+      } catch (error) { showToast(error.message, 'error'); }
+    }
+
+    function openProofPage(order) {
+      if (!order) {
+        showToast('Pesanan tidak ditemukan.', 'error');
+        activateView('history');
+        return;
+      }
+      activateView('proof', false);
+      const card = document.getElementById('proof-page-order-card');
+      card.innerHTML = `<div><small>Pesanan</small><strong>${escapeHtml(order.kode_urut)}</strong></div><div><small>Event</small><strong>${escapeHtml(order.event_title || '-')}</strong></div><div><small>Total</small><strong>${formatRupiah(order.total_bayar)}</strong></div>`;
+      const form = document.getElementById('proof-page-form');
+      form.dataset.orderId = String(order.id);
+      document.getElementById('proof-page-note').value = order.catatan_transfer || '';
+      document.getElementById('proof-page-file').value = '';
+      pushPageSlug(`/riwayat/upload-bukti/${order.id}`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     function activateView(viewName, updateUrl = true) {
       startTopLoading();
       document.querySelectorAll('.view').forEach((view) => {
@@ -2216,7 +2284,7 @@
       } else if (window.location.pathname && !/^\/(login|admin\/login|daftar)$/.test(window.location.pathname)) {
         saveActiveRoute(currentUser.role, window.location.pathname);
       }
-      const titles = { home: 'BERANDA', order: currentUser.role === 'admin' ? 'MANAJEMEN EVENT' : 'FORM PEMESANAN TIKET', history: currentUser.role === 'admin' ? 'REKAP PEMBAYARAN' : 'RIWAYAT PESANAN', guide: 'PANDUAN PEMESANAN', contact: 'KONTAK PANITIA', profile: 'PROFIL RMC ARENA', accounts: 'KELOLA AKUN', classes: 'KELOLA KELAS', settings: 'PENGATURAN ADMIN', 'event-form': 'TAMBAH EVENT', 'master-data': 'MASTER DATA' };
+      const titles = { home: 'BERANDA', order: currentUser.role === 'admin' ? 'MANAJEMEN EVENT' : 'FORM PEMESANAN TIKET', history: currentUser.role === 'admin' ? 'REKAP PEMBAYARAN' : 'RIWAYAT PESANAN', proof: 'UPLOAD BUKTI TRANSFER', guide: 'PANDUAN PEMESANAN', contact: 'KONTAK PANITIA', profile: 'PROFIL RMC ARENA', accounts: 'KELOLA AKUN', classes: 'KELOLA KELAS', settings: 'PENGATURAN ADMIN', 'event-form': 'TAMBAH EVENT', 'master-data': 'MASTER DATA' };
       document.getElementById('ribbon-title').textContent = titles[viewName];
       document.getElementById('history-heading').textContent = currentUser.role === 'admin' ? 'Rekap Pembayaran' : 'Riwayat Pesanan';
       if (viewName === 'home' && currentUser.role === 'admin') loadAdminDashboard().catch((error) => showToast(error.message));
@@ -2231,13 +2299,19 @@
         document.getElementById('profile-summary-address').textContent = currentUser.address || 'Alamat belum diisi';
         loadHeaderProfile().catch((error) => showToast(error.message));
       }
-      if (viewName === 'settings' && currentUser.role === 'admin') document.getElementById('admin-profile-name').value = currentUser.display_name || '';
+      if (viewName === 'settings' && currentUser.role === 'admin') {
+        const profileName = document.getElementById('admin-profile-name');
+        if (profileName) profileName.value = currentUser.display_name || '';
+      }
       if (viewName === 'history') {
         reportMode = 'orders';
         document.querySelectorAll('#admin-report-tabs [data-report]').forEach((item) => item.classList.toggle('active', item.dataset.report === 'orders'));
         loadHistory().catch((error) => showToast(error.message));
       }
       if (viewName === 'accounts' && currentUser.role === 'admin') loadAdminAccounts().catch((error) => showToast(error.message));
+      if (viewName === 'proof' && currentUser.role === 'buyer') {
+        document.getElementById('buyer-nav').hidden = false;
+      }
       document.getElementById('admin-sidebar').classList.remove('is-open');
       document.getElementById('admin-sidebar-backdrop').classList.remove('is-open');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2269,6 +2343,7 @@
       reportMode = 'orders';
       activateView(route.view, false);
       setActiveAdminRoute(route);
+      if (route.action === 'proof') openProofPageById(route.orderId);
       if (route.reportMode === 'logs') {
         reportMode = 'logs';
         document.querySelectorAll('#admin-report-tabs [data-report]').forEach((item) => item.classList.toggle('active', item.dataset.report === 'logs'));
@@ -2323,12 +2398,12 @@
       const error = document.getElementById('popover-profile-error');
       error.textContent = '';
       const isAdmin = currentUser.role === 'admin';
-      document.querySelector('.profile-photo-row').hidden = isAdmin;
-      document.getElementById('popover-profile-wa').closest('.popover-field').hidden = isAdmin;
-      document.getElementById('popover-profile-address').closest('.popover-field').hidden = isAdmin;
-      document.getElementById('popover-profile-pin').closest('.popover-field').hidden = isAdmin;
+      const photoRow = document.querySelector('.profile-photo-row'); if (photoRow) photoRow.hidden = isAdmin;
+      const waField = document.getElementById('popover-profile-wa')?.closest('.popover-field'); if (waField) waField.hidden = isAdmin;
+      const addressField = document.getElementById('popover-profile-address')?.closest('.popover-field'); if (addressField) addressField.hidden = isAdmin;
+      const pinField = document.getElementById('popover-profile-pin')?.closest('.popover-field'); if (pinField) pinField.hidden = isAdmin;
       if (isAdmin) {
-        document.getElementById('popover-profile-name').value = currentUser.display_name || '';
+        const nameEl = document.getElementById('popover-profile-name'); if (nameEl) nameEl.value = currentUser.display_name || '';
       } else {
         try { await loadHeaderProfile(); }
         catch (requestError) { error.textContent = requestError.message; }
@@ -2388,44 +2463,53 @@
       event.preventDefault();
       const error = document.getElementById('popover-profile-error');
       error.textContent = '';
-      const pin = document.getElementById('popover-profile-pin').value.trim();
+      const pinEl = document.getElementById('popover-profile-pin');
+      const pin = pinEl ? pinEl.value.trim() : '';
       if (pin && !/^\d{4,6}$/.test(pin)) {
         error.textContent = 'PIN harus terdiri dari 4 sampai 6 angka.';
         return;
       }
       try {
         if (currentUser.role === 'admin') {
+          const nameEl = document.getElementById('popover-profile-name');
           const result = await api('/api/admin/profile', { method: 'PATCH', body: JSON.stringify({
-            nama_lengkap: document.getElementById('popover-profile-name').value.trim(),
+            nama_lengkap: nameEl ? nameEl.value.trim() : '',
             password_sekarang: '',
             password_baru: ''
           }) });
           currentUser = { ...currentUser, ...result.user };
-          document.getElementById('account-chip').textContent = currentUser.display_name;
-          profileEditDialog.close();
+          const accountChip = document.getElementById('account-chip'); if (accountChip) accountChip.textContent = currentUser.display_name;
+          saveLoginSession(localStorage.getItem('rmc_auth_token'), currentUser);
+          closeProfileEditor();
           showToast('Profil panitia berhasil diperbarui.');
           return;
         }
+        const nameEl = document.getElementById('popover-profile-name');
+        const waEl = document.getElementById('popover-profile-wa');
+        const addressEl = document.getElementById('popover-profile-address');
+        const address = addressEl ? addressEl.value.trim() : '';
+        if (!address) { error.textContent = 'Alamat wajib diisi.'; return; }
         const result = await api('/api/auth/profile', { method: 'PATCH', body: JSON.stringify({
-          nama_lengkap: document.getElementById('popover-profile-name').value.trim(),
-          no_wa: document.getElementById('popover-profile-wa').value.trim(),
-          alamat: document.getElementById('popover-profile-address').value.trim(),
+          nama_lengkap: nameEl ? nameEl.value.trim() : '',
+          no_wa: waEl ? waEl.value.trim() : '',
+          alamat: address,
           foto_data: pendingProfilePhoto,
           pin
         }) });
         currentUser = result.user;
         pendingProfilePhoto = '';
-        document.getElementById('popover-profile-pin').value = '';
-        document.getElementById('popover-profile-pin').placeholder = 'PIN sudah diatur; kosongkan jika tidak diubah';
-        document.getElementById('account-chip').textContent = currentUser.display_name;
-        document.getElementById('customer-name').value = currentUser.display_name;
-        document.getElementById('customer-wa').value = currentUser.no_wa;
+        if (pinEl) pinEl.value = '';
+        if (pinEl) pinEl.placeholder = 'PIN sudah diatur; kosongkan jika tidak diubah';
+        const accountChip = document.getElementById('account-chip'); if (accountChip) accountChip.textContent = currentUser.display_name;
+        setValue('customer-name', currentUser.display_name || '');
+        setValue('customer-wa', currentUser.no_wa || '');
         document.getElementById('profile-summary-name').textContent = currentUser.display_name;
         document.getElementById('profile-summary-phone').textContent = currentUser.no_wa || 'Nomor HP belum diisi';
         document.getElementById('profile-summary-address').textContent = currentUser.address || 'Alamat belum diisi';
         setProfilePhoto(currentUser.photo_data || '');
-        document.getElementById('profile-photo-input').value = '';
-        profileEditDialog.close();
+        const photoInput = document.getElementById('profile-photo-input'); if (photoInput) photoInput.value = '';
+        saveLoginSession(localStorage.getItem('rmc_auth_token'), currentUser);
+        closeProfileEditor();
         showToast('Profil berhasil diperbarui.');
       } catch (requestError) { error.textContent = requestError.message; }
     });
@@ -2558,7 +2642,7 @@
       const waDigits = wa.replace(/\D/g, '').replace(/^0/, '62');
       document.getElementById('contact-details').innerHTML = `<a class="contact-detail" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}" target="_blank" rel="noreferrer"><i data-lucide="house"></i><span>${escapeHtml(address)}</span></a><a class="contact-detail" href="https://wa.me/${encodeURIComponent(waDigits)}" target="_blank" rel="noreferrer"><i data-lucide="message-circle"></i><span>${escapeHtml(wa)}</span></a><a class="contact-detail" href="mailto:${escapeHtml(email)}"><i data-lucide="mail"></i><span>${escapeHtml(email)}</span></a>`;
       const socials = [
-        identity.instagram ? ['Instagram', identity.instagram, 'camera'] : null,
+        identity.instagram ? ['Instagram', identity.instagram, 'instagram'] : null,
         identity.facebook ? ['Facebook', identity.facebook, 'facebook'] : null,
         identity.tiktok ? ['TikTok', identity.tiktok, 'music-2'] : null,
         identity.youtube ? ['YouTube', identity.youtube, 'play'] : null
@@ -2926,11 +3010,13 @@
       const errorBox = document.getElementById('register-error');
       errorBox.textContent = '';
       try {
+        const address = document.getElementById('register-address')?.value.trim() || '';
+        if (!address) throw new Error('Alamat wajib diisi.');
         const result = await api('/api/auth/register', { method: 'POST', body: JSON.stringify({
           nama_lengkap: document.getElementById('register-name').value.trim(),
           no_wa: `+62${document.getElementById('register-wa').value}`,
           pin: document.getElementById('register-pin').value,
-          alamat: document.getElementById('register-address').value.trim()
+          alamat: address
         }) });
         if (result.token) saveLoginSession(result.token, result.user);
         currentUser = result.user;
@@ -3004,6 +3090,7 @@
       reportMode = 'orders';
       activateView(route.view, false);
       setActiveAdminRoute(route);
+      if (route.action === 'proof') openProofPageById(route.orderId);
       if (route.reportMode === 'logs') {
         reportMode = 'logs';
         document.querySelectorAll('#admin-report-tabs [data-report]').forEach((item) => item.classList.toggle('active', item.dataset.report === 'logs'));
