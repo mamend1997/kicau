@@ -12,9 +12,15 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
     :root{--red:#b51217;--deep:#400506;--gold:#d4af37;--ink:#17191c;--paper:#f6f5f2;--line:#c9c9c9}
-    html{overflow-y:scroll}
+    html{overflow-x:hidden;overflow-y:scroll}
     *{box-sizing:border-box}
-    body{margin:0;background:#e8e7e4;color:#181818;font-family:Inter,Arial,sans-serif}
+    body{margin:0;background:#e8e7e4;color:#181818;font-family:Inter,Arial,sans-serif;overflow-x:hidden}
+    #top-loading-bar{position:fixed;top:0;left:0;z-index:9999;width:0;height:3px;opacity:0;pointer-events:none;background:linear-gradient(90deg,#facc15 0%,#f97316 55%,#ef4444 100%);box-shadow:0 0 10px #ef4444aa;transition:width 180ms ease-out,opacity 220ms ease}
+    #top-loading-bar::after{content:"";position:absolute;inset:0 0 0 auto;width:70px;background:linear-gradient(90deg,transparent,#fff9);animation:loadingShimmer 700ms linear infinite}
+    #top-loading-bar.is-active{opacity:1}
+    @keyframes loadingShimmer{to{transform:translateX(70px)}}
+    @keyframes zoomIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+    .view.page-enter,.admin-session .content-panel.page-enter,.event-page-class-row.is-new,.class-management-row.is-new{animation:zoomIn 360ms cubic-bezier(.16,1,.3,1) both}
     button,input{font:inherit}
     button{touch-action:manipulation}
     .app-shell{width:min(100%,520px);min-height:100dvh;margin:0 auto;background:var(--paper);box-shadow:0 0 32px #0002;padding-bottom:76px;position:relative}.app-shell.auth-locked{display:none}
@@ -516,7 +522,7 @@
       .admin-session main{padding:30px 34px 42px;min-height:calc(100dvh - 66px)}
       .admin-session #admin-nav{display:none}
     }
-    @media(max-width:899px){
+    @media(max-width:1023px){
       .admin-session .admin-sidebar{display:none}
       .admin-session main{padding:18px 14px 104px}
       .admin-session #admin-nav{width:calc(100% - 20px);height:82px;bottom:8px;padding:5px 3px max(5px,env(safe-area-inset-bottom));grid-template-columns:repeat(6,minmax(0,1fr));border-radius:10px;background:#fff;color:#465267;box-shadow:0 4px 24px #1f2c4430}
@@ -551,6 +557,43 @@
       .admin-event-classes-form>.event-classes-head h2{font-size:15px}
     }
     @media(max-width:380px){.admin-session #admin-nav .nav-item{font-size:7px}.admin-session #admin-nav .nav-item svg{width:17px;height:17px}.admin-dashboard-heading .admin-primary-button{min-height:38px;padding:0 9px;font-size:11px}.master-data-row.master-data-edit-form{grid-template-columns:minmax(0,1fr)}.master-data-edit-form>div{justify-content:flex-end}}
+    .admin-sidebar-backdrop{display:none}
+    @media(max-width:1023px){
+      .admin-session{overflow-x:hidden}
+      .admin-session .brand-head{grid-template-columns:44px minmax(0,1fr) auto!important;padding:8px 12px!important}
+      .admin-session #header-menu{display:grid!important;visibility:visible!important;pointer-events:auto!important;width:44px;height:44px;place-items:center;border:0;border-radius:6px;color:#384152!important;background:transparent}
+      .admin-session .brand-lockup{display:flex!important;justify-content:flex-start}
+      .admin-session .brand-logo-image{width:116px!important;height:40px!important}
+      .admin-session .admin-sidebar{position:fixed;inset:0 auto 0 0;z-index:60;width:min(278px,84vw);padding:18px 12px;transform:translateX(-105%);transition:transform 260ms cubic-bezier(.16,1,.3,1);display:flex;flex-direction:column;background:linear-gradient(180deg,#b8141c,#4a0508);color:#fff;box-shadow:12px 0 32px #0004}
+      .admin-session .admin-sidebar.is-open{transform:translateX(0)}
+      .admin-sidebar-backdrop{position:fixed;inset:0;z-index:55;background:#1f11128c;opacity:0;pointer-events:none;transition:opacity 220ms ease}
+      .admin-sidebar-backdrop.is-open{display:block;opacity:1;pointer-events:auto}
+      .admin-sidebar-brand{height:62px;padding:0 10px 18px;display:flex;align-items:center;gap:11px;color:#fff;text-decoration:none;font-size:15px;font-weight:800}
+      .admin-sidebar-brand img{width:42px;height:42px;object-fit:contain}
+      .admin-sidebar-nav{display:grid;gap:5px;margin-top:12px}
+      .admin-sidebar .nav-item{width:100%;height:46px;padding:0 12px;display:flex;align-items:center;gap:12px;border:0;border-radius:5px;background:transparent;color:#fbe9ea;text-align:left;font-size:13px;font-weight:700}
+      .admin-sidebar .nav-item svg{width:19px;height:19px}
+      .admin-sidebar .nav-item.active{background:#ffffff24;box-shadow:inset 3px 0 0 #f6d46a}
+      .admin-page-heading,.admin-dashboard-heading{flex-wrap:nowrap}
+      .admin-page-heading>button,.admin-page-heading>.admin-text-button{max-width:48%;text-align:right}
+      .event-page-actions{position:sticky;bottom:8px;z-index:5;display:flex;justify-content:flex-end;padding:10px 0;background:linear-gradient(transparent,#faf7f7 24%)}
+      .event-page-actions .admin-primary-button{min-height:44px}
+    }
+    @media(max-width:767px){
+      .event-input-grid{grid-template-columns:1fr!important}
+      .event-page-class-row{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+      .event-page-class-row label{min-width:0}
+      .event-page-class-row label:nth-child(3){grid-column:1/-1}
+      .event-page-row-actions{grid-column:1/-1}
+      .event-page-row-actions .admin-icon-button{min-height:40px}
+      .event-page-row-actions .admin-icon-button span{display:inline}
+      .admin-event-details-form input,.event-input-grid input,.event-page-class-row input,.event-page-class-row select{height:44px}
+      .admin-page-heading{align-items:flex-start!important}
+      .admin-page-heading h1{font-size:20px!important}
+      .admin-page-heading p{font-size:12px}
+      .admin-primary-button,.admin-danger-button,.admin-text-button{min-height:40px!important}
+    }
+    @media(prefers-reduced-motion:reduce){#top-loading-bar,.view.page-enter,.admin-session .content-panel.page-enter,.event-page-class-row.is-new,.class-management-row.is-new{animation:none!important;transition:none!important}}
     .confirm-action-dialog{width:min(92vw,430px);border:0;border-radius:8px;padding:0;box-shadow:0 18px 56px #0005;color:#20191a}
     .confirm-action-dialog::backdrop{background:#1b0809a8}
     .confirm-action-content{padding:24px}
@@ -573,6 +616,8 @@
   </style>
 </head>
 <body>
+  <div id="top-loading-bar" aria-hidden="true"></div>
+  <div class="admin-sidebar-backdrop" id="admin-sidebar-backdrop" aria-hidden="true"></div>
   <div class="app-shell">
     <aside class="admin-sidebar" id="admin-sidebar" aria-label="Navigasi admin">
       <a class="admin-sidebar-brand" href="/admin/beranda" aria-label="RMC Arena Beranda"><img src="/rmc-arena-logo.png" alt=""><span>RMC ARENA</span></a>
@@ -871,32 +916,55 @@
     document.getElementById('cancel-action-confirm').addEventListener('click', () => document.getElementById('confirm-action-dialog').close('cancel'));
     document.getElementById('accept-action-confirm').addEventListener('click', () => document.getElementById('confirm-action-dialog').close('confirm'));
 
+    let loadingRequests = 0;
+    let loadingTimer = null;
+    function startTopLoading() {
+      loadingRequests += 1;
+      clearTimeout(loadingTimer);
+      const bar = document.getElementById('top-loading-bar');
+      bar.classList.add('is-active');
+      bar.style.width = loadingRequests === 1 ? '18%' : bar.style.width;
+      requestAnimationFrame(() => { if (bar.style.width === '18%') bar.style.width = '68%'; });
+    }
+    function finishTopLoading(force = false) {
+      loadingRequests = Math.max(0, loadingRequests - (force ? loadingRequests : 1));
+      if (loadingRequests > 0) return;
+      clearTimeout(loadingTimer);
+      const bar = document.getElementById('top-loading-bar');
+      bar.style.width = '100%';
+      loadingTimer = setTimeout(() => { bar.classList.remove('is-active'); bar.style.width = '0'; }, 260);
+    }
     async function api(url, options = {}) {
-      const token = localStorage.getItem('rmc_auth_token') || loadLoginSession()?.token;
-      const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
-      if (token) headers.Authorization = `Bearer ${token}`;
-      let response;
+      startTopLoading();
       try {
-        response = await fetch(url, { ...options, headers, credentials: 'include' });
-      } catch (error) {
-        const networkError = new Error('Koneksi ke server terganggu. Sesi login akan dipertahankan.');
-        networkError.status = 0;
-        networkError.network = true;
-        throw networkError;
+        const token = localStorage.getItem('rmc_auth_token') || loadLoginSession()?.token;
+        const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+        if (token) headers.Authorization = `Bearer ${token}`;
+        let response;
+        try {
+          response = await fetch(url, { ...options, headers, credentials: 'include' });
+        } catch (error) {
+          const networkError = new Error('Koneksi ke server terganggu. Sesi login akan dipertahankan.');
+          networkError.status = 0;
+          networkError.network = true;
+          throw networkError;
+        }
+        const contentType = response.headers.get('content-type') || '';
+        let data = null;
+        if (contentType.includes('application/json')) {
+          data = await response.json().catch(() => null);
+        } else {
+          await response.text().catch(() => '');
+        }
+        if (!response.ok) {
+          const requestError = new Error(data?.error || (response.status >= 500 ? 'Server sedang bermasalah. Sesi login dipertahankan.' : 'Terjadi kesalahan.'));
+          requestError.status = response.status;
+          throw requestError;
+        }
+        return data;
+      } finally {
+        finishTopLoading();
       }
-      const contentType = response.headers.get('content-type') || '';
-      let data = null;
-      if (contentType.includes('application/json')) {
-        data = await response.json().catch(() => null);
-      } else {
-        await response.text().catch(() => '');
-      }
-      if (!response.ok) {
-        const requestError = new Error(data?.error || (response.status >= 500 ? 'Server sedang bermasalah. Sesi login dipertahankan.' : 'Terjadi kesalahan.'));
-        requestError.status = response.status;
-        throw requestError;
-      }
-      return data;
     }
 
     function setProfilePhoto(photoData) {
@@ -1143,6 +1211,8 @@
       row.dataset.isHighlight = values.is_highlight ? '1' : '0';
       row.innerHTML = `<label><span>Jenis Burung</span><select data-event-field="jenis_burung" required>${masterDataOptions('bird', values.jenis_burung || '')}</select></label><label><span>Nama Kelas</span><select data-event-field="kelas" required>${masterDataOptions('class', values.kelas || '')}</select></label><label><span>Gantangan</span><select data-event-field="gantangan" required>${masterDataOptions('gantangan', values.gantangan || '')}</select></label><label><span>Harga</span><input class="price-input" data-price-input data-event-field="harga" type="text" inputmode="numeric" maxlength="15" value="${formatPriceInput(values.harga ?? 55000)}" required></label><label><span>Kuota</span><input data-event-field="kuota" type="number" min="${row.dataset.sold}" max="1000000" value="${Number(values.kuota ?? 50)}" required></label><div class="event-page-row-actions"><button class="admin-icon-button" type="button" data-duplicate-event-class title="Duplikat Kelas" aria-label="Duplikat kelas"><i data-lucide="copy"></i><span>Duplikat Kelas</span></button><button class="admin-icon-button danger" type="button" data-remove-event-class title="Hapus kelas" aria-label="Hapus kelas"><i data-lucide="trash-2"></i></button></div>`;
       document.getElementById('event-page-class-rows').append(row);
+      row.classList.add('is-new');
+      setTimeout(() => row.classList.remove('is-new'), 400);
       lucide.createIcons();
       return row;
     }
@@ -1846,7 +1916,16 @@
     });
 
     function activateView(viewName, updateUrl = true) {
-      document.querySelectorAll('.view').forEach((view) => view.classList.toggle('active', view.id === `view-${viewName}`));
+      startTopLoading();
+      document.querySelectorAll('.view').forEach((view) => {
+        const active = view.id === `view-${viewName}`;
+        view.classList.toggle('active', active);
+        view.classList.remove('page-enter');
+        if (active) {
+          void view.offsetWidth;
+          view.classList.add('page-enter');
+        }
+      });
       const activeNavView = viewName === 'event-form' ? 'order' : viewName;
       document.querySelectorAll('.nav-item').forEach((item) => item.classList.toggle('active', item.dataset.view === activeNavView));
       document.querySelector('.app-shell').classList.toggle('buyer-session', currentUser?.role === 'buyer');
@@ -1876,7 +1955,10 @@
         loadHistory().catch((error) => showToast(error.message));
       }
       if (viewName === 'accounts' && currentUser.role === 'admin') loadAdminAccounts().catch((error) => showToast(error.message));
+      document.getElementById('admin-sidebar').classList.remove('is-open');
+      document.getElementById('admin-sidebar-backdrop').classList.remove('is-open');
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      setTimeout(() => finishTopLoading(), 380);
     }
     document.querySelectorAll('.bottom-nav').forEach((nav) => nav.addEventListener('click', (event) => {
       const action = event.target.closest('[data-action]');
@@ -1931,9 +2013,18 @@
       else showBuyerLogin();
     });
     document.getElementById('header-menu').addEventListener('click', () => {
-      if (currentUser.role === 'admin') openNewEventPage();
-      else if (!document.getElementById('view-home').classList.contains('active')) activateView('home');
+      if (currentUser.role === 'admin') {
+        const sidebar = document.getElementById('admin-sidebar');
+        const backdrop = document.getElementById('admin-sidebar-backdrop');
+        const open = !sidebar.classList.contains('is-open');
+        sidebar.classList.toggle('is-open', open);
+        backdrop.classList.toggle('is-open', open);
+      } else if (!document.getElementById('view-home').classList.contains('active')) activateView('home');
       else document.getElementById('home-search').focus();
+    });
+    document.getElementById('admin-sidebar-backdrop').addEventListener('click', () => {
+      document.getElementById('admin-sidebar').classList.remove('is-open');
+      document.getElementById('admin-sidebar-backdrop').classList.remove('is-open');
     });
     document.getElementById('profile-menu-trigger').addEventListener('click', () => {
       const dropdown = document.getElementById('profile-dropdown');
