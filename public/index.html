@@ -778,6 +778,7 @@
         <div class="admin-account-page admin-event-form-page">
           <div class="admin-page-heading"><div><h1>Tambah Event</h1><p>Isi informasi kegiatan dan daftar kelas beserta kuotanya.</p></div><button class="admin-text-button" type="button" data-back-events><i data-lucide="arrow-left"></i>Kembali ke Event</button></div>
           <form id="new-event-page-form">
+            <label id="event-page-status-field" hidden><span>Status Event</span><select name="status"><option value="ACTIVE">Aktif</option><option value="INACTIVE">Belum aktif</option></select></label>
             <section class="content-panel admin-event-details-form"><h2>Informasi Kegiatan</h2><label><span>Nama Kegiatan</span><input name="title" maxlength="140" required></label><div class="event-input-grid"><label><span>Tanggal Pelaksanaan</span><input name="event_date" type="date" required></label><label><span>Lokasi Kegiatan</span><input name="location" maxlength="220" required></label></div><label class="event-full-field"><span>Catatan Event / Info Jadwal (opsional)</span><textarea name="catatan_event" maxlength="2000" placeholder="Contoh: istirahat 12.00-13.00, pendaftaran ulang pukul 08.00, aturan lomba..."></textarea></label><label class="event-banner-field"><span>Upload Banner Event</span><input id="event-page-banner-input" type="file" accept="image/jpeg,image/png,image/webp"></label><div class="event-banner-preview"><img id="event-page-banner-preview" alt="Pratinjau banner event" hidden></div><div class="event-supporting-section"><div class="event-supporting-head"><h3>Upload Gambar Pendukung</h3><button type="button" class="admin-primary-button" id="event-page-add-supporting"><i data-lucide="plus"></i>Tambah Gambar</button></div><div class="event-supporting-grid" id="event-page-supporting-grid"></div></div></section>
             <section class="content-panel admin-event-classes-form"><div class="event-classes-head"><h2>Daftar Kelas dan Kuota</h2><button class="admin-primary-button" id="event-page-add-class" type="button"><i data-lucide="plus"></i>Tambah Kelas</button></div><div id="event-page-class-rows"></div><p class="master-data-hint" id="event-master-data-hint" hidden><span>Tambahkan pilihan terlebih dahulu di menu Master Data.</span><button class="admin-text-button" data-go-master-data type="button">Buka Master Data</button></p></section>
             <div class="event-page-actions"><button class="admin-primary-button" type="submit"><i data-lucide="save"></i>Simpan Event</button></div>
@@ -1448,12 +1449,15 @@
       const subtitle = document.querySelector('#view-event-form .admin-page-heading p');
       const submit = form.querySelector('[type="submit"]');
       if (eventFormMode === 'edit' && eventFormEventId) {
+        document.getElementById('event-page-status-field').hidden = false;
         const events = await api('/api/events');
         const eventItem = events.find((item) => item.id === eventFormEventId);
         if (!eventItem) throw new Error('Event tidak ditemukan.');
         form.elements.title.value = eventItem.title;
         form.elements.event_date.value = eventItem.event_date;
         form.elements.location.value = eventItem.location;
+        form.elements.status.value = eventItem.is_active ? 'ACTIVE' : 'INACTIVE';
+        form.elements.status.querySelector('[value="ACTIVE"]').disabled = Boolean(eventItem.is_archived) || eventItem.event_date < localDateString();
         pendingEventBanner = eventItem.banner_data || '';
         pendingSupportingImages = getSavedSupportingImages(eventItem);
         while (pendingSupportingImages.length < 2) pendingSupportingImages.push('');
@@ -1488,6 +1492,9 @@
           keterangan: item.keterangan || ''
         }));
       } else {
+        document.getElementById('event-page-status-field').hidden = true;
+        form.elements.status.value = 'ACTIVE';
+        form.elements.status.querySelector('[value="ACTIVE"]').disabled = false;
         pendingEventBanner = '';
         pendingSupportingImages = ['', ''];
         pendingPosterBrosur = '';
@@ -1650,7 +1657,7 @@
       });
       submit.disabled = true;
       try {
-        const eventDetails = { title: formData.get('title').trim(), event_date: formData.get('event_date'), location: formData.get('location').trim(), banner_data: pendingEventBanner, poster_brosur_data: pendingSupportingImages[0] || '', poster_jadwal_data: pendingSupportingImages[1] || '', supporting_images_data: pendingSupportingImages, catatan_event: formData.get('catatan_event')?.trim() || '', classes: eventClasses };
+        const eventDetails = { title: formData.get('title').trim(), event_date: formData.get('event_date'), location: formData.get('location').trim(), status: form.elements.status.value, banner_data: pendingEventBanner, poster_brosur_data: pendingSupportingImages[0] || '', poster_jadwal_data: pendingSupportingImages[1] || '', supporting_images_data: pendingSupportingImages, catatan_event: formData.get('catatan_event')?.trim() || '', classes: eventClasses };
         const result = eventFormMode === 'edit'
           ? await api(`/api/events/${eventFormEventId}`, { method: 'PATCH', body: JSON.stringify(eventDetails) })
           : await api('/api/events', { method: 'POST', body: JSON.stringify(eventDetails) });
@@ -3494,12 +3501,14 @@
         return;
       }
       const orderId = Number(row.dataset.dashboardOrderId);
-      const order = (await api('/api/pesanan')).find((item) => item.id === orderId);
-      if (!order) return;
-      if (!await confirmAction('Konfirmasi Pembayaran?', `Pesanan ${order.kode_urut} · ${order.nama_pemesan || '-'} · ${formatRupiah(order.total_bayar)}`, 'Konfirmasi')) return;
-      await api(`/api/pesanan/${orderId}/status`, { method: 'PATCH', body: JSON.stringify({ status_bayar: 'LUNAS' }) });
-      await loadAdminDashboard();
-      showToast('Pembayaran berhasil dikonfirmasi.');
+      try {
+        const order = (await api('/api/pesanan')).find((item) => item.id === orderId);
+        if (!order) return;
+        if (!await confirmAction('Konfirmasi Pembayaran?', `Pesanan ${order.kode_urut} · ${order.nama_pemesan || '-'} · ${formatRupiah(order.total_bayar)}`, 'Konfirmasi')) return;
+        await api(`/api/pesanan/${orderId}/status`, { method: 'PATCH', body: JSON.stringify({ status_bayar: 'LUNAS' }) });
+        await loadAdminDashboard();
+        showToast('Pembayaran berhasil dikonfirmasi.');
+      } catch (error) { showToast(error.message, 'error'); }
     });
     document.getElementById('add-event-list').addEventListener('click', openNewEventPage);
     document.querySelectorAll('[data-back-events]').forEach((button) => button.addEventListener('click', () => activateView('order')));

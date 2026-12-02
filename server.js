@@ -1180,11 +1180,14 @@ app.patch('/api/events/:id', requireRole('admin'), (req, res) => {
   if (bannerData && (!/^data:image\/webp;base64,/i.test(bannerData) || bannerData.length > 3_000_000)) return res.status(400).json({ error: 'Banner event tidak valid atau terlalu besar.' });
   const currentEvent = db.prepare('SELECT * FROM events WHERE id = ?').get(eventId);
   if (!currentEvent) return res.status(404).json({ error: 'Event tidak ditemukan.' });
+  const eventStatus = req.body.status === undefined ? null : typeof req.body.status === 'string' ? req.body.status.trim().toUpperCase() : '';
+  if (eventStatus !== null && !['ACTIVE', 'INACTIVE'].includes(eventStatus)) return res.status(400).json({ error: 'Status event tidak valid.' });
   const maxTickets = Number(req.body.max_tickets_per_order ?? currentEvent.max_tickets_per_order);
   const holdMinutes = Number(req.body.hold_minutes ?? currentEvent.hold_minutes);
   if (!title || title.length > 140 || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || !location || location.length > 220 || !Number.isSafeInteger(maxTickets) || maxTickets < 1 || maxTickets > 999 || !Number.isSafeInteger(holdMinutes) || holdMinutes < 5 || holdMinutes > 10080) {
     return res.status(400).json({ error: 'Judul, tanggal, atau lokasi event tidak valid.' });
   }
+  if (eventStatus === 'ACTIVE' && (currentEvent.is_archived || eventDate < currentLocalDate())) return res.status(409).json({ error: 'Event yang sudah selesai dan diarsipkan tidak dapat diaktifkan.' });
   const classRows = req.body.classes;
   const currentClasses = classRows === undefined ? [] : db.prepare('SELECT * FROM kelas_lomba WHERE event_id = ? ORDER BY no_urut').all(eventId);
   const currentClassesById = new Map(currentClasses.map((item) => [item.id, item]));
@@ -1231,7 +1234,7 @@ app.patch('/api/events/:id', requireRole('admin'), (req, res) => {
       if (sold > 0 || ticketCount > 0) return res.status(409).json({ error: `Kelas ${item.kelas} memiliki tiket terkait dan tidak dapat dihapus.` });
     }
   }
-  const before = { title: currentEvent.title, event_date: currentEvent.event_date, location: currentEvent.location, max_tickets_per_order: currentEvent.max_tickets_per_order, hold_minutes: currentEvent.hold_minutes };
+  const before = { title: currentEvent.title, event_date: currentEvent.event_date, location: currentEvent.location, is_active: currentEvent.is_active, max_tickets_per_order: currentEvent.max_tickets_per_order, hold_minutes: currentEvent.hold_minutes };
   const updateEvent = db.transaction(() => {
     db.prepare(`UPDATE events SET title = ?, event_date = ?, location = ?, max_tickets_per_order = ?, hold_minutes = ?,
       banner_data = CASE WHEN ? IS NOT NULL THEN ? ELSE banner_data END,
@@ -1243,6 +1246,7 @@ app.patch('/api/events/:id', requireRole('admin'), (req, res) => {
       bannerData, bannerData, posterBrosurData, posterBrosurData, posterJadwalData, posterJadwalData,
       eventNote, eventNote,
       supportingImages === null ? null : JSON.stringify(supportingImages), supportingImages === null ? null : JSON.stringify(supportingImages), eventId);
+    if (eventStatus !== null) db.prepare('UPDATE events SET is_active = ? WHERE id = ?').run(eventStatus === 'ACTIVE' ? 1 : 0, eventId);
     if (classRows !== undefined) {
       for (const item of currentClasses.filter((entry) => !retainedIds.has(entry.id))) {
         db.prepare('DELETE FROM kelas_lomba WHERE id = ?').run(item.id);
@@ -1258,7 +1262,7 @@ app.patch('/api/events/:id', requireRole('admin'), (req, res) => {
         }
       }
     }
-    const after = { title, event_date: eventDate, location, max_tickets_per_order: maxTickets, hold_minutes: holdMinutes };
+    const after = { title, event_date: eventDate, location, is_active: eventStatus === null ? currentEvent.is_active : eventStatus === 'ACTIVE' ? 1 : 0, max_tickets_per_order: maxTickets, hold_minutes: holdMinutes };
     writeAudit(req, 'event', eventId, 'EVENT_UPDATED', { before, after, class_count: classRows === undefined ? undefined : normalizedClasses.length });
   });
   updateEvent();
@@ -1272,7 +1276,8 @@ app.patch('/api/events/:id/active', requireRole('admin'), (req, res) => {
   if (!Number.isSafeInteger(eventId) || !event) return res.status(404).json({ error: 'Event tidak ditemukan.' });
   if (event.is_archived || event.event_date < currentLocalDate()) return res.status(409).json({ error: 'Event yang sudah selesai dan diarsipkan tidak dapat diaktifkan.' });
   const activate = db.transaction(() => {
-    db.prepare('UPDATE events SET is_active = CASE WHEN id = ? THEN 1 ELSE 0 END').run(eventId);
+    db.prepare('UPDATE events SET is_active = 1 WHERE id = ?').run(eventId);
+    writeAudit(req, 'event', eventId, 'EVENT_ACTIVATED', { title: event.title });
   });
   activate();
   res.json(db.prepare('SELECT * FROM events WHERE id = ?').get(eventId));
@@ -1578,32 +1583,71 @@ function allocateOrderTickets(orderId, eventId, detailItems) {
 }
 
 app.patch('/api/pesanan/:id/status', requireRole('admin'), (req, res) => {
-  releaseExpiredOrders();
-  const status = req.body.status_bayar;
+  try { releaseExpiredOrders(); }
+  catch (error) {
+    console.error('Gagal memproses pesanan kedaluwarsa sebelum perubahan status:', error);
+    return res.status(500).json({ error: `Gagal memproses pesanan kedaluwarsa: ${error.message}` });
+  }
+  const orderId = Number(req.params.id);
+  if (!Number.isSafeInteger(orderId) || orderId < 1) return res.status(400).json({ error: 'ID pesanan tidak valid.' });
+  const status = typeof req.body?.status_bayar === 'string' ? req.body.status_bayar.trim().toUpperCase() : '';
   if (!['LUNAS', 'BELUM LUNAS', 'PENDING', 'DITOLAK', 'BATAL'].includes(status)) return res.status(400).json({ error: 'Status pembayaran tidak valid.' });
   const updateStatus = db.transaction(() => {
-    const order = db.prepare('SELECT event_id, user_id, kode_urut, detail_items, status_bayar, nomor_tiket FROM pesanan WHERE id = ?').get(Number(req.params.id));
+    const order = db.prepare('SELECT event_id, user_id, kode_urut, detail_items, status_bayar, nomor_tiket FROM pesanan WHERE id = ?').get(orderId);
     if (!order) return { error: 'Pesanan tidak ditemukan.', status: 404 };
     if (order.status_bayar === 'BATAL' && status !== 'BATAL') return { error: 'Pesanan batal tidak dapat diaktifkan kembali.', status: 409 };
-    let ticketNumbers = JSON.parse(order.nomor_tiket || '[]');
+    if (order.status_bayar === 'DITOLAK' && ['LUNAS', 'BELUM LUNAS', 'PENDING'].includes(status)) {
+      return { error: 'Pesanan yang ditolak tidak dapat diaktifkan kembali.', status: 409 };
+    }
+    let detailItems;
+    let ticketNumbers;
+    try {
+      detailItems = JSON.parse(order.detail_items || '[]');
+      ticketNumbers = JSON.parse(order.nomor_tiket || '[]');
+    } catch (error) {
+      return { error: 'Data rincian atau nomor tiket pesanan tidak valid.', status: 409 };
+    }
+    if (!Array.isArray(detailItems) || !detailItems.length || !Array.isArray(ticketNumbers) || ticketNumbers.some((ticket) => !ticket || typeof ticket !== 'object')) {
+      return { error: 'Format rincian atau nomor tiket pesanan tidak valid.', status: 409 };
+    }
+    if (detailItems.some((item) => !item || typeof item !== 'object' || !Number.isSafeInteger(Number(item.id)) || Number(item.id) < 1 || !Number.isSafeInteger(Number(item.quantity)) || Number(item.quantity) < 1)) {
+      return { error: 'Rincian kelas atau jumlah tiket pesanan tidak valid.', status: 409 };
+    }
+    if (status === order.status_bayar) return { status_bayar: status, ticket_numbers: ticketNumbers, nomor_gantangan: [...new Set(ticketNumbers.map((ticket) => ticket.gantangan).filter(Boolean))].join(', ') };
+
     if (status === 'LUNAS' && order.status_bayar !== 'LUNAS') {
-      ticketNumbers = allocateOrderTickets(Number(req.params.id), order.event_id, JSON.parse(order.detail_items));
+      const getEventClass = db.prepare('SELECT id, no_urut, jenis_burung, kelas, harga, gantangan FROM kelas_lomba WHERE id = ? AND event_id = ?');
+      const allocationItems = [];
+      for (const item of detailItems) {
+        const quantity = Number(item.quantity);
+        if (!Array.isArray(item.slots) || item.slots.length !== quantity || item.slots.some((slot) => !slot || typeof slot.nama_pemilik !== 'string' || !slot.nama_pemilik.trim())) {
+          return { error: 'Data pemilik slot tiket tidak lengkap; pembayaran belum dikonfirmasi.', status: 409 };
+        }
+        const eventClass = getEventClass.get(Number(item.id), order.event_id);
+        if (!eventClass) return { error: `Kelas tiket ${item.id} tidak ditemukan pada event pesanan.`, status: 409 };
+        allocationItems.push({ ...eventClass, quantity, slots: item.slots });
+      }
+      ticketNumbers = allocateOrderTickets(orderId, order.event_id, allocationItems);
     }
     if (['BATAL', 'DITOLAK'].includes(status) && !['BATAL', 'DITOLAK'].includes(order.status_bayar)) {
       const restoreQuota = db.prepare(`
         UPDATE kelas_lomba SET kuota_tersisa = MIN(kuota_total, kuota_tersisa + ?)
         WHERE id = ? AND event_id = ?
       `);
-      for (const item of JSON.parse(order.detail_items)) restoreQuota.run(item.quantity, item.id, order.event_id);
-      db.prepare('DELETE FROM class_tickets WHERE order_id = ?').run(Number(req.params.id));
+      for (const item of detailItems) {
+        if (restoreQuota.run(Number(item.quantity), Number(item.id), order.event_id).changes !== 1) {
+          throw Object.assign(new Error(`Kuota kelas ${item.id} tidak dapat dikembalikan.`), { status: 409 });
+        }
+      }
+      db.prepare('DELETE FROM class_tickets WHERE order_id = ?').run(orderId);
       ticketNumbers = [];
     } else if (status === 'BELUM LUNAS' && order.status_bayar === 'LUNAS') {
-      db.prepare('DELETE FROM class_tickets WHERE order_id = ?').run(Number(req.params.id));
+      db.prepare('DELETE FROM class_tickets WHERE order_id = ?').run(orderId);
       ticketNumbers = [];
     }
     const gantangan = [...new Set(ticketNumbers.map((ticket) => ticket.gantangan))].join(', ');
     db.prepare("UPDATE pesanan SET status_bayar = ?, nomor_gantangan = ?, nomor_tiket = ?, payment_state = ?, payment_rejection_reason = ? WHERE id = ?")
-      .run(status, gantangan, JSON.stringify(ticketNumbers), status === 'LUNAS' ? 'DISETUJUI' : status === 'DITOLAK' || status === 'BATAL' ? 'DITOLAK' : 'MENUNGGU_KONFIRMASI', status === 'DITOLAK' || status === 'BATAL' ? 'Pembayaran ditolak panitia' : '', Number(req.params.id));
+      .run(status, gantangan, JSON.stringify(ticketNumbers), status === 'LUNAS' ? 'DISETUJUI' : status === 'DITOLAK' || status === 'BATAL' ? 'DITOLAK' : 'MENUNGGU_KONFIRMASI', status === 'DITOLAK' || status === 'BATAL' ? 'Pembayaran ditolak panitia' : '', orderId);
     if (status === 'LUNAS' && order.status_bayar !== 'LUNAS') {
       const ticketText = ticketNumbers.map((ticket) => ticket.ticket_code).join(', ');
       const notificationUser = order.user_id && db.prepare('SELECT id FROM users WHERE id = ?').get(order.user_id);
@@ -1611,10 +1655,10 @@ app.patch('/api/pesanan/:id/status', requireRole('admin'), (req, res) => {
         db.prepare(`
           INSERT INTO notifications (user_id, order_id, type, title, message)
           VALUES (?, ?, 'PAYMENT_CONFIRMED', ?, ?)
-        `).run(notificationUser.id, Number(req.params.id), 'Pembayaran berhasil dikonfirmasi', `Pesanan ${order.kode_urut} sudah LUNAS.${ticketText ? ` Nomor tiket: ${ticketText}` : ''}`);
+        `).run(notificationUser.id, orderId, 'Pembayaran berhasil dikonfirmasi', `Pesanan ${order.kode_urut} sudah LUNAS.${ticketText ? ` Nomor tiket: ${ticketText}` : ''}`);
       }
     }
-    writeAudit(req, 'order', Number(req.params.id), 'ORDER_STATUS_CHANGED', {
+    writeAudit(req, 'order', orderId, 'ORDER_STATUS_CHANGED', {
       kode_urut: order.kode_urut,
       from: order.status_bayar,
       to: status,
@@ -1622,7 +1666,13 @@ app.patch('/api/pesanan/:id/status', requireRole('admin'), (req, res) => {
     });
     return { status_bayar: status, ticket_numbers: ticketNumbers, nomor_gantangan: gantangan };
   });
-  const result = updateStatus();
+  let result;
+  try { result = updateStatus.immediate(); }
+  catch (error) {
+    console.error(`Gagal memperbarui status pesanan ${orderId}:`, error);
+    const errorStatus = Number.isInteger(error.status) && error.status >= 400 && error.status < 500 ? error.status : 500;
+    return res.status(errorStatus).json({ error: errorStatus === 500 ? `Gagal memperbarui status pesanan: ${error.message}` : error.message });
+  }
   if (result.error) return res.status(result.status).json({ error: result.error });
   res.json({ success: true, ...result });
 });
