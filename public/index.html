@@ -1139,6 +1139,22 @@
       lucide.createIcons();
     }
 
+    function normalizeTicketSlot(slot, fallbackName = '', fallbackPhone = '') {
+      if (typeof slot === 'string') return {
+        nama_pemilik: String(slot || '').trim() || String(fallbackName || '').trim(),
+        nama: String(slot || '').trim() || String(fallbackName || '').trim(),
+        nomor_wa: String(fallbackPhone || '').trim(),
+        keterangan: ''
+      };
+      const name = String(slot?.nama_pemilik ?? slot?.nama ?? fallbackName ?? '').trim();
+      return {
+        nama_pemilik: name,
+        nama: name,
+        nomor_wa: String(slot?.nomor_wa ?? fallbackPhone ?? '').trim(),
+        keterangan: String(slot?.keterangan ?? '').trim()
+      };
+    }
+
     function syncTicketSlots(classId, quantity) {
       const id = Number(classId);
       const qty = Math.max(0, Number.isSafeInteger(Number(quantity)) ? Number(quantity) : 0);
@@ -1147,12 +1163,9 @@
         ticketSlots.delete(id);
         return;
       }
-      ticketSlots.set(id, Array.from({ length: qty }, (_, index) => {
-        const existingSlot = existing[index];
-        return typeof existingSlot === 'string'
-          ? { nama_pemilik: existingSlot, nomor_wa: '', keterangan: '' }
-          : { nama_pemilik: existingSlot?.nama_pemilik || '', nomor_wa: existingSlot?.nomor_wa || '', keterangan: existingSlot?.keterangan || '' };
-      }));
+      const fallbackName = String(checkoutOwner?.name || document.getElementById('customer-name')?.value?.trim() || currentUser?.display_name || '').trim();
+      const fallbackPhone = String(checkoutOwner?.phone || currentUser?.no_wa || '').trim();
+      ticketSlots.set(id, Array.from({ length: qty }, (_, index) => normalizeTicketSlot(existing[index], fallbackName, fallbackPhone)));
     }
 
     function updateTotals() {
@@ -1787,10 +1800,12 @@
         const quantity = safeNumber(selectedQuantities.get(item.id));
         const price = safeNumber(item.harga);
         let slots = ticketSlots.get(item.id) || [];
-        if (!ticketSlots.has(item.id) || slots.length !== quantity) {
-          slots = Array.from({ length: quantity }, (_, index) => slots[index] || { nama_pemilik: activeOwner.name || currentUser?.display_name || '', nomor_wa: activeOwner.phone || currentUser?.no_wa || '', keterangan: '' });
-          ticketSlots.set(item.id, slots);
-        }
+        slots = Array.from({ length: quantity }, (_, index) => normalizeTicketSlot(
+          slots[index],
+          activeOwner.name || currentUser?.display_name || '',
+          activeOwner.phone || currentUser?.no_wa || ''
+        ));
+        ticketSlots.set(item.id, slots);
         return `<section class="checkout-ticket-class" data-checkout-class="${item.id}"><div class="checkout-ticket-class-head"><div><strong>${escapeHtml(item.jenis_burung)} - ${escapeHtml(item.kelas)}</strong><small>Gantangan ${escapeHtml(item.gantangan)} · ${quantity} tiket × ${formatRupiah(price)}</small></div><strong>${formatRupiah(price * quantity)}</strong></div><div class="checkout-ticket-slots">${slots.map((slot, index) => {
           const name = slot.nama_pemilik || activeOwner.name || currentUser?.display_name || '-';
           const phone = slot.nomor_wa || activeOwner.phone || currentUser?.no_wa || '';
@@ -1827,7 +1842,12 @@
           const name = nameInput.value.trim();
           if (!name) { nameInput.focus(); showToast('Nama pemilik slot wajib diisi.'); return; }
           const slots = ticketSlots.get(id) || [];
-          slots[index] = { nama_pemilik: name, nomor_wa: card.querySelector('[data-slot-phone]').value.trim(), keterangan: card.querySelector('[data-slot-note]').value.trim() };
+          slots[index] = normalizeTicketSlot({
+            nama_pemilik: name,
+            nama: name,
+            nomor_wa: card.querySelector('[data-slot-phone]').value.trim(),
+            keterangan: card.querySelector('[data-slot-note]').value.trim()
+          });
           ticketSlots.set(id, slots);
           renderCheckoutDetails();
         });
@@ -1902,14 +1922,24 @@
       submit.disabled = false;
       if (!owner.name) return showToast('Nama pemilik tiket wajib diisi.', 'warning');
       const slotValues = [...ticketSlots.values()].flat();
-      if (slotValues.some((slot) => typeof slot === 'string' ? !slot.trim() : !slot.nama_pemilik?.trim())) return showToast('Nama pemilik setiap slot wajib diisi.', 'warning');
+      const fallbackName = String(owner.name || currentUser?.display_name || '').trim();
+      if (slotValues.some((slot) => {
+        if (typeof slot === 'string') return !String(slot || '').trim();
+        return !String(slot?.nama_pemilik ?? slot?.nama ?? fallbackName ?? '').trim();
+      })) return showToast('Nama pemilik setiap slot wajib diisi.', 'warning');
       const payment = document.querySelector('input[name="checkout-payment"]:checked');
       if (!payment) return showToast('Pilih metode pembayaran.', 'warning');
       const items = [...selectedQuantities.entries()].map(([id, quantity]) => {
         const safeQuantity = safeNumber(quantity);
-        const slots = (ticketSlots.get(id) || []).slice(0, safeQuantity).map((slot, index) => (typeof slot === 'string'
-          ? { slot: index + 1, nama_pemilik: slot.trim(), nomor_wa: '', keterangan: '' }
-          : { slot: index + 1, nama_pemilik: String(slot.nama_pemilik || '').trim(), nomor_wa: String(slot.nomor_wa || '').trim(), keterangan: String(slot.keterangan || '').trim() }));
+        const slots = (ticketSlots.get(id) || []).slice(0, safeQuantity).map((slot, index) => {
+          const normalized = normalizeTicketSlot(slot, fallbackName, owner.phone);
+          return {
+            slot: index + 1,
+            nama_pemilik: String(normalized.nama_pemilik ?? normalized.nama ?? '').trim(),
+            nomor_wa: String(normalized.nomor_wa || '').trim(),
+            keterangan: String(normalized.keterangan || '').trim()
+          };
+        });
         return { id: Number(id), quantity: safeQuantity, slots };
       }).filter((item) => item.quantity > 0);
       isSubmittingOrder = true;
