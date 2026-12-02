@@ -100,6 +100,7 @@ if (!eventColumns.some((column) => column.name === 'banner_data')) db.exec("ALTE
 if (!eventColumns.some((column) => column.name === 'poster_brosur_data')) db.exec("ALTER TABLE events ADD COLUMN poster_brosur_data TEXT NOT NULL DEFAULT ''");
 if (!eventColumns.some((column) => column.name === 'poster_jadwal_data')) db.exec("ALTER TABLE events ADD COLUMN poster_jadwal_data TEXT NOT NULL DEFAULT ''");
 if (!eventColumns.some((column) => column.name === 'catatan_event')) db.exec("ALTER TABLE events ADD COLUMN catatan_event TEXT NOT NULL DEFAULT ''");
+if (!eventColumns.some((column) => column.name === 'supporting_images_data')) db.exec("ALTER TABLE events ADD COLUMN supporting_images_data TEXT NOT NULL DEFAULT '[]'");
 
 let defaultEvent = db.prepare('SELECT * FROM events ORDER BY id LIMIT 1').get();
 if (!defaultEvent) {
@@ -960,6 +961,13 @@ app.post('/api/events', requireRole('admin'), (req, res) => {
   const bannerData = typeof req.body.banner_data === 'string' ? req.body.banner_data : '';
   const posterBrosurData = typeof req.body.poster_brosur_data === 'string' ? req.body.poster_brosur_data : '';
   const posterJadwalData = typeof req.body.poster_jadwal_data === 'string' ? req.body.poster_jadwal_data : '';
+  let supportingImages = [];
+  if (Array.isArray(req.body.supporting_images_data)) supportingImages = req.body.supporting_images_data;
+  else if (typeof req.body.supporting_images_data === 'string') {
+    try { const parsed = JSON.parse(req.body.supporting_images_data); if (Array.isArray(parsed)) supportingImages = parsed; } catch (error) {}
+  }
+  if (!supportingImages.length) supportingImages = [posterBrosurData, posterJadwalData].filter(Boolean);
+  supportingImages = supportingImages.filter((image) => typeof image === 'string' && /^data:image\/(jpeg|png|webp);base64,/i.test(image)).slice(0, 20);
   const eventNote = typeof req.body.catatan_event === 'string' ? req.body.catatan_event.trim().slice(0, 2000) : '';
   if (bannerData && (!/^data:image\/webp;base64,/i.test(bannerData) || bannerData.length > 3_000_000)) return res.status(400).json({ error: 'Banner event tidak valid atau terlalu besar.' });
   const classes = req.body.classes;
@@ -1005,9 +1013,9 @@ app.post('/api/events', requireRole('admin'), (req, res) => {
   try {
     const createEvent = db.transaction(() => {
       const eventResult = db.prepare(`
-        INSERT INTO events (title, event_date, location, is_active, is_archived, max_tickets_per_order, hold_minutes, banner_data, poster_brosur_data, poster_jadwal_data, catatan_event)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(title, eventDate, location, initialActive, isPastEvent ? 1 : 0, maxTickets, holdMinutes, bannerData, posterBrosurData, posterJadwalData, eventNote);
+        INSERT INTO events (title, event_date, location, is_active, is_archived, max_tickets_per_order, hold_minutes, banner_data, poster_brosur_data, poster_jadwal_data, catatan_event, supporting_images_data)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(title, eventDate, location, initialActive, isPastEvent ? 1 : 0, maxTickets, holdMinutes, bannerData, posterBrosurData, posterJadwalData, eventNote, JSON.stringify(supportingImages));
       const insertClass = db.prepare(`
         INSERT INTO kelas_lomba (event_id, no_urut, jenis_burung, kelas, harga, gantangan, kuota_total, kuota_tersisa, is_highlight, sesi, waktu, keterangan)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -1034,6 +1042,14 @@ app.post('/api/events/:id/duplicate', requireRole('admin'), (req, res) => {
   const bannerData = typeof req.body.banner_data === 'string' ? req.body.banner_data : (source.banner_data || '');
   const posterBrosurData = typeof req.body.poster_brosur_data === 'string' ? req.body.poster_brosur_data : (source.poster_brosur_data || '');
   const posterJadwalData = typeof req.body.poster_jadwal_data === 'string' ? req.body.poster_jadwal_data : (source.poster_jadwal_data || '');
+  let supportingImages = [];
+  if (Array.isArray(req.body.supporting_images_data)) supportingImages = req.body.supporting_images_data;
+  else if (typeof req.body.supporting_images_data === 'string') { try { supportingImages = JSON.parse(req.body.supporting_images_data); } catch (error) {} }
+  if (!Array.isArray(supportingImages) || !supportingImages.length) {
+    try { const parsed = JSON.parse(source.supporting_images_data || '[]'); supportingImages = Array.isArray(parsed) ? parsed : []; } catch (error) {}
+  }
+  if (!supportingImages.length) supportingImages = [posterBrosurData, posterJadwalData].filter(Boolean);
+  supportingImages = supportingImages.filter((image) => typeof image === 'string' && /^data:image\/(jpeg|png|webp);base64,/i.test(image)).slice(0, 20);
   const eventNote = typeof req.body.catatan_event === 'string' ? req.body.catatan_event.trim().slice(0, 2000) : (source.catatan_event || '');
   const maxTickets = Number(req.body.max_tickets_per_order ?? source.max_tickets_per_order);
   const holdMinutes = Number(req.body.hold_minutes ?? source.hold_minutes);
@@ -1046,9 +1062,9 @@ app.post('/api/events/:id/duplicate', requireRole('admin'), (req, res) => {
   const duplicate = db.transaction(() => {
     const classes = db.prepare('SELECT * FROM kelas_lomba WHERE event_id = ? ORDER BY no_urut').all(sourceId);
     const result = db.prepare(`
-      INSERT INTO events (title, event_date, location, is_active, is_archived, max_tickets_per_order, hold_minutes, banner_data, poster_brosur_data, poster_jadwal_data, catatan_event)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(title, eventDate, location, duplicateStatus === 'ACTIVE' && !isPastEvent ? 1 : 0, isPastEvent ? 1 : 0, maxTickets, holdMinutes, bannerData, posterBrosurData, posterJadwalData, eventNote);
+      INSERT INTO events (title, event_date, location, is_active, is_archived, max_tickets_per_order, hold_minutes, banner_data, poster_brosur_data, poster_jadwal_data, catatan_event, supporting_images_data)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(title, eventDate, location, duplicateStatus === 'ACTIVE' && !isPastEvent ? 1 : 0, isPastEvent ? 1 : 0, maxTickets, holdMinutes, bannerData, posterBrosurData, posterJadwalData, eventNote, JSON.stringify(supportingImages));
     const insertClass = db.prepare(`
       INSERT INTO kelas_lomba (event_id, no_urut, jenis_burung, kelas, harga, gantangan, kuota_total, kuota_tersisa, is_highlight, sesi, waktu, keterangan)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -1071,6 +1087,10 @@ app.patch('/api/events/:id', requireRole('admin'), (req, res) => {
   const bannerData = typeof req.body.banner_data === 'string' ? req.body.banner_data : null;
   const posterBrosurData = typeof req.body.poster_brosur_data === 'string' ? req.body.poster_brosur_data : null;
   const posterJadwalData = typeof req.body.poster_jadwal_data === 'string' ? req.body.poster_jadwal_data : null;
+  let supportingImages = null;
+  if (Array.isArray(req.body.supporting_images_data)) supportingImages = req.body.supporting_images_data;
+  else if (typeof req.body.supporting_images_data === 'string') { try { const parsed = JSON.parse(req.body.supporting_images_data); if (Array.isArray(parsed)) supportingImages = parsed; } catch (error) {} }
+  if (supportingImages) supportingImages = supportingImages.filter((image) => typeof image === 'string' && /^data:image\/(jpeg|png|webp);base64,/i.test(image)).slice(0, 20);
   const eventNote = typeof req.body.catatan_event === 'string' ? req.body.catatan_event.trim().slice(0, 2000) : null;
   if (bannerData && (!/^data:image\/webp;base64,/i.test(bannerData) || bannerData.length > 3_000_000)) return res.status(400).json({ error: 'Banner event tidak valid atau terlalu besar.' });
   const currentEvent = db.prepare('SELECT * FROM events WHERE id = ?').get(eventId);
@@ -1132,10 +1152,12 @@ app.patch('/api/events/:id', requireRole('admin'), (req, res) => {
       banner_data = CASE WHEN ? IS NOT NULL THEN ? ELSE banner_data END,
       poster_brosur_data = CASE WHEN ? IS NOT NULL THEN ? ELSE poster_brosur_data END,
       poster_jadwal_data = CASE WHEN ? IS NOT NULL THEN ? ELSE poster_jadwal_data END,
-      catatan_event = CASE WHEN ? IS NOT NULL THEN ? ELSE catatan_event END
+      catatan_event = CASE WHEN ? IS NOT NULL THEN ? ELSE catatan_event END,
+      supporting_images_data = CASE WHEN ? IS NOT NULL THEN ? ELSE supporting_images_data END
       WHERE id = ?`).run(title, eventDate, location, maxTickets, holdMinutes,
       bannerData, bannerData, posterBrosurData, posterBrosurData, posterJadwalData, posterJadwalData,
-      eventNote, eventNote, eventId);
+      eventNote, eventNote,
+      supportingImages === null ? null : JSON.stringify(supportingImages), supportingImages === null ? null : JSON.stringify(supportingImages), eventId);
     if (classRows !== undefined) {
       for (const item of currentClasses.filter((entry) => !retainedIds.has(entry.id))) {
         db.prepare('DELETE FROM kelas_lomba WHERE id = ?').run(item.id);
