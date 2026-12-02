@@ -1029,6 +1029,9 @@
     let selectedQuantities = new Map();
     let ticketSlots = new Map();
     let activeEvent = null;
+    let activeEventLoadSequence = 0;
+    let eventSelectionSequence = 0;
+    let eventSelectionQueue = Promise.resolve();
     let currentUser = null;
     let displayedOrders = [];
     let activeFilteredRecapRows = [];
@@ -1982,6 +1985,7 @@
 
     let checkoutPhotoIndex = 0;
     let checkoutPhotoTimer = null;
+    let checkoutPhotoTransitionTimer = null;
     let checkoutPhotoList = [];
 
     function resetCheckoutPhotoTimer() {
@@ -1997,14 +2001,16 @@
     function showCheckoutEventPhoto(index) {
       const image = document.getElementById('checkout-event-image');
       if (!image || !checkoutPhotoList.length) return;
+      if (checkoutPhotoTransitionTimer) clearTimeout(checkoutPhotoTransitionTimer);
       checkoutPhotoIndex = (index + checkoutPhotoList.length) % checkoutPhotoList.length;
       image.style.transition = 'opacity 450ms ease, transform 450ms ease';
       image.style.opacity = '0';
       image.style.transform = 'translateX(18px)';
-      setTimeout(() => {
+      checkoutPhotoTransitionTimer = setTimeout(() => {
         image.src = checkoutPhotoList[checkoutPhotoIndex];
         image.style.opacity = '1';
         image.style.transform = 'translateX(0)';
+        checkoutPhotoTransitionTimer = null;
       }, 180);
       resetCheckoutPhotoTimer();
     }
@@ -2012,9 +2018,13 @@
     function syncCheckoutEventPhotos() {
       checkoutPhotoList = getEventPhotos(activeEvent);
       checkoutPhotoIndex = 0;
+      if (checkoutPhotoTransitionTimer) clearTimeout(checkoutPhotoTransitionTimer);
+      checkoutPhotoTransitionTimer = null;
       const image = document.getElementById('checkout-event-image');
       if (image) {
         image.src = checkoutPhotoList[0] || '/event-poster.png';
+        image.style.opacity = '1';
+        image.style.transform = 'translateX(0)';
         image.onclick = () => openEventLightbox(activeEvent, checkoutPhotoIndex);
         image.onkeydown = (event) => { if (event.key === 'Enter' || event.key === ' ') openEventLightbox(activeEvent, checkoutPhotoIndex); };
       }
@@ -2156,8 +2166,10 @@
       activateView('order');
     });
 
-    async function loadActiveEventData() {
+    async function loadActiveEventData(preferredEventId = null) {
+      const loadSequence = ++activeEventLoadSequence;
       const events = await api('/api/events');
+      if (loadSequence !== activeEventLoadSequence) return;
       const availableEvents = events.filter((event) => !isEventFinished(event));
       const isBuyer = currentUser.role === 'buyer';
       const eventOptions = isBuyer ? events : availableEvents;
@@ -2167,7 +2179,8 @@
       const latestActiveEvent = [...availableEvents]
         .filter((event) => event.is_active === 1)
         .sort((a, b) => String(b.event_date).localeCompare(String(a.event_date)) || Number(b.id) - Number(a.id))[0];
-      activeEvent = (isBuyer ? events.find((event) => String(event.id) === savedEventId) : null)
+      activeEvent = (preferredEventId !== null ? eventOptions.find((event) => String(event.id) === String(preferredEventId)) : null)
+        || (isBuyer ? events.find((event) => String(event.id) === savedEventId) : null)
         || latestActiveEvent
         || [...availableEvents].sort((a, b) => String(b.event_date).localeCompare(String(a.event_date)) || Number(b.id) - Number(a.id))[0]
         || [...events].sort((a, b) => String(b.event_date).localeCompare(String(a.event_date)) || Number(b.id) - Number(a.id))[0];
@@ -2175,6 +2188,7 @@
       if (previousEventId && previousEventId !== activeEvent.id) {
         selectedQuantities.clear();
         ticketSlots.clear();
+        checkoutOwner = null;
       }
       setHtml('event-selector', eventOptions.map((event) => `<option value="${event.id}">${escapeHtml(event.title)}${isEventFinished(event) ? ' · Selesai' : ''}</option>`).join(''));
       setHtml('event-selector-options', eventOptions.map((event) => `<option value="${escapeHtml(event.title)}" data-event-id="${event.id}"></option>`).join(''));
@@ -2200,6 +2214,7 @@
       }
       syncCheckoutEventPhotos();
       classes = await api(`/api/kelas?event_id=${activeEvent.id}`);
+      if (loadSequence !== activeEventLoadSequence) return;
       renderClasses();
       const eventFinished = isEventFinished(activeEvent);
       document.getElementById('order-form').hidden = !isBuyer || eventFinished;
@@ -2217,6 +2232,7 @@
       document.getElementById('admin-class-count').textContent = new Intl.NumberFormat('id-ID').format(classes.length);
       document.getElementById('admin-event-quota').textContent = new Intl.NumberFormat('id-ID').format(classes.reduce((sum, item) => sum + item.kuota_tersisa, 0));
       await loadNextCode();
+      if (loadSequence !== activeEventLoadSequence) return;
       updateTotals();
       if (document.getElementById('view-history').classList.contains('active')) await loadHistory();
     }
@@ -2368,34 +2384,51 @@
       } catch (error) { showToast(error.message); }
     });
 
-    document.getElementById('event-selector').addEventListener('change', async (event) => {
-      try {
-        if (currentUser.role === 'admin') {
-          await api(`/api/events/${event.target.value}/active`, { method: 'PATCH', body: '{}' });
-        } else {
-          sessionStorage.setItem(`rmc-event-session-${currentUser.username}`, event.target.value);
+    document.getElementById('event-selector').addEventListener('change', (event) => {
+      const selectedEventId = String(event.target.value);
+      const selectionSequence = ++eventSelectionSequence;
+      activeEventLoadSequence += 1;
+      eventSelectionQueue = eventSelectionQueue.then(async () => {
+        if (selectionSequence !== eventSelectionSequence) return;
+        try {
+          if (currentUser.role === 'admin') {
+            await api(`/api/events/${selectedEventId}/active`, { method: 'PATCH', body: '{}' });
+          } else {
+            sessionStorage.setItem(`rmc-event-session-${currentUser.username}`, selectedEventId);
+          }
+          if (selectionSequence !== eventSelectionSequence) return;
+          await loadActiveEventData(selectedEventId);
+        } catch (error) {
+          if (selectionSequence !== eventSelectionSequence) return;
+          showToast(error.message);
+          await loadActiveEventData();
         }
-        await loadActiveEventData();
-      } catch (error) {
-        showToast(error.message);
-        await loadActiveEventData();
-      }
+      });
     });
     const eventSelectorInput = document.getElementById('event-selector-input');
     eventSelectorInput?.addEventListener('focus', () => {
       try { eventSelectorInput.showPicker?.(); } catch (error) {}
     });
-    eventSelectorInput?.addEventListener('input', (event) => {
-      const query = event.target.value.trim().toLowerCase();
-      if (!query) return;
+    const syncEventSelectorInput = (restoreOnNoMatch = false) => {
+      const query = eventSelectorInput.value.trim().toLowerCase();
+      if (!query) {
+        setValue('event-selector-input', activeEvent?.title || '');
+        return;
+      }
       const option = [...document.querySelectorAll('#event-selector-options option')]
         .find((item) => item.value.trim().toLowerCase() === query);
-      if (!option) return;
+      if (!option) {
+        if (restoreOnNoMatch) setValue('event-selector-input', activeEvent?.title || '');
+        return;
+      }
       const selector = document.getElementById('event-selector');
       if (selector.value === option.dataset.eventId) return;
       selector.value = option.dataset.eventId;
       selector.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    };
+    eventSelectorInput?.addEventListener('input', () => syncEventSelectorInput());
+    eventSelectorInput?.addEventListener('change', () => syncEventSelectorInput(true));
+    eventSelectorInput?.addEventListener('search', () => syncEventSelectorInput(true));
     function updateCheckoutDots() {
       const selector = getEl('event-selector');
       const dots = getEl('checkout-event-dots');
