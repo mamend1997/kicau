@@ -364,7 +364,7 @@ app.get('/api/payment-methods', (req, res) => {
 
 app.get([
   '/login', '/daftar', '/beranda', '/riwayat', '/tiket', '/panduan', '/kontak', '/profil',
-  '/admin/login', '/admin/beranda', '/admin/event', '/admin/event/tambah', '/admin/rekap', '/admin/kelas', '/admin/master-data', '/admin/akun', '/admin/scanner', '/admin/log', '/admin/pengaturan'
+  '/admin/login', '/admin/beranda', '/admin/event', '/admin/tiket', '/admin/event/tambah', '/admin/rekap', '/admin/kelas', '/admin/master-data', '/admin/akun', '/admin/scanner', '/admin/log', '/admin/pengaturan'
 ], (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 app.get('/admin/event/:id/edit', (req, res, next) => {
   if (!/^\d+$/.test(req.params.id)) return next();
@@ -1375,7 +1375,7 @@ app.get('/api/pesanan', requireAuth, (req, res) => {
   }));
 });
 
-app.post('/api/pesanan', requireRole('buyer'), (req, res) => {
+app.post('/api/pesanan', requireRole('buyer', 'admin'), (req, res) => {
   releaseExpiredOrders();
   const eventId = resolveEventId(req.body.event_id);
   if (!eventId) return res.status(404).json({ error: 'Event tidak ditemukan.' });
@@ -1384,7 +1384,8 @@ app.post('/api/pesanan', requireRole('buyer'), (req, res) => {
   const noWa = typeof req.body.no_wa === 'string' ? req.body.no_wa.trim() : '';
   const afiliasi = typeof req.body.afiliasi === 'string' ? req.body.afiliasi.trim() : '';
   const metodePembayaran = typeof req.body.metode_pembayaran === 'string' ? req.body.metode_pembayaran.trim() : '';
-  if (!namaPemesan) return res.status(400).json({ error: 'Nama pemesan wajib diisi.' });
+  if (!namaPemesan) return res.status(400).json({ error: 'Nama pemesan wajib diisi manual.' });
+  if (req.user.role === 'admin' && metodePembayaran !== 'cash') return res.status(400).json({ error: 'Pemesanan oleh panitia hanya menggunakan metode Cash.' });
 
   const quantities = Array.isArray(req.body.items)
     ? req.body.items.map((item) => [Number(item.id), Number(item.quantity)])
@@ -1434,13 +1435,17 @@ app.post('/api/pesanan', requireRole('buyer'), (req, res) => {
         SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'pesanan'), 0) + 1 AS next
       `).get().next;
       const kodeUrut = `RMC-${String(next).padStart(3, '0')}`;
+      const isAdminCash = req.user.role === 'admin' && metodePembayaran === 'cash';
       const result = db.prepare(`
-        INSERT INTO pesanan (event_id, user_id, kode_urut, nama_pemesan, no_wa, afiliasi, total_tiket, total_bayar, detail_items, expires_at, metode_pembayaran, payment_state)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'BELUM_BAYAR')
-      `).run(eventId, req.user.id, kodeUrut, namaPemesan, noWa, afiliasi, totalTiket, totalBayar, JSON.stringify(detailItems), expiresAt, metodePembayaran);
-      db.prepare('UPDATE users SET display_name = ?, no_wa = ? WHERE id = ?').run(namaPemesan, noWa, req.user.id);
-      writeAudit(req, 'order', result.lastInsertRowid, 'ORDER_CREATED', { event_id: eventId, kode_urut: kodeUrut, total_tiket: totalTiket, total_bayar: totalBayar, expires_at: expiresAt });
-      return { id: Number(result.lastInsertRowid), event_id: eventId, event_title: event.title, kode_urut: kodeUrut, nama_pemesan: namaPemesan, no_wa: noWa, afiliasi, total_tiket: totalTiket, total_bayar: totalBayar, status_bayar: 'BELUM LUNAS', expires_at: expiresAt, detail_items: detailItems, ticket_numbers: [] };
+        INSERT INTO pesanan (event_id, user_id, kode_urut, nama_pemesan, no_wa, afiliasi, total_tiket, total_bayar, detail_items, expires_at, metode_pembayaran, payment_state, status_bayar)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(eventId, req.user.id, kodeUrut, namaPemesan, noWa, afiliasi, totalTiket, totalBayar, JSON.stringify(detailItems), expiresAt, metodePembayaran, isAdminCash ? 'DISETUJUI' : 'BELUM_BAYAR', isAdminCash ? 'LUNAS' : 'BELUM LUNAS');
+      if (req.user.role === 'buyer') db.prepare('UPDATE users SET display_name = ?, no_wa = ? WHERE id = ?').run(namaPemesan, noWa, req.user.id);
+      let ticketNumbers = [];
+      if (isAdminCash) ticketNumbers = allocateOrderTickets(Number(result.lastInsertRowid), eventId, detailItems);
+      if (ticketNumbers.length) db.prepare('UPDATE pesanan SET nomor_tiket = ?, nomor_gantangan = ? WHERE id = ?').run(JSON.stringify(ticketNumbers), [...new Set(ticketNumbers.map((ticket) => ticket.gantangan))].join(', '), Number(result.lastInsertRowid));
+      writeAudit(req, 'order', result.lastInsertRowid, 'ORDER_CREATED', { event_id: eventId, kode_urut: kodeUrut, total_tiket: totalTiket, total_bayar: totalBayar, expires_at: expiresAt, status_bayar: isAdminCash ? 'LUNAS' : 'BELUM LUNAS', metode_pembayaran: metodePembayaran });
+      return { id: Number(result.lastInsertRowid), event_id: eventId, event_title: event.title, kode_urut: kodeUrut, nama_pemesan: namaPemesan, no_wa: noWa, afiliasi, total_tiket: totalTiket, total_bayar: totalBayar, status_bayar: isAdminCash ? 'LUNAS' : 'BELUM LUNAS', expires_at: expiresAt, detail_items: detailItems, ticket_numbers: ticketNumbers };
     });
 
     res.status(201).json(createOrder());
