@@ -454,8 +454,10 @@ app.get('/api/auth/me', (req, res) => {
 
 app.post('/api/auth/logout', (req, res) => {
   const cookie = (req.headers.cookie || '').split(';').map((part) => part.trim()).find((part) => part.startsWith('rmc_session='));
-  if (cookie) {
-    const token = decodeURIComponent(cookie.slice('rmc_session='.length));
+  const authorization = req.headers.authorization || '';
+  const bearerToken = authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
+  const cookieToken = cookie ? decodeURIComponent(cookie.slice('rmc_session='.length)) : '';
+  for (const token of [bearerToken, cookieToken].filter(Boolean)) {
     const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
     db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
   }

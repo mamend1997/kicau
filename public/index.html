@@ -827,7 +827,10 @@
     document.getElementById('accept-action-confirm').addEventListener('click', () => document.getElementById('confirm-action-dialog').close('confirm'));
 
     async function api(url, options = {}) {
-      const response = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...options });
+      const token = localStorage.getItem('rmc_auth_token');
+      const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const response = await fetch(url, { ...options, headers, credentials: 'include' });
       const contentType = response.headers.get('content-type') || '';
       let data;
       if (contentType.includes('application/json')) {
@@ -1765,6 +1768,7 @@
     document.getElementById('cancel-logout').addEventListener('click', () => logoutDialog.close());
     document.getElementById('confirm-logout').addEventListener('click', async () => {
       try { await api('/api/auth/logout', { method: 'POST', body: '{}' }); } catch {}
+      localStorage.removeItem('rmc_auth_token');
       logoutDialog.close();
       closeHeaderPopovers();
       const isAdmin = currentUser?.role === 'admin';
@@ -2339,6 +2343,7 @@
         if (!phone || phone.length < 8) throw new Error('Masukkan nomor HP yang valid.');
         if (!/^[0-9]{4,6}$/.test(pin)) throw new Error('PIN harus terdiri dari 4 sampai 6 angka.');
         const result = await api('/api/auth/pin-login', { method: 'POST', body: JSON.stringify({ no_wa: `+62${phone}`, pin }) });
+        if (result.token) localStorage.setItem('rmc_auth_token', result.token);
         currentUser = result.user;
         await showAuthenticatedApp();
       } catch (error) { errorBox.textContent = error.message; }
@@ -2356,6 +2361,7 @@
           await api('/api/auth/logout', { method: 'POST', body: '{}' });
           throw new Error('Akun ini bukan akun admin.');
         }
+        if (result.token) localStorage.setItem('rmc_auth_token', result.token);
         currentUser = result.user;
         await showAuthenticatedApp();
       } catch (error) { errorBox.textContent = error.message; }
@@ -2371,6 +2377,8 @@
           pin: document.getElementById('register-pin').value,
           alamat: document.getElementById('register-address').value.trim()
         }) });
+        if (result.token) localStorage.setItem('rmc_auth_token', result.token);
+        if (result.token) localStorage.setItem('rmc_auth_token', result.token);
         currentUser = result.user;
         await showAuthenticatedApp();
       } catch (error) { errorBox.textContent = error.message; }
