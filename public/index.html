@@ -16,6 +16,7 @@
     *{box-sizing:border-box}
     body{margin:0;background:#e8e7e4;color:#181818;font-family:Inter,Arial,sans-serif;overflow-x:hidden}
     body.app-bootstrap .app-shell{visibility:hidden!important}
+    body.app-bootstrap #auth-screen{display:none!important}
     .app-shell.route-loading{visibility:hidden!important}
     #top-loading-bar{position:fixed;top:0;left:0;z-index:9999;width:0;height:3px;opacity:0;pointer-events:none;background:linear-gradient(90deg,#facc15 0%,#f97316 55%,#ef4444 100%);box-shadow:0 0 10px #ef4444aa;transition:width 180ms ease-out,opacity 220ms ease}
     #top-loading-bar::after{content:"";position:absolute;inset:0 0 0 auto;width:70px;background:linear-gradient(90deg,transparent,#fff9);animation:loadingShimmer 700ms linear infinite}
@@ -819,7 +820,7 @@
     <dialog class="event-dialog" id="admin-account-dialog"><form id="admin-account-form"><div class="dialog-head"><div class="dialog-title" id="admin-account-dialog-title">Tambah Akun</div><button class="dialog-close" id="close-admin-account-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><label class="dialog-field"><span>Nama Lengkap</span><input id="admin-account-name" maxlength="120" required></label><div id="admin-account-admin-fields"><label class="dialog-field"><span>Username</span><input id="admin-account-username" maxlength="120" autocomplete="off"></label><label class="dialog-field"><span>Kata Sandi</span><input id="admin-account-password" type="password" minlength="8" maxlength="128" autocomplete="new-password"></label></div><div id="admin-account-buyer-fields" hidden><label class="dialog-field"><span>Nomor WA (+62)</span><input id="admin-account-phone" inputmode="tel" maxlength="24"></label><label class="dialog-field"><span>Alamat</span><textarea id="admin-account-address" maxlength="240"></textarea></label><label class="dialog-field" id="admin-account-pin-field"><span>PIN (4-6 angka)</span><input id="admin-account-pin" inputmode="numeric" type="password" minlength="4" maxlength="6"></label></div><div class="auth-error" id="admin-account-error" aria-live="polite"></div><div class="dialog-actions"><button class="dialog-cancel" id="cancel-admin-account-dialog" type="button">Batal</button><button class="dialog-save" id="save-admin-account" type="submit">Simpan</button></div></form></dialog>
   </div>
 
-  <div class="auth-screen" id="auth-screen">
+  <div class="auth-screen" id="auth-screen" hidden>
     <section class="auth-panel">
       <div class="auth-brand"><img class="auth-brand-logo" src="/rmc-arena-logo.png" alt="RMC ARENA"></div>
       <section id="buyer-login-view">
@@ -2941,38 +2942,51 @@
     }
 
     function initializeApp() {
-      showBuyerLogin();
       document.querySelector('.app-shell').classList.add('auth-locked');
-    const storedSession = loadLoginSession();
-    if (storedSession?.user) {
-      currentUser = storedSession.user;
-    } else {
-      document.body.classList.remove('app-bootstrap');
-    }
-    api('/api/auth/me').then((result) => {
-      currentUser = result.user;
-      saveLoginSession(localStorage.getItem('rmc_auth_token'), result.user);
-      return showAuthenticatedApp();
-    }).catch((error) => {
-      if (error.status === 401 || error.status === 403) {
-        clearLoginSession();
-        currentUser = null;
+      const storedSession = loadLoginSession();
+      const token = localStorage.getItem('rmc_auth_token') || storedSession?.token;
+
+      if (storedSession?.user) currentUser = storedSession.user;
+
+      if (!token) {
         document.getElementById('auth-screen').hidden = false;
-        document.querySelector('.app-shell').classList.add('auth-locked');
         document.querySelector('.app-shell').classList.remove('route-loading');
         document.body.classList.remove('app-bootstrap');
         if (window.location.pathname.startsWith('/admin/')) showAdminLogin();
         else if (window.location.pathname === '/daftar') showBuyerRegister();
         else showBuyerLogin();
-      } else if (storedSession?.user) {
-        showAuthenticatedApp().catch((appError) => showToast(appError.message));
-        showToast(error.message || 'Koneksi terganggu. Sesi login dipertahankan.');
-      } else {
-        document.querySelector('.app-shell').classList.remove('route-loading');
-        document.body.classList.remove('app-bootstrap');
-        showToast(error.message || 'Tidak dapat memverifikasi sesi.');
+        lucide.createIcons();
+        return;
       }
-    });
+
+      document.getElementById('auth-screen').hidden = true;
+      api('/api/auth/me').then((result) => {
+        currentUser = result.user;
+        saveLoginSession(token, result.user);
+        return showAuthenticatedApp();
+      }).catch((error) => {
+        if (error.status === 401 || error.status === 403) {
+          clearLoginSession();
+          currentUser = null;
+          document.getElementById('auth-screen').hidden = false;
+          document.querySelector('.app-shell').classList.add('auth-locked');
+          document.querySelector('.app-shell').classList.remove('route-loading');
+          document.body.classList.remove('app-bootstrap');
+          if (window.location.pathname.startsWith('/admin/')) showAdminLogin();
+          else if (window.location.pathname === '/daftar') showBuyerRegister();
+          else showBuyerLogin();
+          return;
+        }
+        if (storedSession?.user) {
+          showAuthenticatedApp().catch((appError) => showToast(appError.message));
+          showToast(error.message || 'Koneksi terganggu. Sesi login dipertahankan.');
+        } else {
+          document.getElementById('auth-screen').hidden = false;
+          document.querySelector('.app-shell').classList.remove('route-loading');
+          document.body.classList.remove('app-bootstrap');
+          showToast(error.message || 'Tidak dapat memverifikasi sesi.');
+        }
+      });
       lucide.createIcons();
     }
 
