@@ -965,6 +965,7 @@
     let pendingSupportingImages = [];
     let eventLightboxPhotos = [];
     let eventLightboxIndex = 0;
+    let eventLightboxTransitionTimer = null;
     let eventLightboxScale = 1;
     let eventLightboxPan = { x: 0, y: 0 };
     let cropSourceImage = null;
@@ -1825,22 +1826,52 @@
       if (!dialog.open) dialog.showModal();
     }
 
-    function renderEventLightboxPhoto() {
+    function renderEventLightboxPhoto(animate = false) {
       const image = document.getElementById('event-lightbox-image');
       const stage = document.getElementById('event-lightbox-stage');
       if (!image || !stage) return;
-      image.onload = () => {
-        const scale = Math.max((stage.clientWidth * 0.92) / image.naturalWidth, (stage.clientHeight * 0.92) / image.naturalHeight);
-        image.dataset.baseScale = String(Math.max(scale, 0.1));
-        applyEventLightboxTransform();
+      const source = eventLightboxPhotos[eventLightboxIndex] || '/event-poster.png';
+      const setImageSource = () => {
+        image.onload = () => {
+          if (image.getAttribute('src') !== source) return;
+          const scale = Math.max((stage.clientWidth * 0.92) / image.naturalWidth, (stage.clientHeight * 0.92) / image.naturalHeight);
+          image.dataset.baseScale = String(Math.max(scale, 0.1));
+          applyEventLightboxTransform();
+          image.style.opacity = '1';
+        };
+        image.onerror = () => { if (image.getAttribute('src') === source) image.style.opacity = '1'; };
+        image.src = source;
+        if (image.complete && image.naturalWidth) image.onload();
       };
-      image.src = eventLightboxPhotos[eventLightboxIndex] || '/event-poster.png';
+      if (eventLightboxTransitionTimer) clearTimeout(eventLightboxTransitionTimer);
+      eventLightboxTransitionTimer = null;
+      image.style.transition = 'opacity 150ms ease';
+      if (animate && image.getAttribute('src') && image.getAttribute('src') !== source) {
+        image.style.opacity = '0';
+        eventLightboxTransitionTimer = window.setTimeout(() => {
+          eventLightboxTransitionTimer = null;
+          setImageSource();
+        }, 120);
+      } else {
+        image.style.opacity = '1';
+        setImageSource();
+      }
       const nav = document.getElementById('event-lightbox-nav');
       nav.innerHTML = eventLightboxPhotos.length > 1 ? eventLightboxPhotos.map((_, index) => `<button type="button" class="${index === eventLightboxIndex ? 'active' : ''}" data-lightbox-index="${index}" aria-label="Foto ${index + 1}"></button>`).join('') : '';
-      nav.querySelectorAll('[data-lightbox-index]').forEach((button) => button.addEventListener('click', () => {
+      nav.querySelectorAll('[data-lightbox-index]').forEach((button) => button.addEventListener('click', (event) => {
+        event.stopPropagation();
         eventLightboxIndex = Number(button.dataset.lightboxIndex);
-        eventLightboxScale = 1; eventLightboxPan = { x: 0, y: 0 }; renderEventLightboxPhoto();
+        eventLightboxScale = 1; eventLightboxPan = { x: 0, y: 0 }; renderEventLightboxPhoto(true);
       }));
+    }
+
+    function navigateEventLightbox(step, event) {
+      event?.stopPropagation();
+      if (eventLightboxPhotos.length < 2) return;
+      eventLightboxIndex = (eventLightboxIndex + step + eventLightboxPhotos.length) % eventLightboxPhotos.length;
+      eventLightboxScale = 1;
+      eventLightboxPan = { x: 0, y: 0 };
+      renderEventLightboxPhoto(true);
     }
 
     function applyEventLightboxTransform() {
@@ -1853,20 +1884,14 @@
     }
 
     document.getElementById('event-lightbox-zoom-in')?.addEventListener('click', () => { eventLightboxScale = Math.min(5, eventLightboxScale * 1.25); applyEventLightboxTransform(); });
-    document.getElementById('event-lightbox-prev')?.addEventListener('click', () => {
-      if (eventLightboxPhotos.length < 2) return;
-      eventLightboxIndex = (eventLightboxIndex - 1 + eventLightboxPhotos.length) % eventLightboxPhotos.length;
-      eventLightboxScale = 1; eventLightboxPan = { x: 0, y: 0 }; renderEventLightboxPhoto();
-    });
-    document.getElementById('event-lightbox-next')?.addEventListener('click', () => {
-      if (eventLightboxPhotos.length < 2) return;
-      eventLightboxIndex = (eventLightboxIndex + 1) % eventLightboxPhotos.length;
-      eventLightboxScale = 1; eventLightboxPan = { x: 0, y: 0 }; renderEventLightboxPhoto();
-    });
+    document.getElementById('event-lightbox-prev')?.addEventListener('click', (event) => navigateEventLightbox(-1, event));
+    document.getElementById('event-lightbox-next')?.addEventListener('click', (event) => navigateEventLightbox(1, event));
     document.getElementById('event-lightbox-zoom-out')?.addEventListener('click', () => { eventLightboxScale = Math.max(0.5, eventLightboxScale / 1.25); applyEventLightboxTransform(); });
     document.getElementById('event-lightbox-close')?.addEventListener('click', () => { document.getElementById('event-lightbox').close(); resetCheckoutPhotoTimer(); });
     document.getElementById('event-lightbox')?.addEventListener('click', (event) => { if (event.target === event.currentTarget) { event.currentTarget.close(); resetCheckoutPhotoTimer(); } });
     document.getElementById('event-lightbox')?.addEventListener('close', async () => {
+      if (eventLightboxTransitionTimer) clearTimeout(eventLightboxTransitionTimer);
+      eventLightboxTransitionTimer = null;
       resetCheckoutPhotoTimer();
       try { renderHomeEvents(await api('/api/events')); } catch (error) { console.error(error); }
     });
@@ -1875,11 +1900,7 @@
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
       if (event.target.matches('input, textarea, select')) return;
       event.preventDefault();
-      if (eventLightboxPhotos.length < 2) return;
-      eventLightboxIndex = (eventLightboxIndex + (event.key === 'ArrowRight' ? 1 : -1) + eventLightboxPhotos.length) % eventLightboxPhotos.length;
-      eventLightboxScale = 1;
-      eventLightboxPan = { x: 0, y: 0 };
-      renderEventLightboxPhoto();
+      navigateEventLightbox(event.key === 'ArrowRight' ? 1 : -1, event);
     });
 
     document.getElementById('event-lightbox-download')?.addEventListener('click', async () => {
@@ -1900,7 +1921,7 @@
     const lightboxStage = document.getElementById('event-lightbox-stage');
     let lightboxDragging = false;
     let lightboxStart = null;
-    lightboxStage?.addEventListener('pointerdown', (event) => { lightboxDragging = true; lightboxStart = { x: event.clientX - eventLightboxPan.x, y: event.clientY - eventLightboxPan.y }; lightboxStage.setPointerCapture(event.pointerId); lightboxStage.classList.add('dragging'); });
+    lightboxStage?.addEventListener('pointerdown', (event) => { if (event.target.closest('button')) return; lightboxDragging = true; lightboxStart = { x: event.clientX - eventLightboxPan.x, y: event.clientY - eventLightboxPan.y }; lightboxStage.setPointerCapture(event.pointerId); lightboxStage.classList.add('dragging'); });
     lightboxStage?.addEventListener('pointermove', (event) => { if (!lightboxDragging) return; eventLightboxPan = { x: event.clientX - lightboxStart.x, y: event.clientY - lightboxStart.y }; applyEventLightboxTransform(); });
     lightboxStage?.addEventListener('pointerup', () => { lightboxDragging = false; lightboxStage.classList.remove('dragging'); });
     lightboxStage?.addEventListener('wheel', (event) => { event.preventDefault(); eventLightboxScale = Math.max(0.5, Math.min(5, eventLightboxScale + (event.deltaY < 0 ? 0.12 : -0.12))); applyEventLightboxTransform(); }, { passive: false });

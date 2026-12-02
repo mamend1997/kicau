@@ -1729,9 +1729,13 @@ app.patch('/api/pesanan/:id/status', requireRole('admin'), (req, res) => {
 });
 
 app.post('/api/pesanan/:id/cancel', requireRole('buyer'), (req, res) => {
-  releaseExpiredOrders();
   const orderId = Number(req.params.id);
   if (!Number.isSafeInteger(orderId) || orderId < 1) return res.status(400).json({ error: 'ID pesanan tidak valid.' });
+  try { releaseExpiredOrders(); }
+  catch (error) {
+    console.error(`Gagal memeriksa kedaluwarsa sebelum membatalkan pesanan ${orderId}:`, error);
+    return res.status(500).json({ error: `Gagal memeriksa pesanan kedaluwarsa: ${error.message}` });
+  }
   const cancelOrder = db.transaction(() => {
     const order = db.prepare(`
       SELECT id, event_id, kode_urut, detail_items, status_bayar
@@ -1762,10 +1766,11 @@ app.post('/api/pesanan/:id/cancel', requireRole('buyer'), (req, res) => {
     return { success: true };
   });
   let result;
-  try { result = cancelOrder(); }
+  try { result = cancelOrder.immediate(); }
   catch (error) {
-    if (error.status) return res.status(error.status).json({ error: error.message });
-    throw error;
+    console.error(`Gagal membatalkan pesanan ${orderId}:`, error);
+    const errorStatus = Number.isInteger(error.status) && error.status >= 400 && error.status < 500 ? error.status : 500;
+    return res.status(errorStatus).json({ error: errorStatus === 500 ? `Gagal membatalkan pesanan: ${error.message}` : error.message });
   }
   if (result.error) return res.status(result.status).json({ error: result.error });
   res.json(result);
