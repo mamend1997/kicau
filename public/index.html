@@ -678,10 +678,10 @@
 
       <section class="view" id="view-guide"><h1 class="page-heading">Panduan Pemesanan</h1><div class="content-panel"><h2>Alur Pemesanan Tiket</h2><ol class="guide-list"><li>Isi nama peserta dan pilih jumlah tiket pada kelas yang diinginkan.</li><li>Periksa total pembayaran, lalu tekan <b>Kirim Pemesanan</b>.</li><li>Transfer ke rekening BRI yang tertera dengan nominal sesuai pesanan.</li><li>Kirim bukti transfer ke WhatsApp panitia maksimal 1 x 24 jam.</li><li>Tiket dinyatakan lunas setelah pembayaran dikonfirmasi panitia.</li></ol><p>Pesanan yang melewati batas konfirmasi dapat dibatalkan. Tiket yang sudah dibeli tidak dapat ditukar atau dikembalikan.</p></div></section>
 
-      <section class="view" id="view-contact"><div class="contact-page"><h1>Hubungi Kami</h1><p>Jika Anda memiliki pertanyaan seputar kerja sama atau mengalami kendala terkait tiket, silakan hubungi kami melalui kontak yang tersedia.</p><p class="contact-promise">Tim kami siap membantu Anda sebaik mungkin.</p><div class="contact-details"><a class="contact-detail" href="https://www.google.com/maps/search/?api=1&query=Jl.+Raya+Cikoneng+No.+144%2C+Cikoneng%2C+Ciamis+46261" target="_blank" rel="noreferrer"><i data-lucide="house"></i><span>Jl. Raya Cikoneng No. 144<br>Kec. Cikoneng, Kab. Ciamis 46261</span></a><a class="contact-detail" href="https://wa.me/6285721650006" target="_blank" rel="noreferrer"><i data-lucide="message-circle"></i><span>+62 857-2165-0006</span></a><a class="contact-detail" href="mailto:cuitix@gmail.com"><i data-lucide="mail"></i><span>cuitix@gmail.com</span></a></div><div class="contact-socials" aria-label="Media sosial"><span role="img" aria-label="Instagram"><i data-lucide="camera"></i></span><span role="img" aria-label="TikTok"><i data-lucide="music-2"></i></span><span role="img" aria-label="X" class="contact-social-letter">X</span><span role="img" aria-label="LinkedIn" class="contact-social-letter">in</span><span role="img" aria-label="YouTube"><i data-lucide="play"></i></span><span role="img" aria-label="Facebook" class="contact-social-letter">f</span></div></div></section>
+      <section class="view" id="view-contact"><div class="contact-page"><h1>Hubungi Kami</h1><p>Jika Anda memiliki pertanyaan seputar kerja sama atau mengalami kendala terkait tiket, silakan hubungi kami melalui kontak yang tersedia.</p><p class="contact-promise">Tim kami siap membantu Anda sebaik mungkin.</p><div class="contact-details" id="contact-details"></div><div class="contact-socials" id="contact-socials" aria-label="Media sosial"></div></div></section>
 
       <section class="view" id="view-profile"><div class="account-profile"><span class="avatar-icon account-profile-avatar"><i data-lucide="user-round"></i><img id="profile-summary-photo" alt="Foto profil" hidden></span><div><h1 id="profile-summary-name">Profil Pembeli</h1><div class="account-profile-line"><i data-lucide="phone"></i><span id="profile-summary-phone">Nomor HP belum diisi</span></div><div class="account-profile-line"><i data-lucide="map-pin"></i><span id="profile-summary-address">Alamat belum diisi</span></div><button class="profile-menu-action" id="profile-view-edit-button" type="button"><i data-lucide="user-round-pen"></i><span>Edit Profil</span></button></div></div></section>
-      <section class="view" id="view-accounts"><div class="admin-account-page"><h1>Manajemen Akun</h1><div class="account-submenu" role="tablist" aria-label="Jenis akun"><button class="active" type="button" role="tab" aria-selected="true" data-account-subtab="admins">Akun Panitia</button><button type="button" role="tab" aria-selected="false" data-account-subtab="buyers">Akun Pengguna</button></div><section class="admin-account-section" id="account-admins-section"><div class="admin-account-section-head"><div><h2>Akun Panitia</h2><p>Kelola akses akun panitia aplikasi.</p></div><div class="admin-account-toolbar"><button id="add-admin-account" type="button"><i data-lucide="plus" style="width:15px;height:15px;vertical-align:-3px"></i>Tambah Akun</button></div></div><div class="admin-account-table-wrap"><table class="admin-account-table"><thead><tr><th style="width:55px">No</th><th>Nama</th><th>Username</th><th>Status</th><th style="text-align:right">Aksi</th></tr></thead><tbody id="admin-accounts-list"></tbody></table></div></section><section class="admin-account-section" id="account-buyers-section" hidden><div class="admin-account-section-head"><div><h2>Akun Pengguna</h2><p>Kelola akun pembeli atau pengguna aplikasi.</p></div><div class="admin-account-toolbar"><button id="add-buyer-account" type="button"><i data-lucide="plus" style="width:15px;height:15px;vertical-align:-3px"></i>Tambah Akun Pengguna</button></div></div><div class="admin-account-table-wrap"><table class="admin-account-table"><thead><tr><th style="width:55px">No</th><th>Nama</th><th>Nomor WA</th><th>Alamat</th><th style="text-align:right">Aksi</th></tr></thead><tbody id="buyer-accounts-list"></tbody></table></div></section><section class="admin-account-section" id="account-profile-section"><form class="admin-account-form" id="admin-profile-form"><div class="admin-account-section-head"><div><h2>Profil &amp; ganti sandi panitia</h2><p>Ubah identitas dan kata sandi akun panitia yang sedang aktif.</p></div></div><label><span>Nama panitia</span><input id="admin-profile-name" maxlength="120" required></label><div class="admin-account-password-grid"><label><span>Kata sandi saat ini</span><input id="admin-profile-current-password" type="password" autocomplete="current-password" placeholder="Diperlukan untuk mengganti sandi"></label><label><span>Kata sandi baru</span><input id="admin-profile-new-password" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Kosongkan jika tidak diubah"></label></div><div class="auth-error" id="admin-profile-error" aria-live="polite"></div><button class="dialog-save" type="submit">Simpan Profil</button></form></section></div></section>
+      <section class="view" id="view-accounts"><div class="admin-account-page"><h1>Manajemen Akun</h1><div class="account-submenu" role="tablist" aria-label="Jenis akun"><button class="active" type="button" role="tab" aria-selected="true" data-account-subtab="admins">Akun Panitia</button><button type="button" role="tab" aria-selected="false" data-account-subtab="buyers">Akun Pengguna</button></div><section class="admin-account-section" id="account-admins-section"><div class="admin-account-section-head"><div><h2>Akun Panitia</h2><p>Kelola akses akun panitia aplikasi.</p></div><div class="admin-account-toolbar"><button id="add-admin-account" type="button"><i data-lucide="plus" style="width:15px;height:15px;vertical-align:-3px"></i>Tambah Akun</button></div></div><div class="admin-account-table-wrap"><table class="admin-account-table"><thead><tr><th style="width:55px">No</th><th>Nama</th><th>Username</th><th>Status</th><th style="text-align:right">Aksi</th></tr></thead><tbody id="admin-accounts-list"></tbody></table></div></section><section class="admin-account-section" id="account-buyers-section" hidden><div class="admin-account-section-head"><div><h2>Akun Pengguna</h2><p>Kelola akun pembeli atau pengguna aplikasi.</p></div><div class="admin-account-toolbar"><button id="add-buyer-account" type="button"><i data-lucide="plus" style="width:15px;height:15px;vertical-align:-3px"></i>Tambah Akun Pengguna</button></div></div><div class="admin-account-table-wrap"><table class="admin-account-table"><thead><tr><th style="width:55px">No</th><th>Nama</th><th>Nomor WA</th><th>Alamat</th><th style="text-align:right">Aksi</th></tr></thead><tbody id="buyer-accounts-list"></tbody></table></div></div></section>
     </main>
     <nav class="bottom-nav buyer-nav" id="buyer-nav" aria-label="Navigasi pembeli">
       <button class="nav-item" data-view="home"><i data-lucide="house"></i><span>Beranda</span></button>
@@ -1217,9 +1217,7 @@
     function renderHomeEvents(events) {
       const query = document.getElementById('home-search').value.trim().toLowerCase();
       const matchingEvents = events.filter((event) => `${event.title} ${event.location}`.toLowerCase().includes(query));
-      const visibleEvents = !query && matchingEvents.length === 1 && !isEventFinished(matchingEvents[0])
-        ? Array.from({ length: 8 }, () => matchingEvents[0])
-        : matchingEvents;
+      const visibleEvents = matchingEvents;
       const grid = document.getElementById('home-event-grid');
       grid.innerHTML = visibleEvents.map((event, index) => {
         const finished = isEventFinished(event);
@@ -1718,6 +1716,7 @@
       if (viewName === 'classes' && currentUser.role === 'admin') loadClassManager().catch((error) => showToast(error.message));
       if (viewName === 'event-form' && currentUser.role === 'admin') loadNewEventPage().catch((error) => showToast(error.message));
       if (viewName === 'master-data' && currentUser.role === 'admin') loadAdminMasterData().catch((error) => showToast(error.message));
+      if (viewName === 'contact') renderContactIdentity();
       if (viewName === 'settings' && currentUser.role === 'admin') document.getElementById('admin-profile-name').value = currentUser.display_name || '';
       if (viewName === 'history') {
         reportMode = 'orders';
@@ -1790,15 +1789,24 @@
       closeHeaderPopovers();
       dropdown.hidden = !opening;
       if (!opening) return;
-      document.getElementById('edit-profile-button').hidden = currentUser.role !== 'buyer';
+      document.getElementById('edit-profile-button').hidden = false;
     });
     const profileEditDialog = document.getElementById('profile-edit-dialog');
     async function openProfileEditor() {
       closeHeaderPopovers();
       const error = document.getElementById('popover-profile-error');
       error.textContent = '';
-      try { await loadHeaderProfile(); }
-      catch (requestError) { error.textContent = requestError.message; }
+      const isAdmin = currentUser.role === 'admin';
+      document.querySelector('.profile-photo-row').hidden = isAdmin;
+      document.getElementById('popover-profile-wa').closest('.popover-field').hidden = isAdmin;
+      document.getElementById('popover-profile-address').closest('.popover-field').hidden = isAdmin;
+      document.getElementById('popover-profile-pin').closest('.popover-field').hidden = isAdmin;
+      if (isAdmin) {
+        document.getElementById('popover-profile-name').value = currentUser.display_name || '';
+      } else {
+        try { await loadHeaderProfile(); }
+        catch (requestError) { error.textContent = requestError.message; }
+      }
       profileEditDialog.showModal();
     }
     document.getElementById('edit-profile-button').addEventListener('click', openProfileEditor);
@@ -1852,6 +1860,18 @@
         return;
       }
       try {
+        if (currentUser.role === 'admin') {
+          const result = await api('/api/admin/profile', { method: 'PATCH', body: JSON.stringify({
+            nama_lengkap: document.getElementById('popover-profile-name').value.trim(),
+            password_sekarang: '',
+            password_baru: ''
+          }) });
+          currentUser = { ...currentUser, ...result.user };
+          document.getElementById('account-chip').textContent = currentUser.display_name;
+          profileEditDialog.close();
+          showToast('Profil panitia berhasil diperbarui.');
+          return;
+        }
         const result = await api('/api/auth/profile', { method: 'PATCH', body: JSON.stringify({
           nama_lengkap: document.getElementById('popover-profile-name').value.trim(),
           no_wa: document.getElementById('popover-profile-wa').value.trim(),
@@ -1978,7 +1998,6 @@
       });
       document.getElementById('account-admins-section').hidden = !showAdmins;
       document.getElementById('account-buyers-section').hidden = showAdmins;
-      document.getElementById('account-profile-section').hidden = !showAdmins;
     }));
 
     async function loadAdminAccounts() {
@@ -1995,6 +2014,23 @@
     function loadAppIdentity() {
       try { return JSON.parse(localStorage.getItem(appIdentityStorageKey) || '{}'); }
       catch (error) { return {}; }
+    }
+
+    function renderContactIdentity() {
+      const identity = loadAppIdentity();
+      const address = identity.address || 'Jl. Raya Cikoneng No. 144, Cikoneng, Ciamis 46261';
+      const wa = identity.wa || '+62 857-2165-0006';
+      const email = identity.email || 'cuitix@gmail.com';
+      const waDigits = wa.replace(/\D/g, '').replace(/^0/, '62');
+      document.getElementById('contact-details').innerHTML = `<a class="contact-detail" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}" target="_blank" rel="noreferrer"><i data-lucide="house"></i><span>${escapeHtml(address)}</span></a><a class="contact-detail" href="https://wa.me/${encodeURIComponent(waDigits)}" target="_blank" rel="noreferrer"><i data-lucide="message-circle"></i><span>${escapeHtml(wa)}</span></a><a class="contact-detail" href="mailto:${escapeHtml(email)}"><i data-lucide="mail"></i><span>${escapeHtml(email)}</span></a>`;
+      const socials = [
+        identity.instagram ? ['Instagram', identity.instagram, 'camera'] : null,
+        identity.facebook ? ['Facebook', identity.facebook, 'facebook'] : null,
+        identity.tiktok ? ['TikTok', identity.tiktok, 'music-2'] : null,
+        identity.youtube ? ['YouTube', identity.youtube, 'play'] : null
+      ].filter(Boolean);
+      document.getElementById('contact-socials').innerHTML = socials.map(([label, url, icon]) => `<a role="img" aria-label="${escapeHtml(label)}" href="${escapeHtml(url)}" target="_blank" rel="noreferrer"><i data-lucide="${icon}"></i></a>`).join('');
+      if (window.lucide) lucide.createIcons();
     }
 
     function applyAppIdentity(identity = loadAppIdentity()) {
@@ -2020,10 +2056,10 @@
       } else if (tab === 'payment') {
         container.innerHTML = `<section class="settings-panel"><h2>Metode Pembayaran</h2><div id="payment-settings-loading">Memuat metode pembayaran...</div><div id="payment-settings-form"></div></section>`;
       } else if (tab === 'backup') {
-        container.innerHTML = `<section class="settings-panel"><h2>Backup &amp; Restore</h2><p>Unduh cadangan pengaturan identitas aplikasi atau pulihkan dari berkas JSON.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="admin-primary-button" type="button" id="download-settings-backup"><i data-lucide="download"></i>Backup Pengaturan</button><label class="admin-primary-button">Restore<input id="restore-settings-file" type="file" accept="application/json,.json" hidden></label></div></section>`;
+        container.innerHTML = `<section class="settings-panel"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="admin-primary-button" type="button" id="download-settings-backup"><i data-lucide="download"></i>Backup Pengaturan</button><label class="admin-primary-button">Restore<input id="restore-settings-file" type="file" accept="application/json,.json" hidden></label></div></section>`;
       } else if (tab === 'telegram') {
         const telegram = JSON.parse(localStorage.getItem('rmcTelegramBackup') || '{}');
-        container.innerHTML = `<section class="settings-panel"><h2>Auto Backup Telegram Bot</h2><div class="settings-grid"><label>Token Bot<input id="telegram-token" type="password" value="${escapeHtml(telegram.token || '')}"></label><label>Chat ID<input id="telegram-chat-id" value="${escapeHtml(telegram.chatId || '')}"></label><label>Interval backup<select id="telegram-interval"><option value="daily">Setiap hari</option><option value="weekly">Setiap minggu</option></select></label></div><div style="margin-top:16px"><button class="admin-primary-button" type="button" id="save-telegram-settings"><i data-lucide="save"></i>Simpan Konfigurasi</button></div></section>`;
+        container.innerHTML = `<section class="settings-panel"><div class="settings-grid"><label>Token Bot<input id="telegram-token" type="password" value="${escapeHtml(telegram.token || '')}"></label><label>Chat ID<input id="telegram-chat-id" value="${escapeHtml(telegram.chatId || '')}"></label><label>Interval backup<select id="telegram-interval"><option value="daily">Setiap hari</option><option value="weekly">Setiap minggu</option></select></label></div><div style="margin-top:16px"><button class="admin-primary-button" type="button" id="save-telegram-settings"><i data-lucide="save"></i>Simpan Konfigurasi</button></div></section>`;
         document.getElementById('telegram-interval').value = telegram.interval || 'daily';
       } else {
         container.innerHTML = `<section class="settings-panel"><h2>Kotak Sampah</h2><div id="settings-trash-list"></div></section>`;
@@ -2097,6 +2133,7 @@
           };
           localStorage.setItem(appIdentityStorageKey, JSON.stringify(identity));
           applyAppIdentity(identity);
+          if (document.getElementById('view-contact').classList.contains('active')) renderContactIdentity();
           showToast('Identitas aplikasi berhasil disimpan.');
         });
       } else if (tab === 'backup') {
@@ -2158,23 +2195,6 @@
       adminAccountDialog.showModal();
     }
 
-    document.getElementById('admin-profile-form').addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const error = document.getElementById('admin-profile-error');
-      error.textContent = '';
-      try {
-        const result = await api('/api/admin/profile', { method: 'PATCH', body: JSON.stringify({
-          nama_lengkap: document.getElementById('admin-profile-name').value.trim(),
-          password_sekarang: document.getElementById('admin-profile-current-password').value,
-          password_baru: document.getElementById('admin-profile-new-password').value
-        }) });
-        currentUser = { ...currentUser, ...result.user };
-        document.getElementById('account-chip').textContent = currentUser.display_name;
-        document.getElementById('admin-profile-current-password').value = '';
-        document.getElementById('admin-profile-new-password').value = '';
-        showToast('Pengaturan profil berhasil disimpan.');
-      } catch (requestError) { error.textContent = requestError.message; }
-    });
     document.getElementById('add-admin-account').addEventListener('click', () => openAdminAccountEditor('admin'));
     document.getElementById('add-buyer-account').addEventListener('click', () => openAdminAccountEditor('buyer'));
     document.getElementById('close-admin-account-dialog').addEventListener('click', () => adminAccountDialog.close());
