@@ -809,18 +809,29 @@ app.post('/api/admin/accounts', requireRole('admin'), (req, res) => {
 
 app.patch('/api/admin/accounts/:id', requireRole('admin'), (req, res) => {
   const id = Number(req.params.id);
-  const user = db.prepare('SELECT id, role, no_wa FROM users WHERE id = ?').get(id);
-  if (!user || user.role !== 'buyer') return res.status(404).json({ error: 'Akun pembeli tidak ditemukan.' });
+  const user = db.prepare('SELECT id, role, username, no_wa, address FROM users WHERE id = ?').get(id);
+  if (!user) return res.status(404).json({ error: 'Akun tidak ditemukan.' });
   const displayName = typeof req.body.nama_lengkap === 'string' ? req.body.nama_lengkap.trim() : '';
-  const noWa = typeof req.body.no_wa === 'string' ? req.body.no_wa.trim() : '';
-  const address = typeof req.body.alamat === 'string' ? req.body.alamat.trim() : '';
+  const noWa = typeof req.body.no_wa === 'string' ? req.body.no_wa.trim() : (user.no_wa || '');
+  const address = typeof req.body.alamat === 'string' ? req.body.alamat.trim() : (user.address || '');
   if (displayName.length < 2 || displayName.length > 120) return res.status(400).json({ error: 'Nama wajib diisi (2 sampai 120 karakter).' });
-  if (!/^\+?[0-9 ()-]{8,24}$/.test(noWa) || !/^62\d{8,13}$/.test(normalizeIndonesianPhone(noWa))) return res.status(400).json({ error: 'Nomor HP tidak valid.' });
-  if (address.length < 2 || address.length > 240) return res.status(400).json({ error: 'Alamat wajib diisi (maksimal 240 karakter).' });
-  const duplicate = db.prepare("SELECT id FROM users WHERE role = 'buyer' AND id != ? AND no_wa != ''").all(id).some((entry) => normalizeIndonesianPhone(db.prepare('SELECT no_wa FROM users WHERE id = ?').get(entry.id).no_wa) === normalizeIndonesianPhone(noWa));
+  if (user.role === 'buyer' && (!/^\+?[0-9 ()-]{8,24}$/.test(noWa) || !/^62\d{8,13}$/.test(normalizeIndonesianPhone(noWa)))) return res.status(400).json({ error: 'Nomor HP tidak valid.' });
+  if (user.role === 'buyer' && (address.length < 2 || address.length > 240)) return res.status(400).json({ error: 'Alamat wajib diisi (maksimal 240 karakter).' });
+  const duplicate = user.role === 'buyer' ? db.prepare("SELECT id FROM users WHERE role = 'buyer' AND id != ? AND no_wa != ''").all(id).some((entry) => normalizeIndonesianPhone(db.prepare('SELECT no_wa FROM users WHERE id = ?').get(entry.id).no_wa) === normalizeIndonesianPhone(noWa)) : false;
   if (duplicate) return res.status(409).json({ error: 'Nomor HP sudah terdaftar.' });
-  db.prepare('UPDATE users SET display_name = ?, no_wa = ?, address = ? WHERE id = ?').run(displayName, noWa, address, id);
-  writeAudit(req, 'user', id, 'BUYER_ACCOUNT_UPDATED');
+  if (user.role === 'admin') {
+    const newPassword = typeof req.body.password === 'string' ? req.body.password : '';
+    if (newPassword) {
+      if (newPassword.length < 8 || newPassword.length > 128) return res.status(400).json({ error: 'Kata sandi admin minimal 8 karakter.' });
+      const salt = crypto.randomBytes(16);
+      db.prepare('UPDATE users SET display_name = ?, password_salt = ?, password_hash = ? WHERE id = ?').run(displayName, salt.toString('hex'), crypto.scryptSync(newPassword, salt, 64).toString('hex'), id);
+    } else {
+      db.prepare('UPDATE users SET display_name = ? WHERE id = ?').run(displayName, id);
+    }
+  } else {
+    db.prepare('UPDATE users SET display_name = ?, no_wa = ?, address = ? WHERE id = ?').run(displayName, noWa, address, id);
+  }
+  writeAudit(req, 'user', id, 'ACCOUNT_UPDATED', { role: user.role });
   res.json({ success: true });
 });
 
@@ -843,11 +854,12 @@ app.patch('/api/admin/users/:id/status', requireRole('admin'), (req, res) => {
   const userId = Number(req.params.id);
   const status = req.body.status;
   if (!['ACTIVE', 'SUSPENDED'].includes(status)) return res.status(400).json({ error: 'Status akun tidak valid.' });
-  const buyer = db.prepare("SELECT id, status FROM users WHERE id = ? AND role = 'buyer'").get(userId);
-  if (!buyer) return res.status(404).json({ error: 'Akun pembeli tidak ditemukan.' });
+  const target = db.prepare('SELECT id, username, role, status FROM users WHERE id = ?').get(userId);
+  if (!target) return res.status(404).json({ error: 'Akun tidak ditemukan.' });
+  if (target.username === 'admin') return res.status(403).json({ error: 'Akun admin utama tidak dapat dinonaktifkan.' });
   db.prepare('UPDATE users SET status = ? WHERE id = ?').run(status, userId);
   if (status === 'SUSPENDED') db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
-  writeAudit(req, 'user', userId, 'ACCOUNT_STATUS_CHANGED', { from: buyer.status, to: status });
+  writeAudit(req, 'user', userId, 'ACCOUNT_STATUS_CHANGED', { role: target.role, from: target.status, to: status });
   res.json({ success: true, status });
 });
 

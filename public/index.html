@@ -336,7 +336,7 @@
     .contact-social-letter{font-size:21px;font-weight:800;line-height:1}
     .account-profile{display:grid;grid-template-columns:180px minmax(0,1fr);gap:22px;align-items:center;max-width:760px;margin:0 auto;padding:12px 0 36px;color:#1b2233}
     .account-profile-avatar{width:180px!important;height:180px!important;border:2px solid #e6d7d7;border-radius:16px!important;background:#f4eeee;color:#8f0b0d}
-    .account-profile-avatar img{border-radius:14px}.account-profile-avatar svg{width:56px;height:56px}.profile-menu-action{cursor:pointer!important;pointer-events:auto!important}.account-profile .profile-menu-action{position:relative;z-index:2;min-height:42px}
+    .account-profile-avatar img{border-radius:14px}.account-address-field{grid-column:1/-1;width:100%}.account-address-field textarea{width:100%!important}.account-secret-input{position:relative}.account-secret-input input{width:100%!important;padding-right:42px!important}.account-secret-input button{position:absolute;right:5px;top:50%;width:34px;height:34px;border:0;border-radius:6px;background:transparent;color:#7a6668;display:grid;place-items:center;transform:translateY(-50%);cursor:pointer}.account-secret-input button svg{width:18px;height:18px}.account-profile-avatar svg{width:56px;height:56px}.profile-menu-action{cursor:pointer!important;pointer-events:auto!important}.account-profile .profile-menu-action{position:relative;z-index:2;min-height:42px}
     .account-profile-avatar{width:88px;height:88px;border:2px solid #e6d7d7;background:#f4eeee;color:#8f0b0d}
     .account-profile-avatar svg{width:34px;height:34px}
     .account-profile h1{font-size:25px;line-height:1.25;margin:0 0 18px;font-weight:800}
@@ -390,8 +390,8 @@
     .account-submenu button.active,.settings-tabs button.active{background:#a90c10;color:#fff;border-color:#a90c10}
     .admin-account-table-wrap{overflow-x:auto;background:#fff;border:1px solid #e4dedb;border-radius:6px}
     .admin-account-table{width:100%;min-width:650px;border-collapse:collapse;font-size:13px}
-    .admin-account-table th{height:42px;padding:7px 10px;background:#f5eeee;color:#5d5354;text-align:left;border-bottom:1px solid #ddd5d3}
-    .admin-account-table td{height:54px;padding:8px 10px;border-bottom:1px solid #eee9e7;color:#454040}
+    .admin-account-table th{height:46px;padding:0 13px;background:linear-gradient(110deg,#b51217,#73070c)!important;color:#fff!important;text-align:left;font-size:11px;font-weight:700!important;letter-spacing:.04em;border-bottom:1px solid #8e0a10;white-space:nowrap}
+    .admin-account-table td{height:60px;padding:8px 13px;border-bottom:1px solid #edf0f4;color:#344054}.admin-account-table tbody tr:hover{background:#fff7f7}.admin-account-table-wrap{border:1px solid #e4d7d8;border-radius:6px}.account-table-toolbar{min-height:54px;margin-bottom:12px}.account-add-button{display:inline-flex!important;align-items:center!important;gap:8px!important;white-space:nowrap!important}.account-add-button i,.account-add-button svg{flex:none}.account-select-cell{width:42px!important}.account-select-cell input{width:16px;height:16px;accent-color:#a80d14}
     .admin-account-table tbody tr:last-child td{border-bottom:0}
     .admin-account-table .account-actions{display:flex;justify-content:flex-end;gap:5px}
     .admin-account-table .account-actions button{min-height:30px;padding:0 8px;border:1px solid #d1c8c5;border-radius:5px;background:#fff;color:#781014;font-size:11px;font-weight:800}
@@ -787,7 +787,7 @@
       <section class="view" id="view-contact"><div class="contact-page"><h1>Hubungi Kami</h1><p>Jika Anda memiliki pertanyaan seputar kerja sama atau mengalami kendala terkait tiket, silakan hubungi kami melalui kontak yang tersedia.</p><p class="contact-promise">Tim kami siap membantu Anda sebaik mungkin.</p><div class="contact-details" id="contact-details"></div><div class="contact-socials" id="contact-socials" aria-label="Media sosial"></div></div></section>
 
       <section class="view" id="view-profile"><div class="account-profile"><span class="avatar-icon account-profile-avatar"><i data-lucide="user-round"></i><img id="profile-summary-photo" alt="Foto profil" hidden></span><div><h1 id="profile-summary-name">Profil Pembeli</h1><div class="account-profile-line"><i data-lucide="phone"></i><span id="profile-summary-phone">Nomor HP belum diisi</span></div><div class="account-profile-line"><i data-lucide="map-pin"></i><span id="profile-summary-address">Alamat belum diisi</span></div><button class="profile-menu-action" id="profile-view-edit-button" type="button"><i data-lucide="user-round-pen"></i><span>Edit Profil</span></button></div></div></section>
-      <section class="view" id="view-accounts"><div class="admin-account-page"><h1>Manajemen Akun</h1><div class="account-submenu" role="tablist" aria-label="Jenis akun"><button class="active" type="button" role="tab" aria-selected="true" data-account-subtab="admins">Akun Panitia</button><button type="button" role="tab" aria-selected="false" data-account-subtab="buyers">Akun Pengguna</button></div><section class="admin-account-section" id="account-admins-section"><div class="admin-account-section-head"><div><h2>Akun Panitia</h2><p>Kelola akses akun panitia aplikasi.</p></div><div class="admin-account-toolbar"><button id="add-admin-account" type="button"><i data-lucide="plus" style="width:15px;height:15px;vertical-align:-3px"></i>Tambah Akun</button></div></div><div class="admin-account-table-wrap"><table class="admin-account-table"><thead><tr><th style="width:55px">No</th><th>Nama</th><th>Username</th><th>Status</th><th style="text-align:right">Aksi</th></tr></thead><tbody id="admin-accounts-list"></tbody></table></div></section><section class="admin-account-section" id="account-buyers-section" hidden><div class="admin-account-section-head"><div><h2>Akun Pengguna</h2><p>Kelola akun pembeli atau pengguna aplikasi.</p></div><div class="admin-account-toolbar"><button id="add-buyer-account" type="button"><i data-lucide="plus" style="width:15px;height:15px;vertical-align:-3px"></i>Tambah Akun Pengguna</button></div></div><div class="admin-account-table-wrap"><table class="admin-account-table"><thead><tr><th style="width:55px">No</th><th>Nama</th><th>Nomor WA</th><th>Alamat</th><th style="text-align:right">Aksi</th></tr></thead><tbody id="buyer-accounts-list"></tbody></table></div></div></section>
+      <section class="view" id="view-accounts"><div class="admin-account-page"><h1>Manajemen Akun</h1><div class="account-submenu" role="tablist" aria-label="Jenis akun"><button class="active" type="button" role="tab" aria-selected="true" data-account-subtab="admins">Akun Panitia</button><button type="button" role="tab" aria-selected="false" data-account-subtab="buyers">Akun Pengguna</button></div><section class="admin-account-section" id="account-admins-section"><div class="admin-events-toolbar account-table-toolbar"><label class="admin-select-all"><input id="select-all-admin-accounts" type="checkbox"><span>Pilih semua</span></label><div><button class="admin-danger-button" id="delete-selected-admin-accounts" type="button" disabled><i data-lucide="trash-2"></i>Hapus terpilih</button><button class="admin-primary-button account-add-button" id="add-admin-account" type="button"><i data-lucide="plus"></i>Tambah Akun</button></div></div><div class="admin-account-table-wrap"><table class="admin-account-table"><thead><tr><th class="select-column"><span class="sr-only">Pilih</span></th><th>No</th><th>Nama</th><th>Username</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="admin-accounts-list"></tbody></table></div></section><section class="admin-account-section" id="account-buyers-section" hidden><div class="admin-events-toolbar account-table-toolbar"><label class="admin-select-all"><input id="select-all-buyer-accounts" type="checkbox"><span>Pilih semua</span></label><div><button class="admin-danger-button" id="delete-selected-buyer-accounts" type="button" disabled><i data-lucide="trash-2"></i>Hapus terpilih</button><button class="admin-primary-button account-add-button" id="add-buyer-account" type="button"><i data-lucide="plus"></i>Tambah Akun</button></div></div><div class="admin-account-table-wrap"><table class="admin-account-table"><thead><tr><th class="select-column"><span class="sr-only">Pilih</span></th><th>No</th><th>Nama</th><th>Nomor WA</th><th>Alamat</th><th>Aksi</th></tr></thead><tbody id="buyer-accounts-list"></tbody></table></div></section></div>
     </main>
     <nav class="bottom-nav buyer-nav" id="buyer-nav" aria-label="Navigasi pembeli">
       <button class="nav-item" data-view="home"><i data-lucide="house"></i><span>Beranda</span></button>
@@ -822,7 +822,7 @@
       </form>
     </dialog>
     <dialog class="event-dialog" id="user-manager-dialog"><form><div class="dialog-head"><div class="dialog-title">Akun Pembeli</div><button class="dialog-close" id="close-user-manager" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div id="user-management-list"></div></form></dialog>
-    <dialog class="event-dialog" id="admin-account-dialog"><form id="admin-account-form"><div class="dialog-head"><div class="dialog-title" id="admin-account-dialog-title">Tambah Akun</div><button class="dialog-close" id="close-admin-account-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><label class="dialog-field"><span>Nama Lengkap</span><input id="admin-account-name" maxlength="120" required></label><div id="admin-account-admin-fields"><label class="dialog-field"><span>Username</span><input id="admin-account-username" maxlength="120" autocomplete="off"></label><label class="dialog-field"><span>Kata Sandi</span><input id="admin-account-password" type="password" minlength="8" maxlength="128" autocomplete="new-password"></label></div><div id="admin-account-buyer-fields" hidden><label class="dialog-field"><span>Nomor WA (+62)</span><input id="admin-account-phone" inputmode="tel" maxlength="24"></label><label class="dialog-field"><span>Alamat</span><textarea id="admin-account-address" maxlength="240"></textarea></label><label class="dialog-field" id="admin-account-pin-field"><span>PIN (4-6 angka)</span><input id="admin-account-pin" inputmode="numeric" type="password" minlength="4" maxlength="6"></label></div><div class="auth-error" id="admin-account-error" aria-live="polite"></div><div class="dialog-actions"><button class="dialog-cancel" id="cancel-admin-account-dialog" type="button">Batal</button><button class="dialog-save" id="save-admin-account" type="submit">Simpan</button></div></form></dialog>
+    <dialog class="event-dialog" id="admin-account-dialog"><form id="admin-account-form"><div class="dialog-head"><div class="dialog-title" id="admin-account-dialog-title">Tambah Akun</div><button class="dialog-close" id="close-admin-account-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><label class="dialog-field"><span>Nama Lengkap</span><input id="admin-account-name" maxlength="120" required></label><div id="admin-account-admin-fields"><label class="dialog-field"><span>Username</span><input id="admin-account-username" maxlength="120" autocomplete="off"></label><label class="dialog-field account-password-field"><span>Kata Sandi</span><div class="account-secret-input"><input id="admin-account-password" type="password" minlength="8" maxlength="128" autocomplete="new-password"><button type="button" data-toggle-account-secret="admin-account-password" aria-label="Tampilkan kata sandi"><i data-lucide="eye"></i></button></div></label></div><div id="admin-account-buyer-fields" hidden><label class="dialog-field"><span>Nomor WA (+62)</span><input id="admin-account-phone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="24"></label><label class="dialog-field account-address-field"><span>Alamat</span><textarea id="admin-account-address" maxlength="240"></textarea></label><label class="dialog-field account-pin-field" id="admin-account-pin-field"><span>PIN (4-6 angka)</span><div class="account-secret-input"><input id="admin-account-pin" inputmode="numeric" pattern="[0-9]*" type="password" minlength="4" maxlength="6"><button type="button" data-toggle-account-secret="admin-account-pin" aria-label="Tampilkan PIN"><i data-lucide="eye"></i></button></div></label></div><div class="auth-error" id="admin-account-error" aria-live="polite"></div><div class="dialog-actions"><button class="dialog-cancel" id="cancel-admin-account-dialog" type="button">Batal</button><button class="dialog-save" id="save-admin-account" type="submit">Simpan</button></div></form></dialog>
   </div>
 
   <div class="auth-screen" id="auth-screen" hidden>
@@ -2623,8 +2623,8 @@
       adminAccounts = users;
       const admins = users.filter((user) => user.role === 'admin');
       const buyers = users.filter((user) => user.role === 'buyer');
-      document.getElementById('admin-accounts-list').innerHTML = admins.map((user, index) => `<tr data-account-id="${user.id}"><td>${index + 1}</td><td><strong>${escapeHtml(user.display_name)}</strong></td><td>${escapeHtml(user.username)}</td><td>${user.status === 'ACTIVE' ? 'Aktif' : 'Nonaktif'}</td><td><div class="account-actions"><button type="button" data-edit-admin>Edit</button>${user.is_primary ? '<button type="button" disabled>Akun Utama</button>' : `<button type="button" data-account-status="${user.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'}">${user.status === 'ACTIVE' ? 'Nonaktifkan' : 'Aktifkan'}</button><button class="danger" type="button" data-delete-account>Hapus</button>`}</div></td></tr>`).join('') || '<tr><td colspan="5" class="admin-account-empty">Belum ada akun panitia.</td></tr>';
-      document.getElementById('buyer-accounts-list').innerHTML = buyers.map((user, index) => `<tr data-account-id="${user.id}"><td>${index + 1}</td><td><strong>${escapeHtml(user.display_name)}</strong></td><td>${escapeHtml(user.no_wa || '-')}</td><td>${escapeHtml(user.address || '-')}</td><td><div class="account-actions"><button type="button" data-edit-buyer>Edit</button><button type="button" data-account-status="${user.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'}">${user.status === 'ACTIVE' ? 'Nonaktifkan' : 'Aktifkan'}</button><button class="danger" type="button" data-delete-account>Hapus</button></div></td></tr>`).join('') || '<tr><td colspan="5" class="admin-account-empty">Belum ada akun pengguna.</td></tr>';
+      document.getElementById('admin-accounts-list').innerHTML = admins.map((user, index) => `<tr data-account-id="${user.id}"><td class="account-select-cell"><input type="checkbox" data-account-checkbox aria-label="Pilih ${escapeHtml(user.display_name)}"></td><td>${index + 1}</td><td><strong>${escapeHtml(user.display_name)}</strong></td><td>${escapeHtml(user.username)}</td><td>${user.status === 'ACTIVE' ? 'Aktif' : 'Nonaktif'}</td><td><div class="account-actions"><button type="button" data-edit-admin>Edit</button>${user.is_primary ? '<button type="button" disabled>Akun Utama</button>' : `<button type="button" data-account-status="${user.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'}">${user.status === 'ACTIVE' ? 'Nonaktifkan' : 'Aktifkan'}</button><button class="danger" type="button" data-delete-account>Hapus</button>`}</div></td></tr>`).join('') || '<tr><td colspan="6" class="admin-account-empty">Belum ada akun panitia.</td></tr>';
+      document.getElementById('buyer-accounts-list').innerHTML = buyers.map((user, index) => `<tr data-account-id="${user.id}"><td class="account-select-cell"><input type="checkbox" data-account-checkbox aria-label="Pilih ${escapeHtml(user.display_name)}"></td><td>${index + 1}</td><td><strong>${escapeHtml(user.display_name)}</strong></td><td>${escapeHtml(user.no_wa || '-')}</td><td>${escapeHtml(user.address || '-')}</td><td><div class="account-actions"><button type="button" data-edit-buyer>Edit</button><button type="button" data-account-status="${user.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'}">${user.status === 'ACTIVE' ? 'Nonaktifkan' : 'Aktifkan'}</button><button class="danger" type="button" data-delete-account>Hapus</button></div></td></tr>`).join('') || '<tr><td colspan="6" class="admin-account-empty">Belum ada akun pengguna.</td></tr>';
     }
 
     const appIdentityStorageKey = 'rmcAppIdentity';
@@ -2813,6 +2813,66 @@
       adminAccountDialog.showModal();
     }
 
+    function bindAccountBulkControls(kind) {
+      const isAdmin = kind === 'admin';
+      const listId = isAdmin ? 'admin-accounts-list' : 'buyer-accounts-list';
+      const selectAllId = isAdmin ? 'select-all-admin-accounts' : 'select-all-buyer-accounts';
+      const deleteId = isAdmin ? 'delete-selected-admin-accounts' : 'delete-selected-buyer-accounts';
+      const list = document.getElementById(listId);
+      const selectAll = document.getElementById(selectAllId);
+      const deleteButton = document.getElementById(deleteId);
+      const sync = () => {
+        const checks = [...list.querySelectorAll('[data-account-checkbox]')];
+        const selected = checks.filter((check) => check.checked);
+        if (selectAll) {
+          selectAll.checked = checks.length > 0 && selected.length === checks.length;
+          selectAll.indeterminate = selected.length > 0 && selected.length < checks.length;
+        }
+        if (deleteButton) deleteButton.disabled = selected.length === 0;
+      };
+      selectAll?.addEventListener('change', () => {
+        list.querySelectorAll('[data-account-checkbox]').forEach((check) => { check.checked = selectAll.checked; });
+        sync();
+      });
+      list.addEventListener('change', (event) => { if (event.target.matches('[data-account-checkbox]')) sync(); });
+      deleteButton?.addEventListener('click', async () => {
+        const ids = [...list.querySelectorAll('tr[data-account-id]')].filter((row) => row.querySelector('[data-account-checkbox]')?.checked).map((row) => Number(row.dataset.accountId));
+        if (!ids.length) return;
+        if (!await confirmAction('Hapus Akun Terpilih?', `Hapus ${ids.length} akun terpilih?`, 'Hapus')) return;
+        try {
+          for (const id of ids) {
+            const user = adminAccounts.find((item) => item.id === id);
+            if (!user || user.username === 'admin' || user.id === currentUser.id) continue;
+            await api(`/api/admin/accounts/${id}`, { method: 'DELETE' });
+          }
+          await loadAdminAccounts();
+          showToast('Akun terpilih berhasil dihapus.');
+        } catch (error) { showToast(error.message, 'error'); }
+      });
+    }
+    bindAccountBulkControls('admin');
+    bindAccountBulkControls('buyer');
+
+    document.querySelectorAll('[data-toggle-account-secret]').forEach((button) => button.addEventListener('click', () => {
+      const input = document.getElementById(button.dataset.toggleAccountSecret);
+      if (!input) return;
+      input.type = input.type === 'password' ? 'text' : 'password';
+      button.setAttribute('aria-label', input.type === 'password' ? 'Tampilkan nilai' : 'Sembunyikan nilai');
+      button.innerHTML = `<i data-lucide="${input.type === 'password' ? 'eye' : 'eye-off'}"></i>`;
+      if (window.lucide) lucide.createIcons();
+    }));
+    for (const inputId of ['admin-account-phone', 'admin-account-pin']) {
+      const input = document.getElementById(inputId);
+      if (!input) continue;
+      input.addEventListener('input', () => { input.value = input.value.replace(/[^0-9]/g, ''); });
+      input.addEventListener('paste', (event) => {
+        event.preventDefault();
+        const digits = (event.clipboardData?.getData('text') || '').replace(/[^0-9]/g, '');
+        input.setRangeText(digits, input.selectionStart || 0, input.selectionEnd || 0, 'end');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    }
+
     document.getElementById('add-admin-account').addEventListener('click', () => openAdminAccountEditor('admin'));
     document.getElementById('add-buyer-account').addEventListener('click', () => openAdminAccountEditor('buyer'));
     document.getElementById('close-admin-account-dialog').addEventListener('click', () => adminAccountDialog.close());
@@ -2824,7 +2884,8 @@
       const body = { role: accountEditorRole, nama_lengkap: document.getElementById('admin-account-name').value.trim() };
       if (accountEditorRole === 'admin') {
         body.username = document.getElementById('admin-account-username').value.trim();
-        body.password = document.getElementById('admin-account-password').value;
+        const password = document.getElementById('admin-account-password').value;
+        if (password) body.password = password;
       } else {
         body.no_wa = `+62${document.getElementById('admin-account-phone').value.replace(/\D/g, '').replace(/^0/, '')}`;
         body.alamat = document.getElementById('admin-account-address').value.trim();
