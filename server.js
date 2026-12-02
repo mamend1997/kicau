@@ -131,6 +131,14 @@ if (!db.prepare('PRAGMA table_info(pesanan)').all().some((column) => column.name
 db.exec('CREATE INDEX IF NOT EXISTS idx_pesanan_event ON pesanan(event_id, id DESC)');
 
 db.exec(`
+  CREATE TABLE IF NOT EXISTS app_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+  );
+`);
+
+db.exec(`
   CREATE TABLE IF NOT EXISTS master_data (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     category TEXT NOT NULL CHECK (category IN ('bird', 'class', 'gantangan')),
@@ -311,6 +319,15 @@ archiveExpiredEvents();
 
 app.use(express.json({ limit: '4mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+
+app.get('/api/payment-methods', (req, res) => {
+  const row = db.prepare("SELECT value FROM app_settings WHERE key = 'payment_methods'").get();
+  if (!row) return res.json({ qris: { enabled: false, image: '', name: '' }, bank: { enabled: false, name: '', account_number: '', account_name: '' }, gateway: { enabled: false, name: 'Kasera', url: '' } });
+  try { res.json(JSON.parse(row.value)); }
+  catch (error) { res.status(500).json({ error: 'Konfigurasi metode pembayaran tidak valid.' }); }
+});
+
+app.use('/api', requireAuth);
 app.get([
   '/login', '/daftar', '/beranda', '/riwayat', '/tiket', '/panduan', '/kontak', '/profil',
   '/admin/login', '/admin/beranda', '/admin/event', '/admin/event/tambah', '/admin/rekap', '/admin/kelas', '/admin/master-data', '/admin/akun', '/admin/log', '/admin/pengaturan'
@@ -444,6 +461,19 @@ app.post('/api/auth/logout', (req, res) => {
 });
 
 app.use('/api', requireAuth);
+
+app.put('/api/admin/payment-methods', requireRole('admin'), (req, res) => {
+  const methods = {
+    qris: { enabled: Boolean(req.body.qris?.enabled), image: typeof req.body.qris?.image === 'string' ? req.body.qris.image : '', name: typeof req.body.qris?.name === 'string' ? req.body.qris.name.trim() : '' },
+    bank: { enabled: Boolean(req.body.bank?.enabled), name: typeof req.body.bank?.name === 'string' ? req.body.bank.name.trim() : '', account_number: typeof req.body.bank?.account_number === 'string' ? req.body.bank.account_number.trim() : '', account_name: typeof req.body.bank?.account_name === 'string' ? req.body.bank.account_name.trim() : '' },
+    gateway: { enabled: Boolean(req.body.gateway?.enabled), name: typeof req.body.gateway?.name === 'string' ? req.body.gateway.name.trim() : 'Kasera', url: typeof req.body.gateway?.url === 'string' ? req.body.gateway.url.trim() : '' }
+  };
+  db.prepare(`
+    INSERT INTO app_settings (key, value, updated_at) VALUES ('payment_methods', ?, datetime('now', 'localtime'))
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+  `).run(JSON.stringify(methods));
+  res.json(methods);
+});
 
 function writeAudit(req, entityType, entityId, action, details = {}) {
   db.prepare(`

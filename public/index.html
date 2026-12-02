@@ -335,6 +335,7 @@
     .admin-account-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
     .admin-account-actions button.danger{color:#a20d12;border-color:#e4babb}
     .admin-account-actions button:disabled{opacity:.55;cursor:not-allowed}
+    .checkout-dialog{width:min(94vw,680px);border:0;border-radius:10px;padding:0}.checkout-dialog::backdrop{background:#1119}.checkout-dialog form{max-height:88dvh;overflow:auto;padding:16px}.checkout-owner-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.checkout-owner-grid label:last-child{grid-column:1/-1}.checkout-owner-grid input,.checkout-owner-grid textarea{width:100%;min-height:40px;border:1px solid #c9c4c0;border-radius:6px;padding:8px 10px}.checkout-owner-grid textarea{min-height:64px}.checkout-detail-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:9px 0;border-bottom:1px solid #eee}.checkout-detail-row small{display:block;color:#777}.checkout-payment-options{display:grid;gap:8px}.checkout-payment-option{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:8px;padding:11px;border:1px solid #ddd;border-radius:7px}.checkout-payment-option input{width:16px;height:16px}.payment-toggle-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #eee}.payment-toggle-row input[type=checkbox]{width:42px;height:22px}.payment-method-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 0}.payment-method-fields label{display:grid;gap:5px;font-size:12px;font-weight:700}.payment-method-fields input{height:40px;border:1px solid #c9c4c0;border-radius:6px;padding:8px}.payment-method-wide{grid-column:1/-1}@media(max-width:600px){.checkout-owner-grid,.payment-method-fields{grid-template-columns:1fr}.checkout-owner-grid label:last-child,.payment-method-wide{grid-column:auto}}
     .admin-account-empty{padding:18px 4px;color:#777;font-size:13px}
     .account-submenu,.settings-tabs{display:flex;gap:6px;margin:0 0 16px;overflow-x:auto;scrollbar-width:thin}
     .account-submenu button,.settings-tabs button{min-height:38px;padding:7px 12px;border:1px solid #ccc;border-radius:6px;background:#fff;color:#333;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
@@ -622,11 +623,7 @@
           <div class="table-wrap"><table aria-label="Daftar kelas lomba"><thead><tr><th class="col-no">No</th><th class="col-bird">Jenis Burung</th><th class="col-class">Kelas</th><th class="col-price">Harga</th><th class="col-g">G</th><th class="col-quota">Kuota</th><th class="col-qty">Jumlah</th><th class="col-total">Total</th></tr></thead><tbody id="classes-body"></tbody></table></div>
           </div><aside class="order-aside">
           <div class="summary-bar"><div class="summary-piece"><i data-lucide="shopping-cart" style="color:#aa1519;width:20px;flex:none"></i><span>Jumlah Pesanan : <strong id="ticket-count">0</strong></span></div><div class="summary-piece"><span>Total Pembayaran :</span><strong id="grand-total">Rp0</strong></div></div>
-          <section class="bank-box"><div class="bank-icon"><i data-lucide="wallet" style="width:38px;height:38px;stroke-width:2.5"></i></div><div class="bank-copy">Silahkan lakukan pembayaran<br>Via *BRI - <strong id="bank-number">010001108623502</strong><br>a/n *IRA NURFADILLAH*</div><button class="copy-btn" id="copy-account" type="button"><i data-lucide="copy" style="width:16px;height:16px"></i> Salin Rekening</button></section>
-          <label class="checkout-extra-field" style="display:block;margin:0 2px 10px"><span class="field-label">No. WhatsApp (opsional)</span><input class="text-input" id="customer-wa" inputmode="tel" maxlength="30" placeholder="Contoh: 081234567890"></label>
-          <label class="checkout-extra-field" style="display:block;margin:0 2px 10px"><span class="field-label">BC / SF (opsional)</span><input class="text-input" id="customer-affiliation" maxlength="40" placeholder="Nama BC atau SF"></label>
-          <button class="submit-btn" id="submit-order" type="submit"><i data-lucide="send"></i><span>KIRIM PEMESANAN</span></button>
-          <aside class="note-box checkout-note"><div class="note-title">CATATAN:</div><ul><li>Silahkan transfer sesuai no urut / *Bukti transfer kirim ke no WA ini +62 822-2123-4574</li><li>Jika dalam 1 x 24 jam tidak konfirmasi/transfer maka pesanan anda kami anggap batal/Hangus</li><li>Tiket yang sudah dibeli tidak dapat ditukar dan dikembalikan dengan alasan apapun</li><li><b>Harap konfirmasi dahulu jika pembayaran melewati batas transfer</b></li><li>Terimakasih</li></ul></aside>
+          <button class="submit-btn" id="submit-order" type="submit"><i data-lucide="shopping-bag"></i><span>CHECKOUT</span></button>
           </aside></div>
         </form>
         <section class="event-closed-panel" id="event-closed-panel" hidden><h2>Event Selesai</h2><p>Pendaftaran untuk event ini sudah ditutup. Anda masih dapat melihat informasi kelasnya.</p><div class="event-closed-table-wrap"><table class="event-closed-table"><thead><tr><th>Jenis Burung</th><th>Nama Kelas</th><th>Gantangan</th><th>Harga</th><th>Kuota Awal</th></tr></thead><tbody id="closed-event-classes"></tbody></table></div></section>
@@ -647,7 +644,7 @@
       </section>
 
       <section class="view" id="view-settings">
-        <div class="admin-account-page"><h1>Pengaturan</h1><div class="settings-tabs" role="tablist" aria-label="Kategori Pengaturan"><button class="active" type="button" role="tab" aria-selected="true" data-settings-tab="identity">Identitas Aplikasi</button><button type="button" role="tab" aria-selected="false" data-settings-tab="backup">Backup &amp; Restore</button><button type="button" role="tab" aria-selected="false" data-settings-tab="telegram">Auto Backup Telegram Bot</button><button type="button" role="tab" aria-selected="false" data-settings-tab="trash">Kotak Sampah</button></div><div id="admin-settings-content"></div></div>
+        <div class="admin-account-page"><h1>Pengaturan</h1><div class="settings-tabs" role="tablist" aria-label="Kategori Pengaturan"><button class="active" type="button" role="tab" aria-selected="true" data-settings-tab="identity">Identitas Aplikasi</button><button type="button" role="tab" aria-selected="false" data-settings-tab="payment">Metode Pembayaran</button><button type="button" role="tab" aria-selected="false" data-settings-tab="backup">Backup &amp; Restore</button><button type="button" role="tab" aria-selected="false" data-settings-tab="telegram">Auto Backup Telegram Bot</button><button type="button" role="tab" aria-selected="false" data-settings-tab="trash">Kotak Sampah</button></div><div id="admin-settings-content"></div></div>
       </section>
 
       <section class="view" id="view-event-form">
@@ -702,6 +699,8 @@
       <button class="nav-item" data-view="settings"><i data-lucide="sliders-horizontal"></i><span>Pengaturan</span></button>
     </nav>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <dialog class="checkout-dialog" id="checkout-dialog"><form id="checkout-form"><div class="dialog-head"><div class="dialog-title">Rincian Checkout</div><button class="dialog-close" id="close-checkout-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div id="checkout-details"></div><div class="dialog-actions"><button class="dialog-cancel" id="change-owner-button" type="button">Ubah Pemilik</button><button class="dialog-save" type="submit">Buat Pesanan</button></div></form></dialog>
+    <dialog class="event-dialog" id="owner-dialog"><form id="owner-form"><div class="dialog-head"><div class="dialog-title">Data Pemilik Tiket</div><button class="dialog-close" id="close-owner-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div class="checkout-owner-grid"><label><span>Nama</span><input id="owner-name" maxlength="120" required></label><label><span>Nomor HP (opsional)</span><input id="owner-phone" inputmode="tel" maxlength="30"></label><label><span>Alamat (opsional)</span><textarea id="owner-address" maxlength="240"></textarea></label></div><div class="dialog-actions"><button class="dialog-cancel" id="cancel-owner-dialog" type="button">Batal</button><button class="dialog-save" type="submit">Simpan Pemilik</button></div></form></dialog>
     <dialog class="event-dialog" id="event-dialog">
       <form id="event-form">
         <div class="dialog-head"><div class="dialog-title">Tambah Event</div><button class="dialog-close" id="close-event-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div>
@@ -753,6 +752,8 @@
     let reportMode = 'orders';
     let buyerTicketPeriod = 'upcoming';
     let isSubmittingOrder = false;
+    let checkoutOwner = null;
+    let paymentMethods = null;
     let pendingProfilePhoto = '';
     let toastTimer;
     const buyerPageRoutes = {
@@ -1393,43 +1394,80 @@
       selector.dispatchEvent(new Event('change', { bubbles: true }));
     }));
 
+    async function loadPaymentMethods() {
+      try {
+        paymentMethods = await api('/api/payment-methods');
+      } catch (error) {
+        paymentMethods = null;
+        showToast(error.message);
+      }
+    }
+
+    function renderCheckoutDetails() {
+      const selected = classes.filter((item) => (selectedQuantities.get(item.id) || 0) > 0);
+      const total = selected.reduce((sum, item) => sum + item.harga * selectedQuantities.get(item.id), 0);
+      const activeOwner = checkoutOwner || { name: document.getElementById('customer-name').value.trim() || currentUser?.display_name || '', phone: currentUser?.no_wa || '', address: '' };
+      const enabledOptions = [];
+      if (paymentMethods?.qris?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="qris"><div><strong>QRIS${paymentMethods.qris.name ? ` - ${escapeHtml(paymentMethods.qris.name)}` : ''}</strong>${paymentMethods.qris.image ? `<img src="${paymentMethods.qris.image}" alt="QRIS" style="display:block;max-width:220px;max-height:220px;margin-top:8px">` : ''}</div></label>`);
+      if (paymentMethods?.bank?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="bank"><div><strong>${escapeHtml(paymentMethods.bank.name || 'Transfer Rekening')}</strong><small style="display:block;color:#777">${escapeHtml(paymentMethods.bank.account_number)} - ${escapeHtml(paymentMethods.bank.account_name)}</small></div></label>`);
+      if (paymentMethods?.gateway?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="gateway"><div><strong>${escapeHtml(paymentMethods.gateway.name || 'Kasera')}</strong><small style="display:block;color:#777">Payment gateway</small></div></label>`);
+      document.getElementById('checkout-details').innerHTML = `<h3>Jenis dan pemilik tiket</h3><div class="checkout-detail-row"><div><strong>${escapeHtml(activeOwner.name || '-')}</strong><small>${escapeHtml(activeOwner.phone || 'Nomor HP belum diisi')} · ${escapeHtml(activeOwner.address || 'Alamat belum diisi')}</small></div><div><button class="admin-text-button" id="checkout-change-owner-inline" type="button">Ubah Pemilik</button></div></div><h3 style="margin-top:14px">Rincian tiket</h3>${selected.map((item) => `<div class="checkout-detail-row"><div><strong>${escapeHtml(item.jenis_burung)} - ${escapeHtml(item.kelas)}</strong><small>Gantangan ${escapeHtml(item.gantangan)} · ${item.quantity} tiket × ${formatRupiah(item.harga)}</small></div><strong>${formatRupiah(item.harga * item.quantity)}</strong></div>`).join('')}<div class="checkout-detail-row"><strong>Total Keseluruhan</strong><strong>${formatRupiah(total)}</strong></div><h3 style="margin-top:14px">Pilih Metode Pembayaran</h3><div class="checkout-payment-options">${enabledOptions.join('') || '<div class="admin-account-empty">Belum ada metode pembayaran aktif.</div>'}</div>`;
+      const inlineChange = document.getElementById('checkout-change-owner-inline');
+      if (inlineChange) inlineChange.addEventListener('click', openOwnerDialog);
+    }
+
+    function openOwnerDialog() {
+      const owner = checkoutOwner || { name: document.getElementById('customer-name').value.trim() || currentUser?.display_name || '', phone: currentUser?.no_wa || '', address: '' };
+      document.getElementById('owner-name').value = owner.name;
+      document.getElementById('owner-phone').value = owner.phone;
+      document.getElementById('owner-address').value = owner.address;
+      document.getElementById('owner-dialog').showModal();
+    }
+
     document.getElementById('order-form').addEventListener('submit', async (event) => {
       event.preventDefault();
-      if (isSubmittingOrder) return;
-      const name = document.getElementById('customer-name').value.trim();
       const items = [...selectedQuantities.entries()].map(([id, quantity]) => ({ id, quantity })).filter((item) => item.quantity > 0);
-      if (!name) return showToast('Nama pemesan wajib diisi.');
       if (!items.length) return showToast('Pilih setidaknya satu tiket.');
-      const submit = document.getElementById('submit-order');
+      await loadPaymentMethods();
+      renderCheckoutDetails();
+      document.getElementById('checkout-dialog').showModal();
+    });
+
+    document.getElementById('close-checkout-dialog').addEventListener('click', () => document.getElementById('checkout-dialog').close());
+    document.getElementById('change-owner-button').addEventListener('click', openOwnerDialog);
+    document.getElementById('close-owner-dialog').addEventListener('click', () => document.getElementById('owner-dialog').close());
+    document.getElementById('cancel-owner-dialog').addEventListener('click', () => document.getElementById('owner-dialog').close());
+    document.getElementById('owner-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const name = document.getElementById('owner-name').value.trim();
+      if (!name) return;
+      checkoutOwner = { name, phone: document.getElementById('owner-phone').value.trim(), address: document.getElementById('owner-address').value.trim() };
+      document.getElementById('owner-dialog').close();
+      renderCheckoutDetails();
+    });
+
+    document.getElementById('checkout-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (isSubmittingOrder) return;
+      const owner = checkoutOwner || { name: document.getElementById('customer-name').value.trim() || currentUser?.display_name || '', phone: currentUser?.no_wa || '', address: '' };
+      if (!owner.name) return showToast('Nama pemilik tiket wajib diisi.');
+      const payment = document.querySelector('input[name="checkout-payment"]:checked');
+      if (!payment) return showToast('Pilih metode pembayaran.');
+      const items = [...selectedQuantities.entries()].map(([id, quantity]) => ({ id, quantity })).filter((item) => item.quantity > 0);
+      const submit = document.getElementById('checkout-form').querySelector('.dialog-save');
       isSubmittingOrder = true;
       submit.disabled = true;
-      submit.querySelector('span').textContent = 'MENYIMPAN...';
-      let waWindow = null;
+      submit.textContent = 'MENYIMPAN...';
       try {
-        waWindow = window.open('about:blank', '_blank');
-        const order = await api('/api/pesanan', { method: 'POST', body: JSON.stringify({ event_id: activeEvent.id, nama_pemesan: name, no_wa: document.getElementById('customer-wa').value.trim(), afiliasi: document.getElementById('customer-affiliation').value.trim(), items }) });
-        const lines = order.detail_items.map((item) => `- ${item.jenis_burung} / ${item.kelas} (${item.gantangan}) x${item.quantity} = ${formatRupiah(item.subtotal)}`);
-        const message = [`Pemesanan tiket RMC ARENA`, `No. Urut: ${order.kode_urut}`, `Nama: ${order.nama_pemesan}`, '', ...lines, '', `Jumlah tiket: ${order.total_tiket}`, `Total pembayaran: ${formatRupiah(order.total_bayar)}`].join('\n');
-        const waUrl = `https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(message)}`;
-        if (waWindow) waWindow.location.href = waUrl;
-        else window.location.href = waUrl;
+        const order = await api('/api/pesanan', { method: 'POST', body: JSON.stringify({ event_id: activeEvent.id, nama_pemesan: owner.name, no_wa: owner.phone, alamat: owner.address, metode_pembayaran: payment.value, items }) });
+        document.getElementById('checkout-dialog').close();
         showToast(`Pesanan ${order.kode_urut} tersimpan.`);
-        document.getElementById('order-form').reset();
-        currentUser.display_name = name;
-        currentUser.no_wa = document.getElementById('customer-wa').value.trim();
-        document.getElementById('customer-name').value = currentUser.display_name;
-        document.getElementById('customer-wa').value = currentUser.no_wa;
         selectedQuantities.clear();
+        checkoutOwner = null;
         updateTotals();
         await loadActiveEventData();
-      } catch (error) {
-        if (waWindow) waWindow.close();
-        showToast(error.message);
-      } finally {
-        isSubmittingOrder = false;
-        submit.disabled = false;
-        submit.querySelector('span').textContent = 'KIRIM PEMESANAN';
-      }
+      } catch (error) { showToast(error.message); }
+      finally { isSubmittingOrder = false; submit.disabled = false; submit.textContent = 'Buat Pesanan'; }
     });
 
     async function loadHistory() {
@@ -1616,13 +1654,6 @@
         printWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Nota Rekap RMC ARENA</title><style>body{font:13px Arial,sans-serif;color:#171717;padding:24px}h1{color:#8f0b0d}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{text-align:left;padding:8px;border:1px solid #ccc}.totals{display:flex;gap:24px;margin-top:14px;font-weight:bold}@media print{body{padding:0}}</style></head><body><h1>RMC ARENA · Nota Rekap</h1><p>Dicetak: ${new Date().toLocaleString('id-ID')}</p><div class="totals"><span>Transaksi: ${summary.total_transaksi}</span><span>Tiket: ${summary.total_tiket}</span><span>Lunas: ${formatRupiah(summary.dana_lunas)}</span><span>Belum lunas: ${formatRupiah(summary.dana_belum_lunas)}</span></div><table><thead><tr><th>Kode</th><th>Event</th><th>Peserta / BC-SF</th><th>Tiket</th><th>Total</th><th>Status</th><th>Nomor Tiket</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>window.print()<\/script></body></html>`);
         printWindow.document.close();
       } catch (error) { showToast(error.message); }
-    });
-
-    document.getElementById('copy-account').addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(document.getElementById('bank-number').textContent);
-        showToast('Nomor rekening berhasil disalin.');
-      } catch { showToast('Clipboard tidak tersedia di browser ini.'); }
     });
 
     function activateView(viewName, updateUrl = true) {
@@ -1939,6 +1970,8 @@
       const container = document.getElementById('admin-settings-content');
       if (tab === 'identity') {
         container.innerHTML = `<section class="settings-panel"><form id="app-identity-form"><div class="settings-logo-row"><img id="settings-logo-preview" class="settings-logo-preview" src="${identity.logo || '/rmc-arena-logo.png'}" alt="Logo aplikasi"><div><label>Logo aplikasi<input id="settings-logo" type="file" accept="image/*"></label><label>Favicon<input id="settings-favicon" type="file" accept="image/*,.ico"></label></div></div><div class="settings-grid"><label>Nama aplikasi<input id="settings-app-name" value="${escapeHtml(identity.appName || 'RMC ARENA')}" maxlength="120"></label><label>Nomor WA<input id="settings-app-wa" value="${escapeHtml(identity.wa || '+62 857-2165-0006')}" maxlength="24"></label><label class="settings-wide">Alamat<textarea id="settings-app-address" maxlength="240">${escapeHtml(identity.address || 'Jl. Raya Cikoneng No. 144, Ciamis')}</textarea></label><label>Email<input id="settings-app-email" type="email" value="${escapeHtml(identity.email || 'cuitix@gmail.com')}" maxlength="120"></label><label>Instagram<input id="settings-app-instagram" value="${escapeHtml(identity.instagram || '')}" placeholder="https://instagram.com/"></label><label>Facebook<input id="settings-app-facebook" value="${escapeHtml(identity.facebook || '')}" placeholder="https://facebook.com/"></label><label>TikTok<input id="settings-app-tiktok" value="${escapeHtml(identity.tiktok || '')}" placeholder="https://tiktok.com/@"></label><label>YouTube<input id="settings-app-youtube" value="${escapeHtml(identity.youtube || '')}" placeholder="https://youtube.com/"></label></div><div style="margin-top:16px"><button class="admin-primary-button" type="submit"><i data-lucide="save"></i>Simpan Identitas</button></div></form></section>`;
+      } else if (tab === 'payment') {
+        container.innerHTML = `<section class="settings-panel"><h2>Metode Pembayaran</h2><div id="payment-settings-loading">Memuat metode pembayaran...</div><div id="payment-settings-form"></div></section>`;
       } else if (tab === 'backup') {
         container.innerHTML = `<section class="settings-panel"><h2>Backup &amp; Restore</h2><p>Unduh cadangan pengaturan identitas aplikasi atau pulihkan dari berkas JSON.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="admin-primary-button" type="button" id="download-settings-backup"><i data-lucide="download"></i>Backup Pengaturan</button><label class="admin-primary-button">Restore<input id="restore-settings-file" type="file" accept="application/json,.json" hidden></label></div></section>`;
       } else if (tab === 'telegram') {
@@ -1953,8 +1986,32 @@
       bindSettingsPanel(tab);
     }
 
+    async function renderPaymentSettings() {
+      const target = document.getElementById('payment-settings-form');
+      if (!target) return;
+      try {
+        const methods = await api('/api/payment-methods');
+        document.getElementById('payment-settings-loading').remove();
+        target.innerHTML = `<div class="payment-toggle-row"><div><strong>QRIS</strong><small>Tampilkan QRIS untuk pembayaran</small></div><input id="qris-enabled" type="checkbox" ${methods.qris?.enabled ? 'checked' : ''}></div><div class="payment-method-fields"><label>Nama QRIS<input id="qris-name" value="${escapeHtml(methods.qris?.name || '')}" placeholder="Contoh: QRIS RMC ARENA"></label><label class="payment-method-wide">Gambar QRIS<input id="qris-image" type="file" accept="image/*"></label></div><div class="payment-toggle-row"><div><strong>Nomor Rekening</strong><small>Transfer bank manual</small></div><input id="bank-enabled" type="checkbox" ${methods.bank?.enabled ? 'checked' : ''}></div><div class="payment-method-fields"><label>Nama Bank<input id="bank-name" value="${escapeHtml(methods.bank?.name || '')}" placeholder="Contoh: BRI"></label><label>Nama Pemilik<input id="bank-account-name" value="${escapeHtml(methods.bank?.account_name || '')}"></label><label class="payment-method-wide">Nomor Rekening<input id="bank-account-number" value="${escapeHtml(methods.bank?.account_number || '')}" inputmode="numeric"></label></div><div class="payment-toggle-row"><div><strong>Payment Gateway</strong><small>Kasera atau gateway lain</small></div><input id="gateway-enabled" type="checkbox" ${methods.gateway?.enabled ? 'checked' : ''}></div><div class="payment-method-fields"><label>Nama Gateway<input id="gateway-name" value="${escapeHtml(methods.gateway?.name || 'Kasera')}"></label><label class="payment-method-wide">URL Pembayaran<input id="gateway-url" value="${escapeHtml(methods.gateway?.url || '')}" type="url" placeholder="https://"></label></div><button class="admin-primary-button" id="save-payment-methods" type="button"><i data-lucide="save"></i>Simpan Metode Pembayaran</button>`;
+        lucide.createIcons();
+        document.getElementById('save-payment-methods').addEventListener('click', async () => {
+          let qrisImage = methods.qris?.image || '';
+          const imageInput = document.getElementById('qris-image');
+          if (imageInput.files[0]) {
+            qrisImage = await new Promise((resolve) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsDataURL(imageInput.files[0]); });
+          }
+          const payload = { qris: { enabled: document.getElementById('qris-enabled').checked, name: document.getElementById('qris-name').value, image: qrisImage }, bank: { enabled: document.getElementById('bank-enabled').checked, name: document.getElementById('bank-name').value, account_number: document.getElementById('bank-account-number').value, account_name: document.getElementById('bank-account-name').value }, gateway: { enabled: document.getElementById('gateway-enabled').checked, name: document.getElementById('gateway-name').value, url: document.getElementById('gateway-url').value } };
+          try { await api('/api/admin/payment-methods', { method: 'PUT', body: JSON.stringify(payload) }); showToast('Metode pembayaran berhasil disimpan.'); } catch (error) { showToast(error.message); }
+        });
+      } catch (error) {
+        document.getElementById('payment-settings-loading').textContent = error.message;
+      }
+    }
+
     function bindSettingsPanel(tab) {
-      if (tab === 'identity') {
+      if (tab === 'payment') {
+        renderPaymentSettings();
+      } else if (tab === 'identity') {
         const form = document.getElementById('app-identity-form');
         for (const [inputId, previewId] of [['settings-logo', 'settings-logo-preview']]) {
           document.getElementById(inputId).addEventListener('change', (event) => {
