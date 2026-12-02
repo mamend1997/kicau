@@ -310,10 +310,6 @@ function currentLocalDate() {
 function archiveExpiredEvents() {
   const archiveExpired = db.transaction(() => {
     db.prepare(`UPDATE events SET is_archived = 1, is_active = 0 WHERE is_archived = 0 AND event_date < date('now', 'localtime')`).run();
-    if (!db.prepare('SELECT 1 FROM events WHERE is_active = 1 AND is_archived = 0').get()) {
-      const nextEvent = db.prepare('SELECT id FROM events WHERE is_archived = 0 ORDER BY event_date DESC, id DESC LIMIT 1').get();
-      if (nextEvent) db.prepare('UPDATE events SET is_active = 1 WHERE id = ?').run(nextEvent.id);
-    }
   });
   archiveExpired();
 }

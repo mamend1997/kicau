@@ -1717,6 +1717,12 @@
       if (viewName === 'event-form' && currentUser.role === 'admin') loadNewEventPage().catch((error) => showToast(error.message));
       if (viewName === 'master-data' && currentUser.role === 'admin') loadAdminMasterData().catch((error) => showToast(error.message));
       if (viewName === 'contact') renderContactIdentity();
+      if (viewName === 'profile' && currentUser?.role === 'buyer') {
+        document.getElementById('profile-summary-name').textContent = currentUser.display_name || 'Profil Pembeli';
+        document.getElementById('profile-summary-phone').textContent = currentUser.no_wa || 'Nomor HP belum diisi';
+        document.getElementById('profile-summary-address').textContent = currentUser.address || 'Alamat belum diisi';
+        loadHeaderProfile().catch((error) => showToast(error.message));
+      }
       if (viewName === 'settings' && currentUser.role === 'admin') document.getElementById('admin-profile-name').value = currentUser.display_name || '';
       if (viewName === 'history') {
         reportMode = 'orders';
@@ -2442,6 +2448,11 @@
       }
       document.getElementById('customer-name').value = currentUser.display_name || '';
       document.getElementById('customer-wa').value = currentUser.no_wa || '';
+      if (currentUser.role === 'buyer') {
+        document.getElementById('profile-summary-name').textContent = currentUser.display_name || 'Profil Pembeli';
+        document.getElementById('profile-summary-phone').textContent = currentUser.no_wa || 'Nomor HP belum diisi';
+        document.getElementById('profile-summary-address').textContent = currentUser.address || 'Alamat belum diisi';
+      }
       document.getElementById('history-heading').textContent = currentUser.role === 'admin' ? 'Rekap Pembayaran' : 'Riwayat Pesanan';
       document.getElementById('ribbon-title').textContent = currentUser.role === 'admin' ? 'MANAJEMEN EVENT' : 'FORM PEMESANAN TIKET';
       if (currentUser.role === 'buyer') {
