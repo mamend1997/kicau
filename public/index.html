@@ -401,6 +401,8 @@
     .admin-account-table .account-actions button{min-height:30px;padding:0 8px;border:1px solid #d1c8c5;border-radius:5px;background:#fff;color:#781014;font-size:11px;font-weight:800}
     .admin-account-table .account-actions button.danger{color:#b10d12;border-color:#e4babb}
     .recap-event-toolbar{margin:0 0 12px}.recap-event-toolbar label{display:grid;max-width:520px;gap:5px}.recap-event-toolbar label span{font-size:12px;font-weight:700}.recap-event-toolbar select{height:40px;border:1px solid #cbc4c1;border-radius:6px;padding:0 9px;background:#fff}.recap-event-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}.recap-event-summary article{min-height:94px;padding:14px;border:1px solid #e4dcda;border-radius:8px;background:#fff}.recap-event-summary span{display:block;color:#6b6465;font-size:12px}.recap-event-summary strong{display:block;margin-top:8px;font-size:20px}.recap-class-card{margin:0 0 12px;border:1px solid #e4dcda;border-radius:8px;background:#fff;overflow:hidden}.recap-class-card>header{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid #eee}.recap-class-card>header strong{display:block}.recap-class-card>header small{display:block;margin-top:4px;color:#777}.recap-slot-table{min-width:760px}.recap-slot-status{display:inline-flex;min-height:26px;padding:0 8px;border-radius:99px;align-items:center;font-size:11px;font-weight:700}.recap-slot-status.filled{background:#dcfce7;color:#166534}.recap-slot-status.empty{background:#f1f5f9;color:#64748b}@media(max-width:900px){.recap-event-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.recap-event-summary{grid-template-columns:1fr 1fr}.recap-event-summary strong{font-size:16px}}
+    .notification-popover-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.notification-popover-head .popover-title{margin:0}.notification-popover-head>div:last-child{display:flex;gap:6px}.notification-popover-head button{min-height:28px;border:1px solid #ded7d4;border-radius:5px;background:#fff;color:#7a181b;padding:0 7px;font-size:10px;font-weight:800}.notification-item{display:grid!important;grid-template-columns:34px minmax(0,1fr);column-gap:9px;width:100%;text-align:left;padding:11px 10px!important;border:0;border-bottom:1px solid #eee;background:#fff;font:inherit}.notification-item-icon{grid-row:1/4;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#fbeaec;color:#a10c10}.notification-item-icon svg{width:16px;height:16px}.notification-item strong,.notification-item span,.notification-item small{grid-column:2}.notification-item strong{display:block;margin-bottom:4px;font-size:12px;line-height:1.35;color:#1f2937}.notification-item span{display:block;font-size:11px;line-height:1.45;color:#667085}.notification-item small{display:block;margin-top:7px;font-size:10px;line-height:1.2;color:#98a2b3}.password-toggle-field>div{position:relative}.password-toggle-field>div input{padding-right:42px}.password-toggle-field>div button{position:absolute;right:5px;top:50%;width:34px;height:34px;border:0;background:transparent;color:#78666a;display:grid;place-items:center;transform:translateY(-50%)}.password-toggle-field>div button svg{width:17px;height:17px}.settings-favicon-preview{width:64px;height:64px;object-fit:contain;border:1px solid #ddd;border-radius:6px;background:#f7f7f7}.settings-logo-row>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.settings-logo-row label{display:grid!important;gap:6px;font-size:12px;font-weight:700}.settings-logo-row input{max-width:220px}.payment-method-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.payment-method-fields label,.settings-grid label select{width:100%}.payment-method-fields input,.payment-method-fields select,.settings-grid select{width:100%;min-height:40px;border:1px solid #c9c4c0;border-radius:6px;padding:8px 10px;background:#fff}
+    .trash-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;padding:10px 4px;border-bottom:1px solid #eee}.trash-toolbar label,.trash-item-check{display:flex!important;align-items:flex-start!important;gap:8px!important;font-size:12px!important;font-weight:700!important}.trash-toolbar input,.trash-item-check input{width:16px!important;height:16px!important;min-height:16px!important;accent-color:#a80d14}.trash-toolbar>div{display:flex;gap:6px}.trash-item-check span{display:block}.trash-item-check strong,.trash-item-check small{display:block}.settings-grid input[type=checkbox]{width:18px;height:18px;min-height:18px;accent-color:#a80d14}.settings-grid input[type=time]{font-variant-numeric:tabular-nums}
     .settings-panel{background:#fff;border:1px solid #e4dedb;border-radius:6px;padding:18px}
     .settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
     .settings-grid label{display:grid;gap:6px;font-size:12px;font-weight:700;color:#51494a}
@@ -689,8 +691,8 @@
       </div>
     </header>
     <section class="header-popover profile-popover" id="profile-dropdown" hidden><button class="profile-menu-action" id="edit-profile-button" type="button"><i data-lucide="user-round-pen"></i><span>Edit Profil</span></button><button class="profile-menu-action popover-logout" id="logout-btn" type="button"><i data-lucide="log-out"></i><span>Keluar</span></button></section>
-    <dialog class="event-dialog profile-edit-dialog" id="profile-edit-dialog"><form id="header-profile-form"><div class="dialog-head"><div class="dialog-title">Edit Profil</div><button class="dialog-close" id="close-profile-edit" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div class="profile-photo-row"><span class="avatar-icon profile-photo-preview"><i data-lucide="user-round"></i><img id="profile-photo-preview" alt="Pratinjau foto profil" hidden></span><label class="photo-picker">Tambah Foto<input id="profile-photo-input" type="file" accept="image/jpeg,image/png,image/webp"></label></div><label class="popover-field"><span>Nama</span><input id="popover-profile-name" maxlength="120" required></label><label class="popover-field"><span>Nomor HP</span><input id="popover-profile-wa" inputmode="tel" maxlength="24" required></label><label class="popover-field"><span>Alamat</span><textarea id="popover-profile-address" maxlength="240" required></textarea></label><label class="popover-field"><span>PIN baru (4-6 angka)</span><input id="popover-profile-pin" type="password" inputmode="numeric" minlength="4" maxlength="6" placeholder="Kosongkan jika tidak diubah"></label><div class="auth-error" id="popover-profile-error" aria-live="polite"></div><div class="dialog-actions"><button class="dialog-cancel" id="cancel-profile-edit" type="button">Batal</button><button class="dialog-save" type="submit">Simpan Profil</button></div></form></dialog>
-    <section class="header-popover notification-popover" id="notification-dropdown" hidden><div class="popover-title">Notifikasi</div><div id="notification-list"></div></section>
+    <dialog class="event-dialog profile-edit-dialog" id="profile-edit-dialog"><form id="header-profile-form"><div class="dialog-head"><div class="dialog-title">Edit Profil</div><button class="dialog-close" id="close-profile-edit" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div class="profile-photo-row"><span class="avatar-icon profile-photo-preview"><i data-lucide="user-round"></i><img id="profile-photo-preview" alt="Pratinjau foto profil" hidden></span><label class="photo-picker">Upload Foto Avatar<input id="profile-photo-input" type="file" accept="image/jpeg,image/png,image/webp"></label></div><label class="popover-field"><span>Nama</span><input id="popover-profile-name" maxlength="120" required></label><label class="popover-field"><span>Username</span><input id="popover-profile-username" maxlength="120" autocomplete="username" required></label><label class="popover-field"><span>Nomor HP</span><input id="popover-profile-wa" inputmode="tel" maxlength="24" required></label><label class="popover-field"><span>Alamat</span><textarea id="popover-profile-address" maxlength="240" required></textarea></label><label class="popover-field"><span>PIN baru (4-6 angka)</span><input id="popover-profile-pin" type="password" inputmode="numeric" minlength="4" maxlength="6" placeholder="Kosongkan jika tidak diubah"></label><label class="popover-field password-toggle-field"><span>Kata Sandi Lama</span><div><input id="popover-profile-old-password" type="password" autocomplete="current-password" placeholder="Wajib jika kata sandi baru diisi"><button type="button" data-toggle-profile-secret="popover-profile-old-password" aria-label="Tampilkan kata sandi lama"><i data-lucide="eye"></i></button></div></label><label class="popover-field password-toggle-field"><span>Kata Sandi Baru (opsional)</span><div><input id="popover-profile-new-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Kosongkan jika tidak diubah"><button type="button" data-toggle-profile-secret="popover-profile-new-password" aria-label="Tampilkan kata sandi baru"><i data-lucide="eye"></i></button></div></label><div class="auth-error" id="popover-profile-error" aria-live="polite"></div><div class="dialog-actions"><button class="dialog-cancel" id="cancel-profile-edit" type="button">Batal</button><button class="dialog-save" type="submit">Simpan Profil</button></div></form></dialog>
+    <section class="header-popover notification-popover" id="notification-dropdown" hidden><div class="notification-popover-head"><div class="popover-title">Notifikasi</div><div><button type="button" id="mark-notifications-read">Tandai semua dibaca</button><button type="button" id="clear-notifications">Bersihkan</button></div></div><div id="notification-list"></div></section>
     <dialog class="logout-dialog" id="logout-confirm-dialog"><div class="logout-dialog-content"><i data-lucide="log-out"></i><h2>Keluar dari akun?</h2><p>Sesi akan diakhiri di perangkat ini.</p><div><button id="cancel-logout" type="button">Batal</button><button id="confirm-logout" type="button">Keluar</button></div></div></dialog>
     <dialog class="confirm-action-dialog" id="confirm-action-dialog"><div class="confirm-action-content"><i data-lucide="triangle-alert"></i><h2 id="confirm-action-title">Konfirmasi</h2><p id="confirm-action-message"></p><div class="confirm-action-buttons"><button id="cancel-action-confirm" type="button">Batal</button><button id="accept-action-confirm" class="confirm-danger" type="button">Lanjutkan</button></div></div></dialog>
     <dialog class="confirm-action-dialog" id="confirm-action-dialog"><div class="confirm-action-content"><i data-lucide="triangle-alert"></i><h2 id="confirm-action-title">Konfirmasi</h2><p id="confirm-action-message"></p><div class="confirm-action-buttons"><button id="cancel-action-confirm" type="button">Batal</button><button id="accept-action-confirm" class="confirm-danger" type="button">Lanjutkan</button></div></div></dialog>
@@ -1124,6 +1126,7 @@
       const { user } = await api('/api/auth/profile');
       currentUser = user;
       document.getElementById('popover-profile-name').value = user.display_name || '';
+      document.getElementById('popover-profile-username').value = user.username || '';
       document.getElementById('popover-profile-wa').value = user.no_wa || '';
       document.getElementById('popover-profile-address').value = user.address || '';
       document.getElementById('popover-profile-pin').value = '';
@@ -1142,11 +1145,27 @@
       const latestId = notifications.length ? Math.max(...notifications.map((item) => item.id)) : 0;
       const unreadCount = notifications.filter((item) => item.id > lastSeen).length;
       badge.hidden = unreadCount === 0 || markAsRead;
-      badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
-      document.getElementById('notification-list').innerHTML = notifications.length
-        ? notifications.map((item) => `<article class="notification-item ${item.id > lastSeen ? 'unread' : ''}"><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.message)}</span><small>${escapeHtml(new Date(item.created_at).toLocaleString('id-ID'))}</small></article>`).join('')
+      const clearedId = Number(localStorage.getItem(`rmc-admin-notifications-cleared-${currentUser.id}`) || 0);
+      const visible = notifications.filter((item) => item.id > clearedId);
+      badge.textContent = visible.filter((item) => item.id > lastSeen).length > 99 ? '99+' : String(visible.filter((item) => item.id > lastSeen).length);
+      badge.hidden = visible.filter((item) => item.id > lastSeen).length === 0 || markAsRead;
+      let backupStatus = []; try { backupStatus = JSON.parse(localStorage.getItem('rmcBackupStatus') || '[]'); } catch (error) {}
+      const backupItems = backupStatus.slice(0, 5).map((item, index) => ({ id: 1000000000 + index, type: 'BACKUP_STATUS', title: item.success ? 'Backup berhasil' : 'Backup gagal', message: item.message || 'Status auto-backup Telegram.', created_at: item.created_at }));
+      const combined = [...backupItems, ...visible].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      document.getElementById('notification-list').innerHTML = combined.length
+        ? combined.map((item) => `<article class="notification-item ${item.id > lastSeen ? 'unread' : ''}"><span class="notification-item-icon"><i data-lucide="${notificationIcon(item.type)}"></i></span><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.message)}</span><small>${escapeHtml(new Date(item.created_at).toLocaleString('id-ID'))}</small></article>`).join('')
         : '<div class="notification-empty">Belum ada notifikasi.</div>';
       if (markAsRead && latestId) localStorage.setItem(readKey, String(latestId));
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function notificationIcon(type = '') {
+      if (type.includes('PROOF')) return 'receipt-text';
+      if (type.includes('STATUS') || type.includes('LUNAS') || type.includes('BATAL')) return 'circle-check-big';
+      if (type.includes('ORDER') || type.includes('PAYMENT')) return 'shopping-bag';
+      if (type.includes('EVENT')) return 'calendar-days';
+      if (type.includes('BACKUP')) return 'cloud-upload';
+      return 'bell';
     }
 
     async function loadNotifications(markAdminRead = false) {
@@ -1156,7 +1175,8 @@
       badge.hidden = unreadCount === 0;
       badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
       const list = document.getElementById('notification-list');
-      list.innerHTML = notifications.length ? notifications.map((notification) => `<button class="notification-item ${notification.is_read ? '' : 'unread'}" type="button" data-notification-id="${notification.id}"><strong>${escapeHtml(notification.title)}</strong><span>${escapeHtml(notification.message)}</span><small>${escapeHtml(new Date(notification.created_at).toLocaleString('id-ID'))}</small></button>`).join('') : '<div class="notification-empty">Belum ada notifikasi.</div>';
+      list.innerHTML = notifications.length ? notifications.map((notification) => `<button class="notification-item ${notification.is_read ? '' : 'unread'}" type="button" data-notification-id="${notification.id}"><span class="notification-item-icon"><i data-lucide="${notificationIcon(notification.type)}"></i></span><strong>${escapeHtml(notification.title)}</strong><span>${escapeHtml(notification.message)}</span><small>${escapeHtml(new Date(notification.created_at).toLocaleString('id-ID'))}</small></button>`).join('') : '<div class="notification-empty">Belum ada notifikasi.</div>';
+      lucide.createIcons();
     }
 
     function closeHeaderPopovers() {
@@ -2771,12 +2791,24 @@
       const error = document.getElementById('popover-profile-error');
       error.textContent = '';
       const isAdmin = currentUser.role === 'admin';
-      const photoRow = document.querySelector('.profile-photo-row'); if (photoRow) photoRow.hidden = isAdmin;
+      const usernameEl = document.getElementById('popover-profile-username');
+      if (usernameEl) usernameEl.value = currentUser.username || '';
+      const oldPasswordEl = document.getElementById('popover-profile-old-password');
+      const newPasswordEl = document.getElementById('popover-profile-new-password');
+      if (oldPasswordEl) oldPasswordEl.value = '';
+      if (newPasswordEl) newPasswordEl.value = '';
+      const photoRow = document.querySelector('.profile-photo-row'); if (photoRow) photoRow.hidden = false;
       const waField = document.getElementById('popover-profile-wa')?.closest('.popover-field'); if (waField) waField.hidden = isAdmin;
       const addressField = document.getElementById('popover-profile-address')?.closest('.popover-field'); if (addressField) addressField.hidden = isAdmin;
       const pinField = document.getElementById('popover-profile-pin')?.closest('.popover-field'); if (pinField) pinField.hidden = isAdmin;
       if (isAdmin) {
         const nameEl = document.getElementById('popover-profile-name'); if (nameEl) nameEl.value = currentUser.display_name || '';
+        try {
+          const { user } = await api('/api/admin/profile');
+          if (usernameEl) usernameEl.value = user.username || '';
+          if (user.photo_data) pendingProfilePhoto = user.photo_data;
+          setProfilePhoto(user.photo_data || '');
+        } catch (requestError) { error.textContent = requestError.message; }
       } else {
         try { await loadHeaderProfile(); }
         catch (requestError) { error.textContent = requestError.message; }
@@ -2790,6 +2822,14 @@
       profileEditDialog.classList.add('is-closing');
       setTimeout(() => { profileEditDialog.classList.remove('is-closing'); profileEditDialog.close(); }, 220);
     }
+    document.querySelectorAll('[data-toggle-profile-secret]').forEach((button) => button.addEventListener('click', () => {
+      const input = document.getElementById(button.dataset.toggleProfileSecret);
+      if (!input) return;
+      input.type = input.type === 'password' ? 'text' : 'password';
+      button.setAttribute('aria-label', input.type === 'password' ? 'Tampilkan kata sandi' : 'Sembunyikan kata sandi');
+      button.innerHTML = `<i data-lucide="${input.type === 'password' ? 'eye' : 'eye-off'}"></i>`;
+      lucide.createIcons();
+    }));
     document.getElementById('close-profile-edit').addEventListener('click', closeProfileEditor);
     document.getElementById('cancel-profile-edit').addEventListener('click', closeProfileEditor);
     profileEditDialog.addEventListener('click', (event) => {
@@ -2803,6 +2843,33 @@
       if (!opening) return;
       try { await loadNotifications(currentUser.role === 'admin'); }
       catch (error) { document.getElementById('notification-list').textContent = error.message; }
+    });
+    document.getElementById('mark-notifications-read')?.addEventListener('click', async () => {
+      try {
+        if (currentUser.role === 'admin') {
+          const visible = await api('/api/admin/notifikasi');
+          const latest = visible.notifications.length ? Math.max(...visible.notifications.map((item) => item.id)) : 0;
+          localStorage.setItem(`rmc-admin-notifications-seen-${currentUser.id}`, String(latest));
+        } else {
+          await api('/api/notifikasi/read-all', { method: 'PATCH', body: '{}' });
+        }
+        await loadNotifications(true);
+        showToast('Semua notifikasi ditandai dibaca.');
+      } catch (error) { showToast(error.message); }
+    });
+    document.getElementById('clear-notifications')?.addEventListener('click', async () => {
+      try {
+        if (currentUser.role === 'admin') {
+          const visible = await api('/api/admin/notifikasi');
+          const latest = visible.notifications.length ? Math.max(...visible.notifications.map((item) => item.id)) : 0;
+          localStorage.setItem(`rmc-admin-notifications-cleared-${currentUser.id}`, String(latest));
+          localStorage.setItem('rmcBackupStatus', '[]');
+        } else {
+          await api('/api/notifikasi', { method: 'DELETE' });
+        }
+        await loadNotifications(true);
+        showToast('Notifikasi dibersihkan.');
+      } catch (error) { showToast(error.message); }
     });
     document.getElementById('notification-list').addEventListener('click', async (event) => {
       const item = event.target.closest('[data-notification-id]');
@@ -2836,8 +2903,14 @@
       event.preventDefault();
       const error = document.getElementById('popover-profile-error');
       error.textContent = '';
+      const oldPasswordEl = document.getElementById('popover-profile-old-password');
+      const newPasswordEl = document.getElementById('popover-profile-new-password');
+      const usernameEl = document.getElementById('popover-profile-username');
       const pinEl = document.getElementById('popover-profile-pin');
       const pin = pinEl ? pinEl.value.trim() : '';
+      const oldPassword = oldPasswordEl ? oldPasswordEl.value : '';
+      const newPassword = newPasswordEl ? newPasswordEl.value : '';
+      if (newPassword && oldPassword.length < 1) { error.textContent = 'Masukkan kata sandi lama untuk mengganti kata sandi.'; return; }
       if (pin && !/^\d{4,6}$/.test(pin)) {
         error.textContent = 'PIN harus terdiri dari 4 sampai 6 angka.';
         return;
@@ -2847,11 +2920,14 @@
           const nameEl = document.getElementById('popover-profile-name');
           const result = await api('/api/admin/profile', { method: 'PATCH', body: JSON.stringify({
             nama_lengkap: nameEl ? nameEl.value.trim() : '',
-            password_sekarang: '',
-            password_baru: ''
+            username: usernameEl ? usernameEl.value.trim() : currentUser.username,
+            password_sekarang: oldPasswordEl ? oldPasswordEl.value : '',
+            password_baru: newPasswordEl ? newPasswordEl.value : '',
+            foto_data: pendingProfilePhoto || null
           }) });
           currentUser = { ...currentUser, ...result.user };
           const accountChip = document.getElementById('account-chip'); if (accountChip) accountChip.textContent = currentUser.display_name;
+          pendingProfilePhoto = '';
           saveLoginSession(localStorage.getItem('rmc_auth_token'), currentUser);
           closeProfileEditor();
           showToast('Profil panitia berhasil diperbarui.');
@@ -2862,11 +2938,16 @@
         const addressEl = document.getElementById('popover-profile-address');
         const address = addressEl ? addressEl.value.trim() : '';
         if (!address) { error.textContent = 'Alamat wajib diisi.'; return; }
+        if (newPassword) {
+          await api('/api/auth/password', { method: 'PATCH', body: JSON.stringify({ password_sekarang: oldPassword, password_baru: newPassword }) });
+        }
         const result = await api('/api/auth/profile', { method: 'PATCH', body: JSON.stringify({
           nama_lengkap: nameEl ? nameEl.value.trim() : '',
+          username: usernameEl ? usernameEl.value.trim() : currentUser.username,
           no_wa: waEl ? waEl.value.trim() : '',
           alamat: address,
           foto_data: pendingProfilePhoto,
+          username: usernameEl ? usernameEl.value.trim() : currentUser.username,
           pin
         }) });
         currentUser = result.user;
@@ -3163,17 +3244,16 @@
       const identity = loadAppIdentity();
       const container = document.getElementById('admin-settings-content');
       if (tab === 'identity') {
-        container.innerHTML = `<section class="settings-panel"><form id="app-identity-form"><div class="settings-logo-row"><img id="settings-logo-preview" class="settings-logo-preview" src="${identity.logo || '/rmc-arena-logo.png'}" alt="Logo aplikasi"><div><label>Logo aplikasi<input id="settings-logo" type="file" accept="image/*"></label><label>Favicon<input id="settings-favicon" type="file" accept="image/*,.ico"></label></div></div><div class="settings-grid"><label>Nama aplikasi<input id="settings-app-name" value="${escapeHtml(identity.appName || 'RMC ARENA')}" maxlength="120"></label><label>Nomor WA<input id="settings-app-wa" value="${escapeHtml(identity.wa || '+62 857-2165-0006')}" maxlength="24"></label><label class="settings-wide">Alamat<textarea id="settings-app-address" maxlength="240">${escapeHtml(identity.address || 'Jl. Raya Cikoneng No. 144, Ciamis')}</textarea></label><label>Email<input id="settings-app-email" type="email" value="${escapeHtml(identity.email || 'cuitix@gmail.com')}" maxlength="120"></label><label>Instagram<input id="settings-app-instagram" value="${escapeHtml(identity.instagram || '')}" placeholder="https://instagram.com/"></label><label>Facebook<input id="settings-app-facebook" value="${escapeHtml(identity.facebook || '')}" placeholder="https://facebook.com/"></label><label>TikTok<input id="settings-app-tiktok" value="${escapeHtml(identity.tiktok || '')}" placeholder="https://tiktok.com/@"></label><label>YouTube<input id="settings-app-youtube" value="${escapeHtml(identity.youtube || '')}" placeholder="https://youtube.com/"></label></div><div style="margin-top:16px"><button class="admin-primary-button" type="submit"><i data-lucide="save"></i>Simpan Identitas</button></div></form></section>`;
+        container.innerHTML = `<section class="settings-panel"><form id="app-identity-form"><div class="settings-logo-row"><img id="settings-logo-preview" class="settings-logo-preview" src="${identity.logo || '/rmc-arena-logo.png'}" alt="Logo aplikasi"><div><label>Logo aplikasi<input id="settings-logo" type="file" accept="image/*"></label><div><label>Favicon</label><img id="settings-favicon-preview" class="settings-favicon-preview" src="${identity.favicon || ''}" alt="Pratinjau favicon" ${identity.favicon ? '' : 'hidden'}><input id="settings-favicon" type="file" accept="image/*,.ico"></div></div></div><div class="settings-grid"><label>Nama aplikasi<input id="settings-app-name" value="${escapeHtml(identity.appName || 'RMC ARENA')}" maxlength="120"></label><label>Tagline / Deskripsi Singkat<input id="settings-app-tagline" maxlength="180" value="${escapeHtml(identity.tagline || '')}" placeholder="Contoh: Arena lomba kicau terpercaya"></label><label>Jam Operasional / Info Kontak<input id="settings-app-hours" maxlength="180" value="${escapeHtml(identity.hours || '')}" placeholder="Contoh: Buka 07.00-17.00 WIB"></label><label>Nomor WA<input id="settings-app-wa" value="${escapeHtml(identity.wa || '+62 857-2165-0006')}" maxlength="24"></label><label class="settings-wide">Alamat<textarea id="settings-app-address" maxlength="240">${escapeHtml(identity.address || 'Jl. Raya Cikoneng No. 144, Ciamis')}</textarea></label><label>Email<input id="settings-app-email" type="email" value="${escapeHtml(identity.email || 'cuitix@gmail.com')}" maxlength="120"></label><label>Instagram<input id="settings-app-instagram" value="${escapeHtml(identity.instagram || '')}" placeholder="https://instagram.com/"></label><label>Facebook<input id="settings-app-facebook" value="${escapeHtml(identity.facebook || '')}" placeholder="https://facebook.com/"></label><label>TikTok<input id="settings-app-tiktok" value="${escapeHtml(identity.tiktok || '')}" placeholder="https://tiktok.com/@"></label><label>YouTube<input id="settings-app-youtube" value="${escapeHtml(identity.youtube || '')}" placeholder="https://youtube.com/"></label></div><div style="margin-top:16px"><button class="admin-primary-button" type="submit"><i data-lucide="save"></i>Simpan Identitas</button></div></form></section>`;
       } else if (tab === 'payment') {
-        container.innerHTML = `<section class="settings-panel"><h2>Metode Pembayaran</h2><div id="payment-settings-loading">Memuat metode pembayaran...</div><div id="payment-settings-form"></div></section>`;
+        container.innerHTML = `<section class="settings-panel"><div id="payment-settings-loading">Memuat metode pembayaran...</div><div id="payment-settings-form"></div></section>`;
       } else if (tab === 'backup') {
         container.innerHTML = `<section class="settings-panel"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="admin-primary-button" type="button" id="download-settings-backup"><i data-lucide="download"></i>Backup Pengaturan</button><label class="admin-primary-button">Restore<input id="restore-settings-file" type="file" accept="application/json,.json" hidden></label></div></section>`;
       } else if (tab === 'telegram') {
         const telegram = JSON.parse(localStorage.getItem('rmcTelegramBackup') || '{}');
-        container.innerHTML = `<section class="settings-panel"><div class="settings-grid"><label>Token Bot<input id="telegram-token" type="password" value="${escapeHtml(telegram.token || '')}"></label><label>Chat ID<input id="telegram-chat-id" value="${escapeHtml(telegram.chatId || '')}"></label><label>Interval backup<select id="telegram-interval"><option value="daily">Setiap hari</option><option value="weekly">Setiap minggu</option></select></label></div><div style="margin-top:16px"><button class="admin-primary-button" type="button" id="save-telegram-settings"><i data-lucide="save"></i>Simpan Konfigurasi</button></div></section>`;
-        setValue('telegram-interval', telegram.interval || 'daily');
+        container.innerHTML = `<section class="settings-panel"><div class="settings-grid"><label><span>Aktifkan Auto Backup</span><input id="telegram-enabled" type="checkbox" ${telegram.enabled ? 'checked' : ''}></label><label>Token Bot<input id="telegram-token" type="password" value="${escapeHtml(telegram.token || '')}"></label><label>Chat ID<input id="telegram-chat-id" value="${escapeHtml(telegram.chatId || '')}"></label><label>Jam Backup Harian<input id="telegram-time" type="time" value="${escapeHtml(telegram.time || '02:00')}"></label></div><div style="margin-top:16px"><button class="admin-primary-button" type="button" id="save-telegram-settings"><i data-lucide="save"></i>Simpan Konfigurasi</button></div></section>`;
       } else {
-        container.innerHTML = `<section class="settings-panel"><h2>Kotak Sampah</h2><div id="settings-trash-list"></div></section>`;
+        container.innerHTML = `<section class="settings-panel"><div id="settings-trash-list"></div></section>`;
         renderTrash();
       }
       if (window.lucide) lucide.createIcons();
@@ -3224,6 +3304,8 @@
             const identity = loadAppIdentity();
             identity.favicon = reader.result;
             localStorage.setItem(appIdentityStorageKey, JSON.stringify(identity));
+            const preview = document.getElementById('settings-favicon-preview');
+            if (preview) { preview.src = reader.result; preview.hidden = false; }
             applyAppIdentity(identity);
           };
           reader.readAsDataURL(file);
@@ -3233,6 +3315,8 @@
           const identity = {
             logo: document.getElementById('settings-logo-preview').src,
             favicon: loadAppIdentity().favicon || '',
+            tagline: document.getElementById('settings-app-tagline').value.trim(),
+            hours: document.getElementById('settings-app-hours').value.trim(),
             appName: document.getElementById('settings-app-name').value.trim(),
             wa: document.getElementById('settings-app-wa').value.trim(),
             address: document.getElementById('settings-app-address').value.trim(),
@@ -3262,7 +3346,16 @@
         });
       } else if (tab === 'telegram') {
         document.getElementById('save-telegram-settings').addEventListener('click', () => {
-          localStorage.setItem('rmcTelegramBackup', JSON.stringify({ token: document.getElementById('telegram-token').value.trim(), chatId: document.getElementById('telegram-chat-id').value.trim(), interval: document.getElementById('telegram-interval').value }));
+          const backupConfig = {
+            enabled: document.getElementById('telegram-enabled').checked,
+            token: document.getElementById('telegram-token').value.trim(),
+            chatId: document.getElementById('telegram-chat-id').value.trim(),
+            time: document.getElementById('telegram-time').value || '02:00'
+          };
+          localStorage.setItem('rmcTelegramBackup', JSON.stringify(backupConfig));
+          let status = []; try { status = JSON.parse(localStorage.getItem('rmcBackupStatus') || '[]'); } catch (error) {}
+          status.unshift({ success: true, message: `Konfigurasi auto-backup disimpan${backupConfig.enabled ? ` untuk ${backupConfig.time} WIB` : ' dalam keadaan nonaktif'}.`, created_at: new Date().toISOString() });
+          localStorage.setItem('rmcBackupStatus', JSON.stringify(status.slice(0, 20)));
           showToast('Konfigurasi Telegram disimpan.');
         });
       }
@@ -3270,11 +3363,37 @@
 
     function renderTrash() {
       let trash = []; try { trash = JSON.parse(localStorage.getItem('rmcAccountTrash') || '[]'); } catch (error) {}
-      document.getElementById('settings-trash-list').innerHTML = trash.length ? trash.map((item) => `<div class="admin-account-row"><div><strong>${escapeHtml(item.display_name)}</strong><small>${escapeHtml(item.role === 'admin' ? 'Akun panitia' : 'Akun pengguna')} · ${escapeHtml(item.deleted_at)}</small></div><div class="admin-account-actions"><button type="button" data-restore-trash="${item.id}">Pulihkan</button></div></div>`).join('') : '<div class="admin-account-empty">Kotak sampah kosong.</div>';
+      document.getElementById('settings-trash-list').innerHTML = trash.length
+        ? `<div class="trash-toolbar"><label><input type="checkbox" id="trash-select-all"> Pilih semua</label><div><button type="button" class="admin-primary-button" id="trash-restore-selected" disabled>Pulihkan terpilih</button><button type="button" class="admin-danger-button" id="trash-delete-selected" disabled>Hapus permanen terpilih</button></div></div>${trash.map((item) => `<div class="admin-account-row" data-trash-id="${item.id}"><div><label class="trash-item-check"><input type="checkbox" data-trash-check="${item.id}"> <span><strong>${escapeHtml(item.display_name)}</strong><small>${escapeHtml(item.role === 'admin' ? 'Akun panitia' : 'Akun pengguna')} · ${escapeHtml(item.deleted_at)}</small></span></label></div><div class="admin-account-actions"><button type="button" data-restore-trash="${item.id}">Pulihkan</button></div></div>`).join('')}`
+        : '<div class="admin-account-empty">Kotak sampah kosong.</div>';
       document.getElementById('settings-trash-list').querySelectorAll('[data-restore-trash]').forEach((button) => button.addEventListener('click', () => {
         const remaining = trash.filter((item) => item.id !== Number(button.dataset.restoreTrash));
         localStorage.setItem('rmcAccountTrash', JSON.stringify(remaining)); renderTrash(); showToast('Akun dipulihkan dari tampilan sampah.');
       }));
+      const selectAll = document.getElementById('trash-select-all');
+      if (!selectAll) return;
+      const updateTrashSelection = () => {
+        const selected = [...document.querySelectorAll('[data-trash-check]:checked')];
+        document.getElementById('trash-restore-selected').disabled = selected.length === 0;
+        document.getElementById('trash-delete-selected').disabled = selected.length === 0;
+      };
+      selectAll.addEventListener('change', () => {
+        document.querySelectorAll('[data-trash-check]').forEach((check) => { check.checked = selectAll.checked; });
+        updateTrashSelection();
+      });
+      document.querySelectorAll('[data-trash-check]').forEach((check) => check.addEventListener('change', updateTrashSelection));
+      document.getElementById('trash-restore-selected').addEventListener('click', () => {
+        const ids = new Set([...document.querySelectorAll('[data-trash-check]:checked')].map((check) => Number(check.dataset.trashCheck)));
+        localStorage.setItem('rmcAccountTrash', JSON.stringify(trash.filter((item) => !ids.has(Number(item.id)))));
+        renderTrash(); showToast('Akun terpilih dipulihkan.');
+      });
+      document.getElementById('trash-delete-selected').addEventListener('click', async () => {
+        const ids = new Set([...document.querySelectorAll('[data-trash-check]:checked')].map((check) => Number(check.dataset.trashCheck)));
+        if (!ids.size) return;
+        if (!await confirmAction('Hapus permanen?', `${ids.size} akun di Kotak Sampah akan dihapus permanen dan tidak dapat dipulihkan.`, 'Hapus Permanen')) return;
+        localStorage.setItem('rmcAccountTrash', JSON.stringify(trash.filter((item) => !ids.has(Number(item.id)))));
+        renderTrash(); showToast('Akun terpilih dihapus permanen.');
+      });
     }
 
     document.querySelectorAll('[data-settings-tab]').forEach((tab) => tab.addEventListener('click', () => {

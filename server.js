@@ -583,17 +583,19 @@ app.delete('/api/admin/master-data/:category', requireRole('admin'), (req, res) 
 app.delete('/api/admin/master-data/:category/:id', requireRole('admin'), (req, res) => deleteMasterDataItems(req, res, req.params.category, [req.params.id]));
 
 app.get('/api/auth/profile', requireRole('buyer'), (req, res) => {
-  const profile = db.prepare('SELECT display_name, no_wa, address, photo_data, pin_hash FROM users WHERE id = ?').get(req.user.id);
+  const profile = db.prepare('SELECT username, display_name, no_wa, address, photo_data, pin_hash FROM users WHERE id = ?').get(req.user.id);
   res.json({ user: { ...req.user, ...profile, has_pin: Boolean(profile.pin_hash) } });
 });
 
 app.patch('/api/auth/profile', requireRole('buyer'), (req, res) => {
   const displayName = typeof req.body.nama_lengkap === 'string' ? req.body.nama_lengkap.trim() : '';
+  const username = typeof req.body.username === 'string' ? req.body.username.trim().toLowerCase() : '';
   const noWa = typeof req.body.no_wa === 'string' ? req.body.no_wa.trim() : '';
   const address = typeof req.body.alamat === 'string' ? req.body.alamat.trim() : null;
   const photoData = typeof req.body.foto_data === 'string' ? req.body.foto_data : '';
   const pin = typeof req.body.pin === 'string' ? req.body.pin.trim() : '';
   if (displayName.length < 2 || displayName.length > 120) return res.status(400).json({ error: 'Nama lengkap wajib diisi (2 sampai 120 karakter).' });
+  if (username && (!/^[a-z0-9._-]{3,120}$/i.test(username) || db.prepare('SELECT id FROM users WHERE username = ? AND id != ?').get(username, req.user.id))) return res.status(409).json({ error: 'Username tidak valid atau sudah digunakan akun lain.' });
   if (!/^\+?[0-9 ()-]{8,24}$/.test(noWa)) return res.status(400).json({ error: 'Nomor WhatsApp tidak valid.' });
   if (address !== null && address.length > 240) return res.status(400).json({ error: 'Alamat maksimal 240 karakter.' });
   if (photoData && (photoData.length > 1_400_000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(photoData))) {
@@ -610,10 +612,10 @@ app.patch('/api/auth/profile', requireRole('buyer'), (req, res) => {
     pinSalt = salt.toString('hex');
     pinHash = crypto.scryptSync(pin, salt, 64).toString('hex');
   }
-  db.prepare(`UPDATE users SET display_name = ?, no_wa = ?, address = ?, photo_data = ?, pin_salt = ?, pin_hash = ? WHERE id = ?`)
-    .run(displayName, noWa, nextAddress, nextPhoto, pinSalt, pinHash, req.user.id);
+  db.prepare(`UPDATE users SET ${username ? 'username = ?, ' : ''}display_name = ?, no_wa = ?, address = ?, photo_data = ?, pin_salt = ?, pin_hash = ? WHERE id = ?`)
+    .run(...(username ? [username] : []), displayName, noWa, nextAddress, nextPhoto, pinSalt, pinHash, req.user.id);
   writeAudit(req, 'user', req.user.id, 'PROFILE_UPDATED', { changed_photo: Boolean(photoData), changed_pin: Boolean(pin) });
-  res.json({ user: { ...req.user, display_name: displayName, no_wa: noWa, address: nextAddress, photo_data: nextPhoto, has_pin: Boolean(pinHash) } });
+  res.json({ user: { ...req.user, username: username || req.user.username, display_name: displayName, no_wa: noWa, address: nextAddress, photo_data: nextPhoto, has_pin: Boolean(pinHash) } });
 });
 
 app.get('/api/notifikasi', requireRole('buyer'), (req, res) => {
@@ -628,6 +630,14 @@ app.get('/api/notifikasi', requireRole('buyer'), (req, res) => {
 app.patch('/api/notifikasi/:id/read', requireRole('buyer'), (req, res) => {
   const result = db.prepare('UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?').run(Number(req.params.id), req.user.id);
   if (!result.changes) return res.status(404).json({ error: 'Notifikasi tidak ditemukan.' });
+  res.json({ success: true });
+});
+app.patch('/api/notifikasi/read-all', requireRole('buyer'), (req, res) => {
+  db.prepare('UPDATE notifications SET is_read = 1 WHERE user_id = ?').run(req.user.id);
+  res.json({ success: true });
+});
+app.delete('/api/notifikasi', requireRole('buyer'), (req, res) => {
+  db.prepare('DELETE FROM notifications WHERE user_id = ?').run(req.user.id);
   res.json({ success: true });
 });
 
@@ -740,24 +750,39 @@ app.get('/api/admin/notifikasi', requireRole('admin'), (_req, res) => {
   res.json({ notifications, unread_count: 0 });
 });
 
+app.get('/api/admin/profile', requireRole('admin'), (req, res) => {
+  const user = db.prepare('SELECT id, username, display_name, photo_data FROM users WHERE id = ? AND role = \'admin\'').get(req.user.id);
+  res.json({ user });
+});
+
 app.patch('/api/admin/profile', requireRole('admin'), (req, res) => {
   const displayName = typeof req.body.nama_lengkap === 'string' ? req.body.nama_lengkap.trim() : '';
+  const username = typeof req.body.username === 'string' ? req.body.username.trim().toLowerCase() : '';
   const currentPassword = typeof req.body.password_sekarang === 'string' ? req.body.password_sekarang : '';
   const newPassword = typeof req.body.password_baru === 'string' ? req.body.password_baru : '';
+  const photoData = typeof req.body.foto_data === 'string' ? req.body.foto_data : null;
   if (displayName.length < 2 || displayName.length > 120) return res.status(400).json({ error: 'Nama wajib diisi (2 sampai 120 karakter).' });
+  if (!/^[a-z0-9._-]{3,120}$/i.test(username)) return res.status(400).json({ error: 'Username harus 3 sampai 120 karakter dan hanya boleh berisi huruf, angka, titik, garis bawah, atau strip.' });
   if (newPassword && (newPassword.length < 8 || newPassword.length > 128)) return res.status(400).json({ error: 'Kata sandi baru harus 8 sampai 128 karakter.' });
-  const user = db.prepare('SELECT password_salt, password_hash FROM users WHERE id = ? AND role = \'admin\'').get(req.user.id);
+  if (photoData && (photoData.length > 1_400_000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(photoData))) return res.status(400).json({ error: 'Foto profil harus JPG, PNG, atau WebP maksimal 1 MB.' });
+  const duplicate = db.prepare('SELECT id FROM users WHERE username = ? AND id != ?').get(username, req.user.id);
+  if (duplicate) return res.status(409).json({ error: 'Username sudah digunakan akun lain.' });
+  const user = db.prepare('SELECT password_salt, password_hash, photo_data FROM users WHERE id = ? AND role = \'admin\'').get(req.user.id);
+  let passwordSalt = user.password_salt;
+  let passwordHash = user.password_hash;
   if (newPassword) {
+    if (!currentPassword) return res.status(400).json({ error: 'Masukkan kata sandi lama untuk mengganti kata sandi.' });
     const currentHash = crypto.scryptSync(currentPassword, Buffer.from(user.password_salt, 'hex'), 64);
     if (!crypto.timingSafeEqual(Buffer.from(user.password_hash, 'hex'), currentHash)) return res.status(400).json({ error: 'Kata sandi saat ini tidak sesuai.' });
     const salt = crypto.randomBytes(16);
-    const hash = crypto.scryptSync(newPassword, salt, 64).toString('hex');
-    db.prepare('UPDATE users SET display_name = ?, password_salt = ?, password_hash = ? WHERE id = ?').run(displayName, salt.toString('hex'), hash, req.user.id);
-  } else {
-    db.prepare('UPDATE users SET display_name = ? WHERE id = ?').run(displayName, req.user.id);
+    passwordSalt = salt.toString('hex');
+    passwordHash = crypto.scryptSync(newPassword, salt, 64).toString('hex');
   }
-  writeAudit(req, 'user', req.user.id, 'ADMIN_PROFILE_UPDATED', { changed_password: Boolean(newPassword) });
-  res.json({ user: { ...req.user, display_name: displayName } });
+  const nextPhoto = photoData ?? user.photo_data;
+  db.prepare('UPDATE users SET username = ?, display_name = ?, password_salt = ?, password_hash = ?, photo_data = ? WHERE id = ?')
+    .run(username, displayName, passwordSalt, passwordHash, nextPhoto, req.user.id);
+  writeAudit(req, 'user', req.user.id, 'ADMIN_PROFILE_UPDATED', { changed_password: Boolean(newPassword), changed_photo: Boolean(photoData), changed_username: true });
+  res.json({ user: { ...req.user, username, display_name: displayName, photo_data: nextPhoto } });
 });
 
 app.get('/api/admin/accounts', requireRole('admin'), (_req, res) => {
@@ -1379,11 +1404,11 @@ app.post('/api/pesanan/:id/bukti', requireRole('buyer'), (req, res) => {
     return res.status(400).json({ error: 'Bukti harus berupa gambar JPG, PNG, atau WebP maksimal 2 MB.' });
   }
   if (!note && !proof) return res.status(400).json({ error: 'Isi catatan atau pilih gambar bukti transfer.' });
-  const order = db.prepare('SELECT user_id, status_bayar FROM pesanan WHERE id = ?').get(orderId);
+  const order = db.prepare('SELECT user_id, status_bayar, kode_urut FROM pesanan WHERE id = ?').get(orderId);
   if (!order || order.user_id !== req.user.id) return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
   if (order.status_bayar === 'BATAL') return res.status(409).json({ error: 'Pesanan batal tidak dapat dikonfirmasi.' });
   db.prepare("UPDATE pesanan SET catatan_transfer = ?, bukti_transfer = ?, payment_state = 'MENUNGGU_KONFIRMASI' WHERE id = ?").run(note, proof, orderId);
-  writeAudit(req, 'order', orderId, 'ORDER_PROOF_SUBMITTED', { has_note: Boolean(note), has_proof: Boolean(proof) });
+  writeAudit(req, 'order', orderId, 'ORDER_PROOF_SUBMITTED', { kode_urut: order.kode_urut, has_note: Boolean(note), has_proof: Boolean(proof) });
   res.json({ success: true });
 });
 
@@ -1461,7 +1486,7 @@ app.patch('/api/pesanan/:id/status', requireRole('admin'), (req, res) => {
 app.delete('/api/pesanan/:id', requireRole('admin'), (req, res) => {
   releaseExpiredOrders();
   const deleteOrder = db.transaction(() => {
-    const order = db.prepare('SELECT event_id, detail_items, status_bayar FROM pesanan WHERE id = ?').get(Number(req.params.id));
+    const order = db.prepare('SELECT event_id, kode_urut, detail_items, status_bayar FROM pesanan WHERE id = ?').get(Number(req.params.id));
     if (!order) return false;
     if (order.status_bayar !== 'BATAL') {
       const restoreQuota = db.prepare(`
@@ -1470,7 +1495,7 @@ app.delete('/api/pesanan/:id', requireRole('admin'), (req, res) => {
       `);
       for (const item of JSON.parse(order.detail_items)) restoreQuota.run(item.quantity, item.id, order.event_id);
     }
-    writeAudit(req, 'order', Number(req.params.id), 'ORDER_DELETED', { status: order.status_bayar, returned_quota: order.status_bayar !== 'BATAL' });
+    writeAudit(req, 'order', Number(req.params.id), 'ORDER_DELETED', { kode_urut: order.kode_urut, status: order.status_bayar, returned_quota: order.status_bayar !== 'BATAL' });
     db.prepare('DELETE FROM pesanan WHERE id = ?').run(Number(req.params.id));
     return true;
   });
