@@ -14,6 +14,7 @@
     :root{--red:#b51217;--deep:#400506;--gold:#d4af37;--ink:#17191c;--paper:#f6f5f2;--line:#c9c9c9}
     html{overflow-x:hidden;overflow-y:scroll}
     *{box-sizing:border-box}
+    input:invalid,select:invalid,textarea:invalid{box-shadow:none}
     body{margin:0;background:#e8e7e4;color:#181818;font-family:Inter,Arial,sans-serif;overflow-x:hidden}
     body.app-bootstrap .app-shell{visibility:hidden!important}
     body.app-bootstrap #auth-screen{display:none!important}
@@ -763,7 +764,7 @@
       </section>
 
       <section class="view" id="view-master-data">
-        <div class="admin-account-page master-data-page"><h1>Master Data</h1><div class="master-data-tabs" role="tablist" aria-label="Kategori Master Data"><button class="active" type="button" role="tab" aria-selected="true" data-master-category="bird">Kategori Jenis Burung</button><button type="button" role="tab" aria-selected="false" data-master-category="class">Kategori Nama Kelas</button><button type="button" role="tab" aria-selected="false" data-master-category="gantangan">Kategori Gantangan</button></div><section class="content-panel"><h2 id="master-data-heading">Kategori Jenis Burung</h2><form class="master-data-add-form" id="master-data-form"><label class="sr-only" for="master-data-name">Nama data</label><input id="master-data-name" maxlength="80" placeholder="Nama jenis burung" required><button class="admin-primary-button" type="submit"><i data-lucide="plus"></i>Tambah</button></form><div class="master-data-bulk-toolbar"><label class="admin-select-all"><input id="select-all-master-data" type="checkbox"><span>Pilih semua</span></label><button class="admin-danger-button" id="delete-selected-master-data" type="button" disabled><i data-lucide="trash-2"></i>Hapus terpilih</button></div><div class="master-data-list" id="master-data-list"></div></section></div>
+        <div class="admin-account-page master-data-page"><h1>Master Data</h1><div class="master-data-tabs" role="tablist" aria-label="Kategori Master Data"><button class="active" type="button" role="tab" aria-selected="true" data-master-category="bird">Kategori Jenis Burung</button><button type="button" role="tab" aria-selected="false" data-master-category="class">Kategori Nama Kelas</button><button type="button" role="tab" aria-selected="false" data-master-category="gantangan">Kategori Gantangan</button></div><section class="content-panel"><form class="master-data-add-form" id="master-data-form"><label class="sr-only" for="master-data-name">Nama data</label><input id="master-data-name" maxlength="80" placeholder="Nama jenis burung" required><button class="admin-primary-button" type="submit"><i data-lucide="plus"></i>Tambah</button></form><div class="master-data-bulk-toolbar"><label class="admin-select-all"><input id="select-all-master-data" type="checkbox"><span>Pilih semua</span></label><button class="admin-danger-button" id="delete-selected-master-data" type="button" disabled><i data-lucide="trash-2"></i>Hapus terpilih</button></div><div class="master-data-list" id="master-data-list"></div></section></div>
       </section>
 
       <section class="view" id="view-history">
@@ -1291,7 +1292,6 @@
     function renderMasterDataList() {
       const config = masterDataCategoryConfig[masterDataCategory];
       const list = document.getElementById('master-data-list');
-      document.getElementById('master-data-heading').textContent = config.title;
       document.getElementById('master-data-name').placeholder = config.placeholder;
       document.getElementById('master-data-name').maxLength = masterDataCategory === 'gantangan' ? 30 : 80;
       const items = masterData[masterDataCategory] || [];
@@ -3211,6 +3211,22 @@
       });
       lucide.createIcons();
     }
+
+    document.addEventListener('invalid', (event) => {
+      const field = event.target;
+      if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) return;
+      field.setCustomValidity('Harap isi bidang ini terlebih dahulu.');
+    }, true);
+    document.addEventListener('input', (event) => {
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement) {
+        event.target.setCustomValidity('');
+      }
+    }, true);
+    document.addEventListener('change', (event) => {
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLSelectElement) {
+        event.target.setCustomValidity('');
+      }
+    }, true);
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initializeApp, { once: true });
     else initializeApp();
