@@ -155,6 +155,26 @@ db.exec(`
     updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
   );
 `);
+db.exec(`
+  CREATE TABLE IF NOT EXISTS whatsapp_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    phone TEXT NOT NULL DEFAULT '',
+    event_type TEXT NOT NULL,
+    status TEXT NOT NULL,
+    message TEXT NOT NULL DEFAULT '',
+    response TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+  );
+  CREATE TABLE IF NOT EXISTS registration_otps (
+    phone TEXT PRIMARY KEY,
+    code_hash TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    resend_after INTEGER NOT NULL,
+    window_started_at INTEGER NOT NULL,
+    send_count INTEGER NOT NULL DEFAULT 1,
+    attempts INTEGER NOT NULL DEFAULT 0
+  );
+`);
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS master_data (
@@ -534,6 +554,24 @@ app.post('/api/auth/register', (req, res) => {
     .some((user) => normalizeIndonesianPhone(user.no_wa) === normalizedPhone);
   if (phoneExists) return res.status(409).json({ error: 'Nomor HP sudah terdaftar.' });
 
+  const whatsappSettings = readWhatsAppSettings();
+  const otpCode = typeof req.body.otp === 'string' ? req.body.otp.trim() : '';
+  if (whatsappSettings.require_registration_otp) {
+    const otp = db.prepare('SELECT * FROM registration_otps WHERE phone = ?').get(normalizedPhone);
+    if (!/^\d{4}$/.test(otpCode) || !otp) return res.status(400).json({ error: 'Kode OTP 4 digit wajib diisi. Kirim OTP terlebih dahulu.' });
+    if (otp.expires_at < Date.now()) {
+      db.prepare('DELETE FROM registration_otps WHERE phone = ?').run(normalizedPhone);
+      return res.status(400).json({ error: 'Kode OTP sudah kedaluwarsa. Kirim ulang OTP.' });
+    }
+    if (otp.attempts >= 5) return res.status(429).json({ error: 'Batas percobaan OTP tercapai. Kirim ulang OTP setelah jeda.' });
+    const expected = crypto.createHash('sha256').update(`${normalizedPhone}:${otpCode}`).digest('hex');
+    const matches = crypto.timingSafeEqual(Buffer.from(otp.code_hash, 'hex'), Buffer.from(expected, 'hex'));
+    if (!matches) {
+      db.prepare('UPDATE registration_otps SET attempts = attempts + 1 WHERE phone = ?').run(normalizedPhone);
+      return res.status(400).json({ error: 'Kode OTP tidak sesuai.' });
+    }
+  }
+
   const username = `buyer-${crypto.randomBytes(16).toString('hex')}`;
   const passwordSalt = crypto.randomBytes(16);
   const passwordHash = crypto.scryptSync(crypto.randomBytes(32).toString('hex'), passwordSalt, 64).toString('hex');
@@ -542,13 +580,47 @@ app.post('/api/auth/register', (req, res) => {
   const result = db.prepare(`
     INSERT INTO users (username, display_name, no_wa, address, role, password_salt, password_hash, pin_salt, pin_hash)
     VALUES (?, ?, ?, ?, 'buyer', ?, ?, ?, ?)
-  `).run(username, displayName, noWa, address, passwordSalt.toString('hex'), passwordHash, pinSalt.toString('hex'), pinHash);
+  `).run(username, displayName, `+${normalizedPhone}`, address, passwordSalt.toString('hex'), passwordHash, pinSalt.toString('hex'), pinHash);
+  if (whatsappSettings.require_registration_otp) db.prepare('DELETE FROM registration_otps WHERE phone = ?').run(normalizedPhone);
   const token = crypto.randomBytes(32).toString('base64url');
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
   const expiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
   db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)').run(tokenHash, result.lastInsertRowid, expiresAt);
   res.setHeader('Set-Cookie', `rmc_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax${process.env.NODE_ENV === 'production' ? '; Secure' : ''}; Max-Age=604800`);
   res.status(201).json({ user: { id: Number(result.lastInsertRowid), username, display_name: displayName, no_wa: noWa, address, role: 'buyer' }, token });
+});
+
+app.get('/api/auth/registration-options', (_req, res) => {
+  res.json({ require_otp: readWhatsAppSettings().require_registration_otp });
+});
+
+app.post('/api/auth/register/otp', async (req, res) => {
+  const phone = normalizeIndonesianPhone(typeof req.body?.no_wa === 'string' ? req.body.no_wa : '');
+  if (!/^62\d{8,13}$/.test(phone)) return res.status(400).json({ error: 'Nomor WhatsApp tidak valid.' });
+  if (isBuyerPhoneRegistered(phone)) return res.status(409).json({ error: 'Nomor HP sudah terdaftar dan tidak dapat mendaftar kembali.' });
+  const settings = readWhatsAppSettings();
+  if (!settings.require_registration_otp) return res.status(409).json({ error: 'OTP pendaftaran sedang tidak diwajibkan.' });
+  if (!settings.enabled) return res.status(503).json({ error: 'WhatsApp Gateway belum diaktifkan.' });
+  const now = Date.now();
+  const current = db.prepare('SELECT * FROM registration_otps WHERE phone = ?').get(phone);
+  if (current && current.resend_after > now) return res.status(429).json({ error: 'Tunggu sebentar sebelum meminta OTP baru.' });
+  if (current && current.window_started_at + 30 * 60 * 1000 > now && current.send_count >= 5) {
+    return res.status(429).json({ error: 'Batas 5 pengiriman OTP per 30 menit tercapai. Coba lagi nanti.' });
+  }
+  const code = String(crypto.randomInt(1000, 10000));
+  const codeHash = crypto.createHash('sha256').update(`${phone}:${code}`).digest('hex');
+  const sendCount = current && current.window_started_at + 30 * 60 * 1000 > now ? current.send_count + 1 : 1;
+  const windowStartedAt = sendCount === 1 ? now : current.window_started_at;
+  db.prepare(`INSERT INTO registration_otps (phone, code_hash, expires_at, resend_after, window_started_at, send_count, attempts)
+    VALUES (?, ?, ?, ?, ?, ?, 0) ON CONFLICT(phone) DO UPDATE SET code_hash = excluded.code_hash, expires_at = excluded.expires_at,
+    resend_after = excluded.resend_after, window_started_at = excluded.window_started_at, send_count = excluded.send_count, attempts = 0`)
+    .run(phone, codeHash, now + 5 * 60 * 1000, now + 60 * 1000, windowStartedAt, sendCount);
+  const delivery = await sendWhatsAppMessage(phone, `Kode OTP pendaftaran RMC ARENA Anda: ${code}. Kode berlaku selama 5 menit. Jangan bagikan kode ini.`, 'otp', { force: true });
+  if (!delivery.success) {
+    db.prepare('DELETE FROM registration_otps WHERE phone = ?').run(phone);
+    return res.status(502).json({ error: `OTP gagal dikirim: ${delivery.error || 'periksa konfigurasi gateway.'}` });
+  }
+  res.json({ success: true, retry_after_seconds: 60, expires_in_seconds: 300 });
 });
 
 app.get('/api/auth/me', (req, res) => {
@@ -571,6 +643,149 @@ app.post('/api/auth/logout', (req, res) => {
 });
 
 app.use('/api', requireAuth);
+
+const defaultWhatsAppSettings = {
+  enabled: false,
+  provider: 'railway',
+  endpoint_url: 'https://gateway-production-a1168195.up.railway.app/api/send-message',
+  token: '',
+  require_registration_otp: false,
+  events: { order_created: true, paid: true, rejected: true, cancelled: true, refund_requested: true, refund_processed: true }
+};
+
+function readWhatsAppSettings() {
+  const row = db.prepare("SELECT value FROM app_settings WHERE key = 'whatsapp_gateway'").get();
+  if (!row) return structuredClone(defaultWhatsAppSettings);
+  try {
+    const saved = JSON.parse(row.value);
+    return { ...structuredClone(defaultWhatsAppSettings), ...saved, events: { ...defaultWhatsAppSettings.events, ...(saved.events || {}) } };
+  } catch (error) {
+    console.error('Konfigurasi WhatsApp Gateway tidak valid:', error);
+    return structuredClone(defaultWhatsAppSettings);
+  }
+}
+
+function saveWhatsAppLog(phone, eventType, status, message, response = '') {
+  db.prepare('INSERT INTO whatsapp_logs (phone, event_type, status, message, response) VALUES (?, ?, ?, ?, ?)')
+    .run(String(phone || '').slice(0, 40), String(eventType || '').slice(0, 80), status, eventType === 'otp' ? '[Kode OTP disembunyikan]' : String(message || '').slice(0, 4000), String(response || '').slice(0, 1000));
+}
+
+async function sendWhatsAppMessage(phoneValue, message, eventType, options = {}) {
+  const settings = readWhatsAppSettings();
+  const phone = normalizeIndonesianPhone(String(phoneValue || ''));
+  if (!options.force && (!settings.enabled || !settings.events[eventType])) return { success: false, skipped: true };
+  if (!settings.enabled && !options.force) return { success: false, error: 'WhatsApp Gateway sedang nonaktif.' };
+  if (!/^62\d{8,13}$/.test(phone)) return { success: false, error: 'Nomor WhatsApp penerima tidak valid.' };
+  let endpoint;
+  try { endpoint = new URL(settings.endpoint_url); }
+  catch (error) { saveWhatsAppLog(phone, eventType, 'FAILED', message, 'Endpoint URL tidak valid.'); return { success: false, error: 'Endpoint URL WhatsApp tidak valid.' }; }
+  if (!['https:', 'http:'].includes(endpoint.protocol)) return { success: false, error: 'Protokol endpoint WhatsApp tidak didukung.' };
+
+  const provider = ['railway', 'fonnte', 'custom'].includes(settings.provider) ? settings.provider : 'custom';
+  const headers = { 'Content-Type': 'application/json' };
+  let payload;
+  if (provider === 'fonnte') {
+    headers.Authorization = settings.token;
+    payload = { target: phone, message };
+  } else {
+    if (settings.token) headers.Authorization = `Bearer ${settings.token}`;
+    payload = provider === 'railway' ? { number: phone, message } : { to: phone, message };
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(payload), signal: controller.signal });
+    const responseText = (await response.text()).slice(0, 1000);
+    const ok = response.ok;
+    saveWhatsAppLog(phone, eventType, ok ? 'SUCCESS' : 'FAILED', message, `${response.status} ${responseText}`);
+    return ok ? { success: true } : { success: false, error: `Gateway merespons HTTP ${response.status}.` };
+  } catch (error) {
+    const reason = error.name === 'AbortError' ? 'Waktu koneksi ke gateway habis.' : error.message;
+    saveWhatsAppLog(phone, eventType, 'FAILED', message, reason);
+    return { success: false, error: reason };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function notifyWhatsApp(phone, message, eventType) {
+  sendWhatsAppMessage(phone, message, eventType).catch((error) => console.error('Notifikasi WhatsApp gagal:', error));
+}
+
+function isBuyerPhoneRegistered(phone) {
+  return db.prepare("SELECT no_wa FROM users WHERE role = 'buyer' AND no_wa != ''").all()
+    .some((user) => normalizeIndonesianPhone(user.no_wa) === phone);
+}
+
+function notifyOrderWhatsApp(orderId, eventType, extra = {}) {
+  const order = db.prepare(`SELECT p.*, e.title AS event_title FROM pesanan p LEFT JOIN events e ON e.id = p.event_id WHERE p.id = ?`).get(orderId);
+  if (!order) return;
+  const items = JSON.parse(order.detail_items || '[]');
+  const classes = items.map((item) => `${item.jenis_burung} / ${item.kelas} (${item.gantangan}) x ${item.quantity}`).join('\n');
+  const lines = [`RMC ARENA | ${order.event_title || 'Pesanan'}`, `Pesanan: ${order.kode_urut}`, `Nama: ${order.nama_pemesan}`, `Rincian:\n${classes}`, `Jumlah: ${order.total_tiket} tiket`, `Total: Rp${new Intl.NumberFormat('id-ID').format(order.total_bayar)}`];
+  let message = '';
+  if (eventType === 'order_created') {
+    message = [...lines, 'Status: MENUNGGU PEMBAYARAN', 'Silakan unggah bukti transfer dalam 5 menit agar pesanan tidak dibatalkan otomatis.'].join('\n');
+  } else if (eventType === 'paid') {
+    let tickets = [];
+    try { tickets = JSON.parse(order.nomor_tiket || '[]'); } catch (error) { console.error('Kode tiket tidak valid:', error); }
+    const appUrl = String(process.env.PUBLIC_APP_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : '')).replace(/\/$/, '');
+    const ticketLines = tickets.map((ticket) => `${ticket.owner_name || order.nama_pemesan}: ${ticket.ticket_code}\nQR: https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(ticket.ticket_code)}`);
+    message = [...lines, 'Status: LUNAS', appUrl ? `Invoice dan tiket: ${appUrl}/riwayat` : 'Invoice tersedia di menu Riwayat pada aplikasi.', 'Kode/barcode tiket:', ...ticketLines].join('\n');
+  } else if (eventType === 'rejected') {
+    message = [...lines, 'Status: DITOLAK', `Alasan: ${extra.reason || order.payment_rejection_reason || 'Pembayaran tidak dapat diverifikasi.'}`, 'Silakan hubungi panitia jika memerlukan bantuan.'].join('\n');
+  } else if (eventType === 'cancelled') {
+    message = [...lines, 'Status: BATAL', `Alasan: ${extra.reason || order.catatan_pembatalan || 'Pesanan dibatalkan.'}`, order.refund_status === 'PERLU_PENGEMBALIAN' ? 'Bukti transfer tercatat. Silakan ajukan pengembalian melalui menu Riwayat.' : ''].filter(Boolean).join('\n');
+  } else if (eventType === 'refund_requested') {
+    message = [...lines, 'Status pengembalian: PENGAJUAN DITERIMA', 'Panitia akan memproses pengembalian dana dan mengabari Anda saat status berubah.'].join('\n');
+  } else if (eventType === 'refund_processed') {
+    const text = order.refund_status === 'DIBAYARKAN' ? 'Pengembalian dana telah selesai diproses.' : `Status pengembalian dana: ${order.refund_status}.`;
+    message = [...lines, text, order.refund_admin_note ? `Catatan panitia: ${order.refund_admin_note}` : ''].filter(Boolean).join('\n');
+  }
+  if (message) notifyWhatsApp(order.no_wa, message, eventType);
+}
+
+app.get('/api/admin/whatsapp-settings', requireRole('admin'), (_req, res) => {
+  const settings = readWhatsAppSettings();
+  res.json({ ...settings, has_token: Boolean(settings.token), token: '' });
+});
+
+app.put('/api/admin/whatsapp-settings', requireRole('admin'), (req, res) => {
+  const current = readWhatsAppSettings();
+  const provider = ['railway', 'fonnte', 'custom'].includes(req.body?.provider) ? req.body.provider : '';
+  const endpointUrl = typeof req.body?.endpoint_url === 'string' ? req.body.endpoint_url.trim() : '';
+  const tokenInput = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
+  if (!provider) return res.status(400).json({ error: 'Provider WhatsApp tidak valid.' });
+  if (endpointUrl.length > 1000) return res.status(400).json({ error: 'Endpoint URL terlalu panjang.' });
+  try {
+    const endpoint = new URL(endpointUrl);
+    if (!['https:', 'http:'].includes(endpoint.protocol)) throw new Error('protocol');
+  } catch (error) { return res.status(400).json({ error: 'Masukkan Endpoint URL HTTP/HTTPS yang valid.' }); }
+  if (tokenInput.length > 500) return res.status(400).json({ error: 'Token/API Key terlalu panjang.' });
+  const events = {};
+  for (const key of Object.keys(defaultWhatsAppSettings.events)) events[key] = Boolean(req.body?.events?.[key]);
+  const settings = {
+    enabled: Boolean(req.body?.enabled), provider, endpoint_url: endpointUrl,
+    token: tokenInput || current.token,
+    require_registration_otp: Boolean(req.body?.require_registration_otp), events
+  };
+  if (settings.require_registration_otp && !settings.enabled) return res.status(400).json({ error: 'Aktifkan WhatsApp Gateway sebelum mewajibkan OTP pendaftaran.' });
+  db.prepare(`INSERT INTO app_settings (key, value, updated_at) VALUES ('whatsapp_gateway', ?, datetime('now', 'localtime'))
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`).run(JSON.stringify(settings));
+  res.json({ ...settings, has_token: Boolean(settings.token), token: '' });
+});
+
+app.post('/api/admin/whatsapp-test', requireRole('admin'), async (req, res) => {
+  const phone = typeof req.body?.phone === 'string' ? req.body.phone : '';
+  const result = await sendWhatsAppMessage(phone, 'Test WhatsApp Gateway RMC ARENA berhasil.', 'test', { force: true });
+  if (!result.success) return res.status(502).json({ error: result.error || 'Pesan test gagal dikirim.' });
+  res.json({ success: true });
+});
+
+app.get('/api/admin/whatsapp-logs', requireRole('admin'), (_req, res) => {
+  res.json(db.prepare('SELECT id, phone, event_type, status, message, response, created_at FROM whatsapp_logs ORDER BY id DESC LIMIT 50').all());
+});
 
 app.get('/api/app-identity', (_req, res) => {
   const row = db.prepare("SELECT value FROM app_settings WHERE key = 'app_identity'").get();
@@ -1060,6 +1275,7 @@ app.get('/api/admin/logs', requireRole('admin'), (req, res) => {
 
 function releaseExpiredOrders() {
   const release = db.transaction((now) => {
+    const expiredOrderIds = [];
     const expiredOrders = db.prepare(`
       SELECT id, event_id, kode_urut, detail_items, status_bayar, bukti_transfer, catatan_transfer FROM pesanan
       WHERE (status_bayar = 'BELUM LUNAS' AND COALESCE(bukti_transfer, '') = '' AND datetime(created_at, '+5 minutes') <= datetime('now', 'localtime'))
@@ -1084,11 +1300,14 @@ function releaseExpiredOrders() {
       if (cancelOrder.run(reason, reason, order.id).changes) {
         db.prepare('DELETE FROM class_tickets WHERE order_id = ?').run(order.id);
         writeAudit(null, 'order', order.id, 'ORDER_EXPIRED', { returned_quota: true, reason, refund_required: Boolean(order.bukti_transfer || order.catatan_transfer) });
+        expiredOrderIds.push(order.id);
       }
     }
-    return expiredOrders.length;
+    return expiredOrderIds;
   });
-  return release.immediate(Date.now());
+  const expiredOrderIds = release.immediate(Date.now());
+  expiredOrderIds.forEach((orderId) => notifyOrderWhatsApp(orderId, 'cancelled'));
+  return expiredOrderIds.length;
 }
 
 releaseExpiredOrders();
@@ -1629,7 +1848,10 @@ app.post('/api/pesanan', requireRole('buyer', 'admin'), (req, res) => {
       return { id: Number(result.lastInsertRowid), event_id: eventId, event_title: event.title, kode_urut: kodeUrut, nama_pemesan: namaPemesan, no_wa: noWa, afiliasi, total_tiket: totalTiket, total_bayar: totalBayar, status_bayar: isAdminCash ? 'LUNAS' : 'BELUM LUNAS', expires_at: expiresAt, detail_items: detailItems, ticket_numbers: ticketNumbers };
     });
 
-    res.status(201).json(createOrder());
+    const order = createOrder();
+    if (order.status_bayar !== 'LUNAS') notifyOrderWhatsApp(order.id, 'order_created');
+    else notifyOrderWhatsApp(order.id, 'paid');
+    res.status(201).json(order);
   } catch (error) {
     console.error('Gagal menyimpan pesanan:', error);
     res.status(error.status || 500).json({ error: error.status ? error.message : `Pesanan gagal disimpan: ${error.message}` });
@@ -1700,6 +1922,9 @@ app.patch('/api/pesanan/:id/status', requireRole('admin'), (req, res) => {
   if (!Number.isSafeInteger(orderId) || orderId < 1) return res.status(400).json({ error: 'ID pesanan tidak valid.' });
   const status = typeof req.body?.status_bayar === 'string' ? req.body.status_bayar.trim().toUpperCase() : '';
   if (!['LUNAS', 'BELUM LUNAS', 'PENDING', 'DITOLAK', 'BATAL'].includes(status)) return res.status(400).json({ error: 'Status pembayaran tidak valid.' });
+  const rejectionReason = typeof req.body?.payment_rejection_reason === 'string' ? req.body.payment_rejection_reason.trim() : '';
+  if (status === 'DITOLAK' && !rejectionReason) return res.status(400).json({ error: 'Alasan penolakan wajib diisi.' });
+  if (rejectionReason.length > 1000) return res.status(400).json({ error: 'Alasan penolakan maksimal 1.000 karakter.' });
   const updateStatus = db.transaction(() => {
     const order = db.prepare('SELECT event_id, user_id, kode_urut, detail_items, status_bayar, nomor_tiket FROM pesanan WHERE id = ?').get(orderId);
     if (!order) return { error: 'Pesanan tidak ditemukan.', status: 404 };
@@ -1721,7 +1946,7 @@ app.patch('/api/pesanan/:id/status', requireRole('admin'), (req, res) => {
     if (detailItems.some((item) => !item || typeof item !== 'object' || !Number.isSafeInteger(Number(item.id)) || Number(item.id) < 1 || !Number.isSafeInteger(Number(item.quantity)) || Number(item.quantity) < 1)) {
       return { error: 'Rincian kelas atau jumlah tiket pesanan tidak valid.', status: 409 };
     }
-    if (status === order.status_bayar) return { status_bayar: status, ticket_numbers: ticketNumbers, nomor_gantangan: [...new Set(ticketNumbers.map((ticket) => ticket.gantangan).filter(Boolean))].join(', ') };
+    if (status === order.status_bayar) return { status_bayar: status, changed: false, ticket_numbers: ticketNumbers, nomor_gantangan: [...new Set(ticketNumbers.map((ticket) => ticket.gantangan).filter(Boolean))].join(', ') };
 
     if (status === 'LUNAS' && order.status_bayar !== 'LUNAS') {
       const getEventClass = db.prepare('SELECT id, no_urut, jenis_burung, kelas, harga, gantangan FROM kelas_lomba WHERE id = ? AND event_id = ?');
@@ -1755,7 +1980,7 @@ app.patch('/api/pesanan/:id/status', requireRole('admin'), (req, res) => {
     }
     const gantangan = [...new Set(ticketNumbers.map((ticket) => ticket.gantangan))].join(', ');
     db.prepare("UPDATE pesanan SET status_bayar = ?, nomor_gantangan = ?, nomor_tiket = ?, payment_state = ?, payment_rejection_reason = ? WHERE id = ?")
-      .run(status, gantangan, JSON.stringify(ticketNumbers), status === 'LUNAS' ? 'DISETUJUI' : status === 'DITOLAK' || status === 'BATAL' ? 'DITOLAK' : 'MENUNGGU_KONFIRMASI', status === 'DITOLAK' || status === 'BATAL' ? 'Pembayaran ditolak panitia' : '', orderId);
+      .run(status, gantangan, JSON.stringify(ticketNumbers), status === 'LUNAS' ? 'DISETUJUI' : status === 'DITOLAK' || status === 'BATAL' ? 'DITOLAK' : 'MENUNGGU_KONFIRMASI', status === 'DITOLAK' ? rejectionReason : status === 'BATAL' ? 'Pembayaran ditolak panitia' : '', orderId);
     if (status === 'LUNAS' && order.status_bayar !== 'LUNAS') {
       const ticketText = ticketNumbers.map((ticket) => ticket.ticket_code).join(', ');
       const notificationUser = order.user_id && db.prepare('SELECT id FROM users WHERE id = ?').get(order.user_id);
@@ -1772,7 +1997,7 @@ app.patch('/api/pesanan/:id/status', requireRole('admin'), (req, res) => {
       to: status,
       ticket_codes: ticketNumbers.map((ticket) => ticket.ticket_code)
     });
-    return { status_bayar: status, ticket_numbers: ticketNumbers, nomor_gantangan: gantangan };
+    return { status_bayar: status, changed: true, ticket_numbers: ticketNumbers, nomor_gantangan: gantangan };
   });
   let result;
   try { result = updateStatus.immediate(); }
@@ -1782,6 +2007,9 @@ app.patch('/api/pesanan/:id/status', requireRole('admin'), (req, res) => {
     return res.status(errorStatus).json({ error: errorStatus === 500 ? `Gagal memperbarui status pesanan: ${error.message}` : error.message });
   }
   if (result.error) return res.status(result.status).json({ error: result.error });
+  if (result.changed && status === 'LUNAS') notifyOrderWhatsApp(orderId, 'paid');
+  else if (result.changed && status === 'DITOLAK') notifyOrderWhatsApp(orderId, 'rejected', { reason: rejectionReason });
+  else if (result.changed && status === 'BATAL') notifyOrderWhatsApp(orderId, 'cancelled');
   res.json({ success: true, ...result });
 });
 
@@ -1846,6 +2074,7 @@ app.post('/api/pesanan/:id/cancel', requireRole('buyer', 'admin'), (req, res) =>
     return res.status(errorStatus).json({ error: errorStatus === 500 ? `Gagal membatalkan pesanan: ${error.message}` : error.message });
   }
   if (result.error) return res.status(result.status).json({ error: result.error });
+  notifyOrderWhatsApp(orderId, 'cancelled');
   res.json(result);
 });
 
@@ -1858,14 +2087,14 @@ app.post('/api/pesanan/:id/refund', requireRole('buyer'), (req, res) => {
   const submitRefund = db.transaction(() => {
     const order = db.prepare('SELECT kode_urut, total_bayar, status_bayar, bukti_transfer, catatan_transfer, refund_status FROM pesanan WHERE id = ? AND user_id = ?').get(orderId, req.user.id);
     if (!order) return { error: 'Pesanan tidak ditemukan.', status: 404 };
-    if (order.status_bayar !== 'BATAL') return { error: 'Pengajuan pengembalian hanya tersedia untuk pesanan berstatus BATAL.', status: 409 };
+    if (!['BATAL', 'DITOLAK'].includes(order.status_bayar)) return { error: 'Pengajuan pengembalian hanya tersedia untuk pesanan BATAL atau DITOLAK.', status: 409 };
     const hasTransferEvidence = Boolean(order.bukti_transfer || order.catatan_transfer);
     if (!hasTransferEvidence && order.refund_status !== 'PERLU_PENGEMBALIAN') return { error: 'Bukti atau catatan transfer tidak ditemukan pada pesanan ini.', status: 409 };
     if (!['NONE', 'PERLU_PENGEMBALIAN'].includes(order.refund_status || 'NONE')) return { error: 'Pengajuan pengembalian pesanan ini sudah tercatat.', status: 409 };
     db.prepare(`
       UPDATE pesanan SET refund_status = 'DIAJUKAN', refund_note = ?, refund_account = ?,
         refund_admin_note = '', refund_requested_at = datetime('now', 'localtime'), refund_updated_at = datetime('now', 'localtime')
-      WHERE id = ? AND user_id = ? AND status_bayar = 'BATAL' AND refund_status IN ('NONE', 'PERLU_PENGEMBALIAN')
+      WHERE id = ? AND user_id = ? AND status_bayar IN ('BATAL', 'DITOLAK') AND refund_status IN ('NONE', 'PERLU_PENGEMBALIAN')
     `).run(note, account, orderId, req.user.id);
     writeAudit(req, 'order', orderId, 'REFUND_REQUESTED', { kode_urut: order.kode_urut, amount: order.total_bayar });
     return { success: true, refund_status: 'DIAJUKAN' };
@@ -1873,6 +2102,7 @@ app.post('/api/pesanan/:id/refund', requireRole('buyer'), (req, res) => {
   try {
     const result = submitRefund.immediate();
     if (result.error) return res.status(result.status).json({ error: result.error });
+    notifyOrderWhatsApp(orderId, 'refund_requested');
     res.json(result);
   } catch (error) {
     console.error(`Gagal mengajukan pengembalian pesanan ${orderId}:`, error);
@@ -1890,7 +2120,7 @@ app.patch('/api/pesanan/:id/refund', requireRole('admin'), (req, res) => {
   const updateRefund = db.transaction(() => {
     const order = db.prepare('SELECT kode_urut, status_bayar, bukti_transfer, catatan_transfer, refund_status FROM pesanan WHERE id = ?').get(orderId);
     if (!order) return { error: 'Pesanan tidak ditemukan.', status: 404 };
-    if (order.status_bayar !== 'BATAL' || (!order.bukti_transfer && !order.catatan_transfer && order.refund_status !== 'PERLU_PENGEMBALIAN')) return { error: 'Pesanan ini tidak memenuhi syarat pengembalian.', status: 409 };
+    if (!['BATAL', 'DITOLAK'].includes(order.status_bayar) || (!order.bukti_transfer && !order.catatan_transfer && order.refund_status !== 'PERLU_PENGEMBALIAN')) return { error: 'Pesanan ini tidak memenuhi syarat pengembalian.', status: 409 };
     const allowed = ['DIAJUKAN', 'PERLU_PENGEMBALIAN'].includes(order.refund_status)
       ? ['DIPROSES', 'DITOLAK']
       : order.refund_status === 'DIPROSES' ? ['DIBAYARKAN', 'DITOLAK'] : [];
@@ -1903,6 +2133,7 @@ app.patch('/api/pesanan/:id/refund', requireRole('admin'), (req, res) => {
   try {
     const result = updateRefund.immediate();
     if (result.error) return res.status(result.status).json({ error: result.error });
+    if (['DIPROSES', 'DIBAYARKAN'].includes(status)) notifyOrderWhatsApp(orderId, 'refund_processed');
     res.json(result);
   } catch (error) {
     console.error(`Gagal memperbarui pengembalian pesanan ${orderId}:`, error);

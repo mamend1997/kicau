@@ -18,3 +18,5 @@ Untuk mencegah data hilang saat redeploy:
 Setup ini melindungi database untuk redeploy berikutnya. Database yang sudah hilang dari filesystem lama tidak dapat dipulihkan oleh Volume baru; data lama perlu dipulihkan dari backup atau snapshot sebelum redeploy, jika tersedia.
 
 Untuk membuat akun pembeli demo, set `BUYER_INITIAL_PASSWORD` dan `BUYER_INITIAL_PIN` sebelum database pertama dijalankan.
+
+Untuk tautan invoice pada notifikasi WhatsApp, set `PUBLIC_APP_URL` ke alamat publik aplikasi (contoh `https://tiket.example.com`). Jika berjalan di Railway, aplikasi juga mencoba menggunakan `RAILWAY_PUBLIC_DOMAIN` secara otomatis.
