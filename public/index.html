@@ -235,7 +235,7 @@
     #checkout-dialog .dialog-title{font-weight:800;font-size:17px}
     #checkout-details{max-height:calc(92dvh - 118px);overflow-y:auto;padding:10px 14px 12px}
     #checkout-details h3{margin:2px 0 8px;font-size:14px;font-weight:700}
-    .checkout-modal-footer{position:sticky;bottom:0;z-index:25;margin:0;padding:10px 14px max(10px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e8e3e1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px}
+    #checkout-dialog{z-index:1000}.checkout-modal-footer{position:sticky;bottom:0;z-index:50!important;margin:0;padding:10px 14px max(10px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e8e3e1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px;pointer-events:auto!important}.checkout-modal-footer button{position:relative;z-index:51!important;pointer-events:auto!important}
     .checkout-modal-footer button{min-height:44px}
     .checkout-ticket-class{margin:0 0 7px;border-radius:7px}
     .checkout-ticket-class-head{padding:8px 9px!important}.checkout-ticket-class-head strong{font-size:13px;font-weight:700}.checkout-ticket-class-head small{margin-top:2px;font-size:11px;font-weight:400;color:#777}
@@ -800,7 +800,7 @@
       <button class="nav-item" data-view="settings"><i data-lucide="sliders-horizontal"></i><span>Pengaturan</span></button>
     </nav>
     <dialog class="toast" id="toast" aria-live="polite"><div class="toast-card"><span class="toast-icon info" id="toast-icon"><i data-lucide="info"></i></span><div class="toast-message" id="toast-message"></div><button class="toast-close" id="toast-close" type="button" aria-label="Tutup"><i data-lucide="x"></i></button></div></dialog>
-    <dialog class="checkout-dialog" id="checkout-dialog"><form id="checkout-form"><div class="dialog-head"><div class="dialog-title">Rincian Checkout</div><button class="dialog-close" id="close-checkout-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div id="checkout-details"></div><div class="dialog-actions checkout-modal-footer"><button class="dialog-cancel" id="cancel-checkout-button" type="button">Batal</button><button class="dialog-save" type="submit">Bayar Sekarang</button></div></form></dialog>
+    <dialog class="checkout-dialog" id="checkout-dialog"><form id="checkout-form"><div class="dialog-head"><div class="dialog-title">Rincian Checkout</div><button class="dialog-close" id="close-checkout-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div id="checkout-details"></div><div class="dialog-actions checkout-modal-footer"><button class="dialog-cancel" id="cancel-checkout-button" type="button">Batal</button><button class="dialog-save" id="checkout-pay-button" type="submit">Bayar Sekarang</button></div></form></dialog>
     <dialog class="event-dialog" id="owner-dialog"><form id="owner-form"><div class="dialog-head"><div class="dialog-title">Data Pemilik Tiket</div><button class="dialog-close" id="close-owner-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div class="checkout-owner-grid"><label><span>Nama</span><input id="owner-name" maxlength="120" required></label><label><span>Nomor HP (opsional)</span><input id="owner-phone" inputmode="tel" maxlength="30"></label><label><span>Alamat (opsional)</span><textarea id="owner-address" maxlength="240"></textarea></label></div><div class="dialog-actions"><button class="dialog-cancel" id="cancel-owner-dialog" type="button">Batal</button><button class="dialog-save" type="submit">Simpan Pemilik</button></div></form></dialog>
     <dialog class="checkout-dialog" id="proof-dialog"><form id="proof-payment-form"><div class="dialog-head"><div class="dialog-title">Upload Bukti Transfer</div><button class="dialog-close" id="close-proof-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div id="proof-payment-detail"></div><label class="dialog-field"><span>Catatan (opsional)</span><textarea id="proof-payment-note" maxlength="2000"></textarea></label><label class="dialog-field"><span>Bukti transfer</span><input id="proof-payment-file" type="file" accept="image/jpeg,image/png,image/webp" required></label><div class="dialog-actions"><button class="dialog-save" type="submit">Kirim Bukti Transfer</button></div></form></dialog>
     <dialog class="checkout-dialog" id="pending-dialog"><form><div class="dialog-head"><div class="dialog-title">Menunggu Konfirmasi</div><button class="dialog-close" id="close-pending-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div style="text-align:center;padding:18px"><i data-lucide="clock-3" style="width:48px;height:48px;color:#d19400"></i><h2>Pembayaran Sedang Diproses</h2><p id="pending-order-message">Pesanan menunggu konfirmasi manual oleh panitia.</p></div><div class="dialog-actions"><button class="dialog-save" id="pending-open-history" type="button">Lihat Riwayat</button></div></form></dialog>
@@ -1868,9 +1868,19 @@
       if (!items.length) return showToast('Pilih setidaknya satu tiket.');
       await loadPaymentMethods();
       renderCheckoutDetails();
+      const payButton = document.getElementById('checkout-pay-button');
+      payButton.disabled = false;
+      payButton.textContent = 'Bayar Sekarang';
+      isSubmittingOrder = false;
       document.getElementById('checkout-dialog').showModal();
     });
 
+    document.getElementById('checkout-pay-button').addEventListener('click', (event) => {
+      if (isSubmittingOrder) {
+        event.preventDefault();
+        return;
+      }
+    });
     document.getElementById('close-checkout-dialog').addEventListener('click', () => closeCheckoutDialog(document.getElementById('checkout-dialog')));
     document.getElementById('cancel-checkout-button').addEventListener('click', () => closeCheckoutDialog(document.getElementById('checkout-dialog')));
     document.getElementById('close-owner-dialog').addEventListener('click', () => document.getElementById('owner-dialog').close());
@@ -1888,11 +1898,13 @@
       event.preventDefault();
       if (isSubmittingOrder) return;
       const owner = checkoutOwner || { name: document.getElementById('customer-name').value.trim() || currentUser?.display_name || '', phone: currentUser?.no_wa || '', address: '' };
-      if (!owner.name) return showToast('Nama pemilik tiket wajib diisi.');
+      const submit = document.getElementById('checkout-pay-button');
+      submit.disabled = false;
+      if (!owner.name) return showToast('Nama pemilik tiket wajib diisi.', 'warning');
       const slotValues = [...ticketSlots.values()].flat();
-      if (slotValues.some((slot) => typeof slot === 'string' ? !slot.trim() : !slot.nama_pemilik?.trim())) return showToast('Nama pemilik setiap slot wajib diisi.');
+      if (slotValues.some((slot) => typeof slot === 'string' ? !slot.trim() : !slot.nama_pemilik?.trim())) return showToast('Nama pemilik setiap slot wajib diisi.', 'warning');
       const payment = document.querySelector('input[name="checkout-payment"]:checked');
-      if (!payment) return showToast('Pilih metode pembayaran.');
+      if (!payment) return showToast('Pilih metode pembayaran.', 'warning');
       const items = [...selectedQuantities.entries()].map(([id, quantity]) => {
         const safeQuantity = safeNumber(quantity);
         const slots = (ticketSlots.get(id) || []).slice(0, safeQuantity).map((slot, index) => (typeof slot === 'string'
@@ -1900,7 +1912,6 @@
           : { slot: index + 1, nama_pemilik: String(slot.nama_pemilik || '').trim(), nomor_wa: String(slot.nomor_wa || '').trim(), keterangan: String(slot.keterangan || '').trim() }));
         return { id: Number(id), quantity: safeQuantity, slots };
       }).filter((item) => item.quantity > 0);
-      const submit = document.getElementById('checkout-form').querySelector('.dialog-save');
       isSubmittingOrder = true;
       submit.disabled = true;
       submit.textContent = 'MEMPROSES...';
@@ -1924,8 +1935,14 @@
           document.getElementById('proof-payment-form').dataset.orderId = String(order.id);
           document.getElementById('proof-dialog').showModal();
         }
-      } catch (error) { showToast(error.message); }
-      finally { isSubmittingOrder = false; submit.disabled = false; submit.textContent = 'Bayar Sekarang'; }
+      } catch (error) {
+        console.error('Gagal memproses pesanan checkout:', error);
+        showToast(error?.message || 'Pesanan gagal diproses. Periksa koneksi lalu coba lagi.', 'error');
+      } finally {
+        isSubmittingOrder = false;
+        submit.disabled = false;
+        submit.textContent = 'Bayar Sekarang';
+      }
     });
 
     document.getElementById('close-proof-dialog').addEventListener('click', () => document.getElementById('proof-dialog').close());
