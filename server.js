@@ -1582,10 +1582,13 @@ app.patch('/api/pesanan/:id/status', requireRole('admin'), (req, res) => {
       .run(status, gantangan, JSON.stringify(ticketNumbers), status === 'LUNAS' ? 'DISETUJUI' : status === 'DITOLAK' || status === 'BATAL' ? 'DITOLAK' : 'MENUNGGU_KONFIRMASI', status === 'DITOLAK' || status === 'BATAL' ? 'Pembayaran ditolak panitia' : '', Number(req.params.id));
     if (status === 'LUNAS' && order.status_bayar !== 'LUNAS') {
       const ticketText = ticketNumbers.map((ticket) => ticket.ticket_code).join(', ');
-      db.prepare(`
-        INSERT INTO notifications (user_id, order_id, type, title, message)
-        VALUES (?, ?, 'PAYMENT_CONFIRMED', ?, ?)
-      `).run(order.user_id, Number(req.params.id), 'Pembayaran berhasil dikonfirmasi', `Pesanan ${order.kode_urut} sudah LUNAS.${ticketText ? ` Nomor tiket: ${ticketText}` : ''}`);
+      const notificationUser = order.user_id && db.prepare('SELECT id FROM users WHERE id = ?').get(order.user_id);
+      if (notificationUser) {
+        db.prepare(`
+          INSERT INTO notifications (user_id, order_id, type, title, message)
+          VALUES (?, ?, 'PAYMENT_CONFIRMED', ?, ?)
+        `).run(notificationUser.id, Number(req.params.id), 'Pembayaran berhasil dikonfirmasi', `Pesanan ${order.kode_urut} sudah LUNAS.${ticketText ? ` Nomor tiket: ${ticketText}` : ''}`);
+      }
     }
     writeAudit(req, 'order', Number(req.params.id), 'ORDER_STATUS_CHANGED', {
       kode_urut: order.kode_urut,
@@ -1788,6 +1791,18 @@ app.get('/api/rekap/peserta', requireRole('admin'), (_req, res) => {
     return { ...row, pemilik_tiket: [...new Set(names)] };
   });
   res.json(enrichedRows);
+});
+
+app.use((error, req, res, next) => {
+  console.error(`Unhandled ${req.method} ${req.originalUrl}`, error);
+  if (res.headersSent) return next(error);
+  const status = Number.isInteger(error.status) && error.status >= 400 && error.status < 600 ? error.status : 500;
+  if (req.originalUrl.startsWith('/api/')) {
+    return res.status(status).json({
+      error: status >= 500 ? 'Server gagal memproses permintaan. Rincian teknis dicatat di log server.' : error.message
+    });
+  }
+  res.status(status).send('Terjadi kesalahan server.');
 });
 
 app.listen(port, () => {

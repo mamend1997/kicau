@@ -1101,13 +1101,20 @@
         }
         const contentType = response.headers.get('content-type') || '';
         let data = null;
+        let responseText = '';
         if (contentType.includes('application/json')) {
           data = await response.json().catch(() => null);
         } else {
-          await response.text().catch(() => '');
+          responseText = await response.text().catch(() => '');
         }
         if (!response.ok) {
-          const requestError = new Error(data?.error || (response.status >= 500 ? 'Server sedang bermasalah. Sesi login dipertahankan.' : 'Terjadi kesalahan.'));
+          const responseMessage = data?.error || data?.message || (contentType.startsWith('text/plain') ? responseText.trim() : '');
+          if (!responseMessage || response.status >= 500) {
+            console.error('API request failed', { url, status: response.status, response: data || responseText.slice(0, 2000) });
+          }
+          const requestError = new Error(responseMessage || (response.status >= 500
+            ? `Server mengembalikan HTTP ${response.status}. Rincian teknis tersedia di log server.`
+            : `Permintaan gagal (HTTP ${response.status}).`));
           requestError.status = response.status;
           throw requestError;
         }
@@ -2661,8 +2668,18 @@
           const selectedId = eventReport.dataset.selectedEventId || String(eventOptions.find((event) => event.is_active === 1)?.id || eventOptions[0].id);
           eventReport.dataset.selectedEventId = String(selectedId);
           eventReport.innerHTML = `<div class="recap-event-toolbar"><label><span>Pilih atau ketik judul Event</span><input id="recap-event-search" type="search" list="recap-event-options" value="${escapeHtml(eventOptions.find((event) => String(event.id) === String(selectedId))?.title || '')}" placeholder="Cari judul event"><datalist id="recap-event-options">${eventOptions.map((event) => `<option value="${escapeHtml(event.title)}" data-event-id="${event.id}">${escapeHtml(formatEventDate(event.event_date))}</option>`).join('')}</datalist></label></div><div id="recap-event-content"><div class="empty-state">Memuat rincian event...</div></div>`;
-          document.getElementById('recap-event-search').addEventListener('input', async (event) => {
+          const eventSearch = document.getElementById('recap-event-search');
+          let lastPickerOpen = 0;
+          const showAllEventOptions = () => {
+            if (Date.now() - lastPickerOpen < 100) return;
+            lastPickerOpen = Date.now();
+            try { eventSearch.showPicker?.(); } catch (error) {}
+          };
+          eventSearch.addEventListener('focus', showAllEventOptions);
+          eventSearch.addEventListener('click', showAllEventOptions);
+          eventSearch.addEventListener('input', async (event) => {
             const query = event.target.value.trim().toLowerCase();
+            if (!query) showAllEventOptions();
             const selected = eventOptions.find((item) => item.title.toLowerCase() === query) || eventOptions.find((item) => item.title.toLowerCase().includes(query));
             if (selected) {
               eventReport.dataset.selectedEventId = String(selected.id);
