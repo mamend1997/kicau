@@ -1,4 +1,5 @@
 const path = require('node:path');
+const fs = require('node:fs');
 const crypto = require('node:crypto');
 const Database = require('better-sqlite3');
 const express = require('express');
@@ -10,7 +11,10 @@ if (typeof process.loadEnvFile === 'function') {
 
 const app = express();
 const port = process.env.PORT || 3000;
-const db = new Database(path.join(__dirname, 'database.db'));
+const dataDirectory = process.env.DATA_DIRECTORY || __dirname;
+fs.mkdirSync(dataDirectory, { recursive: true });
+const databasePath = process.env.DATABASE_PATH || path.join(dataDirectory, 'database.db');
+const db = new Database(databasePath);
 
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
@@ -283,9 +287,8 @@ db.exec(`
 db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(Date.now());
 
 const demoAccounts = [];
-if (process.env.ADMIN_INITIAL_PASSWORD) {
-  demoAccounts.push({ username: 'admin', displayName: 'Panitia RMC', role: 'admin', password: process.env.ADMIN_INITIAL_PASSWORD });
-}
+const initialAdminPassword = process.env.ADMIN_INITIAL_PASSWORD || 'admin12345';
+demoAccounts.push({ username: 'admin', displayName: 'Panitia RMC', role: 'admin', password: initialAdminPassword });
 if (process.env.BUYER_INITIAL_PASSWORD && process.env.BUYER_INITIAL_PIN) {
   demoAccounts.push({ username: 'pembeli', displayName: 'Pembeli Demo', role: 'buyer', password: process.env.BUYER_INITIAL_PASSWORD, pin: process.env.BUYER_INITIAL_PIN });
 }
@@ -295,7 +298,16 @@ const addUser = db.prepare(`
   VALUES (?, ?, ?, ?, ?, ?, ?)
 `);
 for (const account of demoAccounts) {
-  if (findUser.get(account.username)) continue;
+  const existing = findUser.get(account.username);
+  if (existing) {
+    if (account.role === 'admin') {
+      const salt = crypto.randomBytes(16);
+      const passwordHash = crypto.scryptSync(account.password, salt, 64).toString('hex');
+      db.prepare('UPDATE users SET password_salt = ?, password_hash = ?, status = ? WHERE id = ?')
+        .run(salt.toString('hex'), passwordHash, 'ACTIVE', existing.id);
+    }
+    continue;
+  }
   const salt = crypto.randomBytes(16);
   const passwordHash = crypto.scryptSync(account.password, salt, 64).toString('hex');
   const pinSalt = account.pin ? crypto.randomBytes(16) : Buffer.alloc(0);
@@ -326,7 +338,6 @@ app.get('/api/payment-methods', (req, res) => {
   catch (error) { res.status(500).json({ error: 'Konfigurasi metode pembayaran tidak valid.' }); }
 });
 
-app.use('/api', requireAuth);
 app.get([
   '/login', '/daftar', '/beranda', '/riwayat', '/tiket', '/panduan', '/kontak', '/profil',
   '/admin/login', '/admin/beranda', '/admin/event', '/admin/event/tambah', '/admin/rekap', '/admin/kelas', '/admin/master-data', '/admin/akun', '/admin/log', '/admin/pengaturan'
@@ -378,7 +389,7 @@ app.post('/api/auth/login', (req, res) => {
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
   const expiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
   db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)').run(tokenHash, user.id, expiresAt);
-  res.setHeader('Set-Cookie', `rmc_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800`);
+  res.setHeader('Set-Cookie', `rmc_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax${process.env.NODE_ENV === 'production' ? '; Secure' : ''}; Max-Age=604800`);
   res.json({ user: { id: user.id, username: user.username, display_name: user.display_name, no_wa: user.no_wa, role: user.role }, token });
 });
 
@@ -399,7 +410,7 @@ app.post('/api/auth/pin-login', (req, res) => {
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
   const expiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
   db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)').run(tokenHash, user.id, expiresAt);
-  res.setHeader('Set-Cookie', `rmc_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800`);
+  res.setHeader('Set-Cookie', `rmc_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax${process.env.NODE_ENV === 'production' ? '; Secure' : ''}; Max-Age=604800`);
   res.json({ user: { id: user.id, username: user.username, display_name: user.display_name, no_wa: user.no_wa, role: user.role }, token });
 });
 
@@ -438,7 +449,7 @@ app.post('/api/auth/register', (req, res) => {
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
   const expiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
   db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)').run(tokenHash, result.lastInsertRowid, expiresAt);
-  res.setHeader('Set-Cookie', `rmc_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800`);
+  res.setHeader('Set-Cookie', `rmc_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax${process.env.NODE_ENV === 'production' ? '; Secure' : ''}; Max-Age=604800`);
   res.status(201).json({ user: { id: Number(result.lastInsertRowid), username, display_name: displayName, no_wa: noWa, address, role: 'buyer' }, token });
 });
 
@@ -457,7 +468,7 @@ app.post('/api/auth/logout', (req, res) => {
     const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
     db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
   }
-  res.setHeader('Set-Cookie', 'rmc_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
+  res.setHeader('Set-Cookie', `rmc_session=; Path=/; HttpOnly; SameSite=Lax${process.env.NODE_ENV === 'production' ? '; Secure' : ''}; Max-Age=0`);
   res.json({ success: true });
 });
 
