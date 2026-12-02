@@ -230,7 +230,7 @@ db.prepare(`
 `).run();
 
 const orderTableSql = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'pesanan'").get().sql;
-if (!orderTableSql.includes("'BATAL'")) {
+if (!orderTableSql.includes("'PENDING'") || !orderTableSql.includes("'DITOLAK'")) {
   db.exec(`
     ALTER TABLE pesanan RENAME TO pesanan_legacy;
     CREATE TABLE pesanan (
@@ -243,7 +243,7 @@ if (!orderTableSql.includes("'BATAL'")) {
       afiliasi TEXT NOT NULL DEFAULT '',
       total_tiket INTEGER NOT NULL DEFAULT 0,
       total_bayar INTEGER NOT NULL DEFAULT 0,
-      status_bayar TEXT NOT NULL DEFAULT 'BELUM LUNAS' CHECK (status_bayar IN ('BELUM LUNAS', 'LUNAS', 'BATAL')),
+      status_bayar TEXT NOT NULL DEFAULT 'BELUM LUNAS' CHECK (status_bayar IN ('BELUM LUNAS', 'PENDING', 'LUNAS', 'DITOLAK', 'BATAL')),
       detail_items TEXT NOT NULL DEFAULT '[]',
       catatan_transfer TEXT NOT NULL DEFAULT '',
       bukti_transfer TEXT NOT NULL DEFAULT '',
@@ -689,7 +689,7 @@ app.get('/api/admin/notifikasi', requireRole('admin'), (_req, res) => {
       title = 'Bukti pembayaran masuk';
       message = `Bukti atau catatan transfer telah dikirim untuk pesanan${code}.`;
     } else if (row.action === 'ORDER_STATUS_CHANGED') {
-      title = details.to === 'LUNAS' ? 'Pembayaran dikonfirmasi' : details.to === 'BATAL' ? 'Pesanan ditolak atau dibatalkan' : 'Status pesanan berubah';
+      title = details.to === 'LUNAS' ? 'Pembayaran dikonfirmasi' : ['BATAL', 'DITOLAK'].includes(details.to) ? 'Pesanan ditolak atau dibatalkan' : 'Status pesanan berubah';
       message = `Pesanan${code} sekarang berstatus ${details.to || 'diperbarui'}.`;
     } else if (row.action === 'ORDER_DELETED') {
       title = 'Pesanan dihapus';
@@ -743,7 +743,7 @@ app.get('/api/admin/notifikasi', requireRole('admin'), (_req, res) => {
       title = 'Bukti pembayaran masuk';
       message = `Pembeli mengirim bukti atau catatan transfer untuk pesanan${code}.`;
     } else if (row.action === 'ORDER_STATUS_CHANGED') {
-      title = details.to === 'LUNAS' ? 'Pembayaran dikonfirmasi' : details.to === 'BATAL' ? 'Pesanan ditolak atau dibatalkan' : 'Status pesanan berubah';
+      title = details.to === 'LUNAS' ? 'Pembayaran dikonfirmasi' : ['BATAL', 'DITOLAK'].includes(details.to) ? 'Pesanan ditolak atau dibatalkan' : 'Status pesanan berubah';
       message = `Pesanan${code} sekarang berstatus ${details.to || 'diperbarui'}.`;
     } else if (row.action === 'ORDER_DELETED') {
       title = 'Pesanan dihapus';
@@ -918,13 +918,13 @@ function releaseExpiredOrders() {
   const release = db.transaction((now) => {
     const expiredOrders = db.prepare(`
       SELECT id, event_id, detail_items FROM pesanan
-      WHERE status_bayar = 'BELUM LUNAS' AND expires_at <= ?
+      WHERE status_bayar IN ('BELUM LUNAS', 'PENDING') AND expires_at <= ?
     `).all(now);
     const restoreQuota = db.prepare(`
       UPDATE kelas_lomba SET kuota_tersisa = MIN(kuota_total, kuota_tersisa + ?)
       WHERE id = ? AND event_id = ?
     `);
-    const cancelOrder = db.prepare(`UPDATE pesanan SET status_bayar = 'BATAL' WHERE id = ? AND status_bayar = 'BELUM LUNAS'`);
+    const cancelOrder = db.prepare(`UPDATE pesanan SET status_bayar = 'BATAL' WHERE id = ? AND status_bayar IN ('BELUM LUNAS', 'PENDING')`);
     for (const order of expiredOrders) {
       for (const item of JSON.parse(order.detail_items)) restoreQuota.run(item.quantity, item.id, order.event_id);
       cancelOrder.run(order.id);
@@ -1462,7 +1462,7 @@ app.post('/api/pesanan/:id/bukti', requireRole('buyer'), (req, res) => {
   const order = db.prepare('SELECT user_id, status_bayar, kode_urut FROM pesanan WHERE id = ?').get(orderId);
   if (!order || order.user_id !== req.user.id) return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
   if (order.status_bayar === 'BATAL') return res.status(409).json({ error: 'Pesanan batal tidak dapat dikonfirmasi.' });
-  db.prepare("UPDATE pesanan SET catatan_transfer = ?, bukti_transfer = ?, payment_state = 'MENUNGGU_KONFIRMASI' WHERE id = ?").run(note, proof, orderId);
+  db.prepare("UPDATE pesanan SET status_bayar = 'PENDING', catatan_transfer = ?, bukti_transfer = ?, payment_state = 'MENUNGGU_KONFIRMASI' WHERE id = ?").run(note, proof, orderId);
   writeAudit(req, 'order', orderId, 'ORDER_PROOF_SUBMITTED', { kode_urut: order.kode_urut, has_note: Boolean(note), has_proof: Boolean(proof) });
   res.json({ success: true });
 });
@@ -1494,7 +1494,7 @@ function allocateOrderTickets(orderId, eventId, detailItems) {
 app.patch('/api/pesanan/:id/status', requireRole('admin'), (req, res) => {
   releaseExpiredOrders();
   const status = req.body.status_bayar;
-  if (!['LUNAS', 'BELUM LUNAS', 'BATAL'].includes(status)) return res.status(400).json({ error: 'Status pembayaran tidak valid.' });
+  if (!['LUNAS', 'BELUM LUNAS', 'PENDING', 'DITOLAK', 'BATAL'].includes(status)) return res.status(400).json({ error: 'Status pembayaran tidak valid.' });
   const updateStatus = db.transaction(() => {
     const order = db.prepare('SELECT event_id, user_id, kode_urut, detail_items, status_bayar, nomor_tiket FROM pesanan WHERE id = ?').get(Number(req.params.id));
     if (!order) return { error: 'Pesanan tidak ditemukan.', status: 404 };
@@ -1503,7 +1503,7 @@ app.patch('/api/pesanan/:id/status', requireRole('admin'), (req, res) => {
     if (status === 'LUNAS' && order.status_bayar !== 'LUNAS') {
       ticketNumbers = allocateOrderTickets(Number(req.params.id), order.event_id, JSON.parse(order.detail_items));
     }
-    if (status === 'BATAL' && order.status_bayar !== 'BATAL') {
+    if (['BATAL', 'DITOLAK'].includes(status) && order.status_bayar !== status) {
       const restoreQuota = db.prepare(`
         UPDATE kelas_lomba SET kuota_tersisa = MIN(kuota_total, kuota_tersisa + ?)
         WHERE id = ? AND event_id = ?
@@ -1517,7 +1517,7 @@ app.patch('/api/pesanan/:id/status', requireRole('admin'), (req, res) => {
     }
     const gantangan = [...new Set(ticketNumbers.map((ticket) => ticket.gantangan))].join(', ');
     db.prepare("UPDATE pesanan SET status_bayar = ?, nomor_gantangan = ?, nomor_tiket = ?, payment_state = ?, payment_rejection_reason = ? WHERE id = ?")
-      .run(status, gantangan, JSON.stringify(ticketNumbers), status === 'LUNAS' ? 'DISETUJUI' : status === 'BATAL' ? 'DITOLAK' : 'MENUNGGU_KONFIRMASI', status === 'BATAL' ? 'Pembayaran ditolak panitia' : '', Number(req.params.id));
+      .run(status, gantangan, JSON.stringify(ticketNumbers), status === 'LUNAS' ? 'DISETUJUI' : status === 'DITOLAK' || status === 'BATAL' ? 'DITOLAK' : 'MENUNGGU_KONFIRMASI', status === 'DITOLAK' || status === 'BATAL' ? 'Pembayaran ditolak panitia' : '', Number(req.params.id));
     if (status === 'LUNAS' && order.status_bayar !== 'LUNAS') {
       const ticketText = ticketNumbers.map((ticket) => ticket.ticket_code).join(', ');
       db.prepare(`
@@ -1565,7 +1565,7 @@ app.get('/api/rekap', requireRole('admin'), (_req, res) => {
       COUNT(*) AS total_transaksi,
       COALESCE(SUM(total_tiket), 0) AS total_tiket,
       COALESCE(SUM(CASE WHEN status_bayar = 'LUNAS' THEN total_bayar ELSE 0 END), 0) AS dana_lunas,
-      COALESCE(SUM(CASE WHEN status_bayar = 'BELUM LUNAS' THEN total_bayar ELSE 0 END), 0) AS dana_belum_lunas
+      COALESCE(SUM(CASE WHEN status_bayar IN ('BELUM LUNAS', 'PENDING') THEN total_bayar ELSE 0 END), 0) AS dana_belum_lunas
     FROM pesanan
   `).get();
   res.json(total);
@@ -1573,24 +1573,40 @@ app.get('/api/rekap', requireRole('admin'), (_req, res) => {
 
 app.get('/api/rekap/kelas', requireRole('admin'), (_req, res) => {
   releaseExpiredOrders();
-  const rows = db.prepare(`
-    SELECT
-      e.title AS event_title,
-      k.no_urut,
-      k.jenis_burung,
-      k.kelas,
-      k.gantangan,
-      COALESCE(SUM(json_extract(value.value, '$.quantity')), 0) AS tiket_terjual,
-      COALESCE(SUM(json_extract(value.value, '$.subtotal')), 0) AS total_tagihan,
-      COUNT(DISTINCT p.id) AS peserta
-    FROM pesanan p
-    JOIN events e ON e.id = p.event_id
-    JOIN json_each(p.detail_items) value
-    JOIN kelas_lomba k ON k.id = CAST(json_extract(value.value, '$.id') AS INTEGER)
-    WHERE p.status_bayar = 'LUNAS'
-    GROUP BY e.id, k.id
-    ORDER BY e.id DESC, k.no_urut ASC
-  `).all();
+  const aggregate = new Map();
+  const orders = db.prepare(`SELECT p.*, e.title AS event_title FROM pesanan p JOIN events e ON e.id = p.event_id ORDER BY p.id DESC`).all();
+  for (const order of orders) {
+    if (order.status_bayar !== 'LUNAS') continue;
+    let items = [];
+    try { items = JSON.parse(order.detail_items || '[]'); } catch (error) { items = []; }
+    for (const item of items) {
+      const classId = Number(item.id);
+      if (!classId) continue;
+      const key = `${order.event_id}:${classId}`;
+      const current = aggregate.get(key) || {
+        event_title: order.event_title,
+        no_urut: Number(item.no_urut || 0),
+        jenis_burung: item.jenis_burung || '-',
+        kelas: item.kelas || '-',
+        sesi: item.sesi || '',
+        gantangan: item.gantangan || '-',
+        tiket_terjual: 0,
+        total_tagihan: 0,
+        peserta: new Set(),
+        pemilik_tiket: new Set()
+      };
+      current.tiket_terjual += Number(item.quantity || 0);
+      current.total_tagihan += Number(item.subtotal || item.harga * item.quantity || 0);
+      if (order.nama_pemesan) current.peserta.add(order.nama_pemesan);
+      for (const slot of item.slots || []) if (slot.nama_pemilik) current.pemilik_tiket.add(slot.nama_pemilik);
+      aggregate.set(key, current);
+    }
+  }
+  const rows = [...aggregate.values()].map((row) => ({
+    ...row,
+    peserta: row.peserta.size,
+    pemilik_tiket: [...row.pemilik_tiket]
+  })).sort((a, b) => b.event_title.localeCompare(a.event_title, 'id') || a.no_urut - b.no_urut);
   res.json(rows);
 });
 
@@ -1644,7 +1660,7 @@ app.get('/api/rekap/event/:id', requireRole('admin'), (req, res) => {
     total_tiket: orders.reduce((sum, order) => sum + Number(order.total_tiket || 0), 0),
     sisa_slot: classes.reduce((sum, item) => sum + Number(item.kuota_tersisa || 0), 0),
     dana_lunas: orders.filter((order) => order.status_bayar === 'LUNAS').reduce((sum, order) => sum + Number(order.total_bayar || 0), 0),
-    dana_belum_lunas: orders.filter((order) => order.status_bayar !== 'LUNAS').reduce((sum, order) => sum + Number(order.total_bayar || 0), 0)
+    dana_belum_lunas: orders.filter((order) => ['BELUM LUNAS', 'PENDING'].includes(order.status_bayar)).reduce((sum, order) => sum + Number(order.total_bayar || 0), 0)
   };
   res.json({ event, summary, classes: classSlots });
 });
@@ -1657,10 +1673,11 @@ app.get('/api/rekap/peserta', requireRole('admin'), (_req, res) => {
       p.nama_pemesan,
       p.afiliasi,
       p.no_wa,
+      MAX(p.created_at) AS tanggal,
       COUNT(*) AS total_transaksi,
       COALESCE(SUM(p.total_tiket), 0) AS total_tiket,
       COALESCE(SUM(CASE WHEN p.status_bayar = 'LUNAS' THEN p.total_bayar ELSE 0 END), 0) AS dana_lunas,
-      COALESCE(SUM(CASE WHEN p.status_bayar = 'BELUM LUNAS' THEN p.total_bayar ELSE 0 END), 0) AS dana_belum_lunas
+      COALESCE(SUM(CASE WHEN p.status_bayar IN ('BELUM LUNAS', 'PENDING') THEN p.total_bayar ELSE 0 END), 0) AS dana_belum_lunas
     FROM pesanan p
     JOIN events e ON e.id = p.event_id
     GROUP BY p.event_id, p.nama_pemesan, p.no_wa

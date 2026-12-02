@@ -80,7 +80,8 @@
     .buyer-checkout .form-ribbon,.buyer-checkout #event-title,.buyer-checkout .event-meta,.buyer-checkout .home-search-panel{display:none}
     .buyer-checkout main{padding:24px 4.7% 34px}
     .checkout-event-card{display:grid;grid-template-columns:42% 1fr;min-height:255px;overflow:hidden;margin:18px 0 38px;border-radius:22px;background:linear-gradient(105deg,#72090b,#bd1017);color:white}
-    .checkout-event-card>img{display:block;width:100%;height:100%;min-height:255px;object-fit:cover}
+    .checkout-event-card{overflow:hidden}.checkout-photo-arrow{position:absolute;z-index:6;top:50%;width:38px;height:38px;border:1px solid #fff9;border-radius:50%;background:#111827cc;color:#fff;display:grid;place-items:center;transform:translateY(-50%);cursor:pointer}.checkout-photo-arrow svg{width:21px;height:21px}.checkout-photo-prev{left:10px}.checkout-photo-next{left:calc(42% - 48px)}
+    .checkout-event-card>img{display:block;width:100%;height:auto;min-height:255px;aspect-ratio:16/9;object-fit:cover;object-position:center;transition:transform 500ms ease-in-out,opacity 500ms ease-in-out}
     .buyer-checkout .checkout-event-card{position:relative}
     .checkout-event-arrow{position:absolute;z-index:3;top:50%;width:40px;height:40px;display:grid;place-items:center;border:1px solid #ffffffa6;border-radius:50%;background:#1b1b1bc9;color:#fff;box-shadow:0 2px 7px #0005;transform:translateY(-50%);cursor:pointer;transition:background .18s,transform .18s}
     .checkout-event-arrow:hover{background:#a90c10;transform:translateY(-50%) scale(1.08)}
@@ -396,7 +397,7 @@
     .admin-account-table th{height:46px;padding:0 13px;background:linear-gradient(110deg,#b51217,#73070c)!important;color:#fff!important;text-align:left;font-size:11px;font-weight:700!important;letter-spacing:.04em;border-bottom:1px solid #8e0a10;white-space:nowrap}
     .admin-account-table td{height:60px;padding:8px 13px;border-bottom:1px solid #edf0f4;color:#344054}.admin-account-table tbody tr:hover{background:#fff7f7}.admin-account-table-wrap{border:1px solid #e4d7d8;border-radius:6px}.account-table-toolbar{min-height:54px;margin-bottom:12px}.account-add-button{display:inline-flex!important;align-items:center!important;gap:8px!important;white-space:nowrap!important}.account-add-button i,.account-add-button svg{flex:none}.account-select-cell{width:42px!important}.account-select-cell input{width:16px;height:16px;accent-color:#a80d14}
     .admin-account-table tbody tr:last-child td{border-bottom:0}
-    #view-history .section-top{margin-bottom:18px}.recap-filter-panel{margin-top:10px}.orders-list>.empty-state{grid-column:1/-1;width:100%}.recap-reset-button{background:#b51217!important;color:#fff!important;border-color:#b51217!important}.recap-reset-button svg{color:#fff!important}.trash-toolbar{flex-wrap:wrap}.trash-toolbar>div{flex-wrap:wrap}.trash-toolbar button{min-height:38px!important;padding:0 12px!important}
+    #view-history .section-top{margin-bottom:18px}.recap-filter-panel{margin-top:10px}.orders-list>.empty-state{grid-column:1/-1;width:100%}.recap-reset-button{width:44px!important;height:44px!important;min-width:44px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border:0!important;border-radius:12px!important;background:#b51217!important;color:#fff!important}.recap-reset-button svg{width:18px!important;height:18px!important;color:#fff!important}.recap-event-toolbar input{width:min(520px,100%)!important;height:44px!important;border:1px solid #cbd2dc!important;border-radius:12px!important;padding:10px 14px!important;outline:none!important}.recap-event-toolbar input:focus{border-color:#b51217!important;box-shadow:0 0 0 3px #b5121720!important}.trash-toolbar{flex-wrap:wrap}.trash-toolbar>div{flex-wrap:wrap}.trash-toolbar button{min-height:38px!important;padding:0 12px!important}
     .recap-filter-panel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 1fr 1fr 130px auto;align-items:end;gap:8px;margin:-4px 0 14px;padding:10px;background:#fff;border:1px solid #e7dfdc;border-radius:8px}.recap-filter-panel label{display:grid;gap:4px;min-width:0}.recap-filter-panel label span{color:#665b5d;font-size:11px;font-weight:700}.recap-filter-panel input,.recap-filter-panel select{width:100%;height:38px;min-width:0;border:1px solid #cbc4c1;border-radius:6px;padding:0 8px;background:#fff;font-size:12px}.recap-reset-button{height:38px;border:1px solid #d9cfd1;border-radius:6px;background:#fff;color:#8e0b10;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:700;white-space:nowrap}.recap-reset-button svg{width:15px;height:15px}@media(max-width:1100px){.recap-filter-panel{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:700px){.recap-filter-panel{grid-template-columns:repeat(2,minmax(0,1fr))}.recap-reset-button{grid-column:1/-1}}@media(max-width:420px){.recap-filter-panel{grid-template-columns:1fr}}
     .admin-account-table .account-actions{display:flex;justify-content:flex-end;gap:5px}
     .admin-account-table .account-actions button{min-height:30px;padding:0 8px;border:1px solid #d1c8c5;border-radius:5px;background:#fff;color:#781014;font-size:11px;font-weight:800}
@@ -730,7 +731,7 @@
           <div class="admin-events-toolbar"><label class="admin-select-all"><input id="select-all-events" type="checkbox"><span>Pilih semua</span></label><div><button class="admin-danger-button" id="delete-selected-events" type="button" disabled><i data-lucide="trash-2"></i>Hapus terpilih</button><button class="admin-primary-button" id="add-event-list" type="button"><i data-lucide="plus"></i>Tambahkan event</button></div></div>
           <div class="admin-event-table-wrap"><table class="admin-event-table"><thead><tr><th class="select-column"><span class="sr-only">Pilih</span></th><th>No</th><th>Nama event</th><th>Tanggal</th><th>Lokasi</th><th>Kelas</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="admin-events-list"></tbody></table></div>
         </section>
-        <section class="checkout-event-card" id="checkout-event-card" aria-label="Informasi event"><img id="checkout-event-image" src="/event-poster.png" alt="Poster event RMC ARENA" role="button" tabindex="0"><div class="checkout-event-details"><strong id="checkout-event-title">SEPTEMBER CERIA - RMC ARENA</strong><span><i data-lucide="calendar-days"></i><span id="checkout-event-date">20 September 2026</span></span><span><i data-lucide="map-pin"></i><span id="checkout-event-location">Gunung Cupu Sindangkasih Jawa Barat</span></span></div><button class="checkout-event-arrow checkout-event-arrow-prev" type="button" data-event-step="-1" aria-label="Event sebelumnya"><i data-lucide="chevron-left"></i></button><button class="checkout-event-arrow checkout-event-arrow-next" type="button" data-event-step="1" aria-label="Event berikutnya"><i data-lucide="chevron-right"></i></button><div class="checkout-event-dots" id="checkout-event-dots" aria-label="Pilihan event"></div></section>
+        <section class="checkout-event-card" id="checkout-event-card" aria-label="Informasi event"><img id="checkout-event-image" src="/event-poster.png" alt="Poster event RMC ARENA" role="button" tabindex="0"><button type="button" class="checkout-photo-arrow checkout-photo-prev" id="checkout-photo-prev" aria-label="Foto sebelumnya"><i data-lucide="chevron-left"></i></button><button type="button" class="checkout-photo-arrow checkout-photo-next" id="checkout-photo-next" aria-label="Foto berikutnya"><i data-lucide="chevron-right"></i></button><div class="checkout-event-details"><strong id="checkout-event-title">SEPTEMBER CERIA - RMC ARENA</strong><span><i data-lucide="calendar-days"></i><span id="checkout-event-date">20 September 2026</span></span><span><i data-lucide="map-pin"></i><span id="checkout-event-location">Gunung Cupu Sindangkasih Jawa Barat</span></span></div><button class="checkout-event-arrow checkout-event-arrow-prev" type="button" data-event-step="-1" aria-label="Event sebelumnya"><i data-lucide="chevron-left"></i></button><button class="checkout-event-arrow checkout-event-arrow-next" type="button" data-event-step="1" aria-label="Event berikutnya"><i data-lucide="chevron-right"></i></button><div class="checkout-event-dots" id="checkout-event-dots" aria-label="Pilihan event"></div></section>
         <div class="note-box" id="event-schedule-note" hidden><div class="note-title">Catatan Event / Jadwal</div><div id="event-schedule-note-text"></div></div>
         <div class="event-tools"><label class="event-select-wrap"><span>Event aktif</span><select class="event-select" id="event-selector" aria-label="Pilih event aktif"></select></label><div class="event-tool-actions"><span class="account-chip" id="account-chip"></span><button class="manage-classes-btn" id="manage-classes-button" type="button"><i data-lucide="settings-2" style="width:15px"></i> Kelas</button><button class="manage-classes-btn" id="duplicate-event-button" type="button"><i data-lucide="copy" style="width:15px"></i> Duplikasi</button><button class="manage-classes-btn" id="edit-event-button" type="button"><i data-lucide="pencil" style="width:15px"></i> Edit Event</button><button class="add-event-btn" id="add-event-top" type="button"><i data-lucide="plus" style="width:16px;height:16px"></i> Event Baru</button></div></div>
         <form id="order-form">
@@ -792,7 +793,7 @@
           <label><span>Dari Tanggal</span><input id="recap-filter-from" type="date"></label>
           <label><span>Sampai Tanggal</span><input id="recap-filter-to" type="date"></label>
           <label><span>Urutkan</span><select id="recap-filter-sort"><option value="newest">Terbaru</option><option value="oldest">Terlama</option></select></label>
-          <button type="button" id="recap-filter-reset" class="recap-reset-button"><i data-lucide="rotate-ccw"></i>Reset</button>
+          <button type="button" id="recap-filter-reset" class="recap-reset-button" title="Reset Filter" aria-label="Reset Filter"><i data-lucide="rotate-ccw"></i></button>
         </div>
         <div class="report-tabs" id="admin-report-tabs" hidden><button class="active" data-report="orders">Pesanan</button><button data-report="classes">Per Kelas</button><button data-report="participants">Per Peserta</button><button data-report="event">Per Event</button></div>
         <div class="stats-grid" id="admin-financial-stats">
@@ -1653,11 +1654,13 @@
       if (copies.length < 2) return;
       const measure = copies[0].getBoundingClientRect().width;
       if (measure <= wrapper.clientWidth + 1) {
+        if (copies[1]) copies[1].style.display = 'none';
         track.style.animation = 'none';
         track.style.transform = 'translate3d(0,0,0)';
         return;
       }
       const duration = Math.max(8, Math.min(28, measure / 45));
+      if (copies[1]) copies[1].style.display = 'inline-block';
       wrapper.classList.add('is-overflow');
       track.style.animationDuration = `${duration}s`;
       track.style.animation = 'eventMarqueeSeamless ' + duration + 's linear infinite';
@@ -1697,7 +1700,7 @@
         if (photos.length > 1) {
           const timer = window.setInterval(() => {
             photoIndex = (photoIndex + 1) % photos.length;
-            if (image) { image.style.opacity = '0'; setTimeout(() => { image.src = photos[photoIndex]; image.style.opacity = '1'; }, 180); }
+            if (image) { image.style.opacity = '0'; image.style.transform = 'translateX(-18px)'; setTimeout(() => { image.src = photos[photoIndex]; image.style.opacity = '1'; image.style.transform = 'translateX(0)'; }, 220); }
           }, 5000);
           card.dataset.photoTimer = String(timer);
         }
@@ -1764,6 +1767,13 @@
         image.onkeydown = (event) => { if (event.key === 'Enter' || event.key === ' ') openEventLightbox(activeEvent, checkoutPhotoIndex); };
       }
       resetCheckoutPhotoTimer();
+      const prev = document.getElementById('checkout-photo-prev');
+      const next = document.getElementById('checkout-photo-next');
+      if (prev) prev.onclick = () => showCheckoutEventPhoto(checkoutPhotoIndex - 1);
+      if (next) next.onclick = () => showCheckoutEventPhoto(checkoutPhotoIndex + 1);
+      const arrowsVisible = checkoutPhotoList.length > 1;
+      if (prev) prev.hidden = !arrowsVisible;
+      if (next) next.hidden = !arrowsVisible;
     }
 
     function openEventLightbox(eventItem, index = 0) {
@@ -1938,7 +1948,7 @@
       setText('dashboard-revenue', formatRupiah(summary.dana_lunas));
       setText('dashboard-tickets', number.format(summary.total_tiket));
       setText('dashboard-event-count', number.format(events.filter((event) => !event.is_archived).length));
-      setText('dashboard-pending', number.format(orders.filter((order) => order.status_bayar === 'BELUM LUNAS').length));
+      setText('dashboard-pending', number.format(orders.filter((order) => ['BELUM LUNAS', 'PENDING'].includes(order.status_bayar)).length));
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       const days = Array.from({ length: 7 }, (_, index) => {
@@ -1960,7 +1970,7 @@
       const averageTickets = Math.round(days.reduce((sum, day) => sum + day.tickets, 0) / 7);
       setText('dashboard-revenue-detail', `${number.format(summary.total_transaksi || 0)} transaksi tercatat`);
       setText('dashboard-tickets-detail', `Rata-rata ${number.format(averageTickets)} tiket/hari`);
-      setText('dashboard-pending-detail', `${number.format(orders.filter((order) => order.status_bayar === 'BELUM LUNAS').length)} menunggu konfirmasi`);
+      setText('dashboard-pending-detail', `${number.format(orders.filter((order) => ['BELUM LUNAS', 'PENDING'].includes(order.status_bayar)).length)} menunggu konfirmasi`);
 
       const activeOrNearest = [...events]
         .filter((event) => !event.is_archived)
@@ -1987,7 +1997,7 @@
       const recent = orders.slice(0, 5);
       setHtml('admin-recent-transactions', recent.length
         ? recent.map((order) => {
-          const waiting = order.status_bayar === 'BELUM LUNAS';
+          const waiting = ['BELUM LUNAS', 'PENDING'].includes(order.status_bayar);
           const ownerName = order.nama_pemesan || '-';
           return `<article class="admin-transaction-row" data-dashboard-order-id="${order.id}"><div><strong>${escapeHtml(ownerName)}</strong><small>${escapeHtml(order.kode_urut)} · ${escapeHtml(order.event_title || 'Event')} · ${number.format(order.total_tiket || 0)} tiket</small></div><div><div class="admin-transaction-total">${formatRupiah(order.total_bayar)}<small class="admin-transaction-status">${escapeHtml(order.status_bayar)}</small></div><div class="admin-transaction-actions"><button type="button" class="${waiting ? 'confirm' : ''}" data-dashboard-order-action="${waiting ? 'approve' : 'open'}">${waiting ? 'Konfirmasi' : 'Buka Rekap'}</button></div></div></article>`;
         }).join('')
@@ -2512,10 +2522,11 @@
             return `<div>${escapeHtml(item.jenis_burung)} · ${escapeHtml(item.kelas)} · ${escapeHtml(item.gantangan)} × ${quantity} ${slots ? `<br>${slots}` : ''}<span style="float:right">${formatRupiah(subtotal)}</span></div>`;
           }).join('');
           const date = new Date(order.created_at.replace(' ', 'T')).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
-          const statusClass = order.status_bayar === 'LUNAS' ? 'status-paid' : order.status_bayar === 'BATAL' ? 'status-cancelled' : 'status-unpaid';
+          const statusClass = order.status_bayar === 'LUNAS' ? 'status-paid' : ['BATAL', 'DITOLAK'].includes(order.status_bayar) ? 'status-cancelled' : 'status-unpaid';
           const assignedTickets = order.status_bayar === 'LUNAS' && order.ticket_numbers?.length ? `<div class="proof-review"><b>Nomor gantangan / tiket</b><div>${order.ticket_numbers.map((ticket) => `${escapeHtml(ticket.ticket_code)} · ${escapeHtml(ticket.owner_name || '-')}`).join('<br>')}</div></div>` : '';
           const proofReview = order.catatan_transfer || order.bukti_transfer ? `<div class="proof-review"><b>Konfirmasi transfer</b>${order.catatan_transfer ? `<p>${escapeHtml(order.catatan_transfer)}</p>` : ''}${order.bukti_transfer ? `<a href="${escapeHtml(order.bukti_transfer)}" target="_blank" rel="noreferrer"><img src="${escapeHtml(order.bukti_transfer)}" alt="Bukti transfer ${escapeHtml(order.kode_urut)}"></a>` : ''}</div>` : '';
-          const adminActions = currentUser.role === 'admin' ? `<div class="admin-status-actions"><button class="action-btn" type="button" data-print-receipt>Cetak Kuitansi</button>${order.status_bayar === 'BELUM LUNAS' ? `<button class="action-btn" data-approve-payment>Konfirmasi</button><button class="action-btn danger" data-reject-payment>Tolak</button>` : ''}<button class="action-btn danger" data-delete>Hapus</button></div>` : '';
+          const canConfirm = ['BELUM LUNAS', 'PENDING'].includes(order.status_bayar);
+          const adminActions = currentUser.role === 'admin' ? `<div class="admin-status-actions">${order.status_bayar === 'LUNAS' ? `<button class="action-btn" type="button" data-print-invoice>Cetak Invoice</button>` : ''}${canConfirm ? `<button class="action-btn" data-approve-payment>Konfirmasi</button><button class="action-btn danger" data-reject-payment>Tolak</button>` : ''}<button class="action-btn danger" data-delete>Hapus</button></div>` : '';
           const paid = order.status_bayar === 'LUNAS';
           const ownerNames = [...new Set((order.ticket_numbers || []).map((ticket) => String(ticket.owner_name || '')).filter(Boolean))];
           const buyerActions = currentUser.role === 'buyer' ? `<div class="buyer-order-actions"><button class="action-btn" data-whatsapp>Konfirmasi WhatsApp</button>${paid ? `<button class="action-btn" data-print-ticket>Buka / Cetak Invoice</button><button class="action-btn" data-print-owner-qr>Cetak QR</button>` : ''}${order.status_bayar === 'BATAL' ? '' : `<button class="action-btn" type="button" data-open-proof>Upload Bukti Transfer</button>`}</div>${paid && ownerNames.length ? `<div class="owner-qr-options"><span>Cetak QR per Pemilik</span>${ownerNames.map((name) => `<button type="button" class="action-btn" data-print-owner="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}</div>` : ''}` : '';
@@ -2597,10 +2608,10 @@
       if (mode === 'orders') return;
       if (mode === 'classes') {
         const rows = await api('/api/rekap/kelas');
-        classReport.innerHTML = `<div class="report-table-wrap"><table class="report-table"><thead><tr><th>Event</th><th>No</th><th>Jenis Burung</th><th>Kelas / Sesi</th><th>G</th><th>Tiket Terjual</th><th>Tagihan</th><th>Peserta</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${escapeHtml(row.event_title)}</td><td>${row.no_urut}</td><td>${escapeHtml(row.jenis_burung)}</td><td>${escapeHtml(row.kelas)}</td><td>${escapeHtml(row.gantangan)}</td><td class="numeric">${row.tiket_terjual}</td><td class="numeric">${formatRupiah(row.total_tagihan)}</td><td class="numeric">${row.peserta}</td></tr>`).join('')}</tbody></table></div>`;
+        classReport.innerHTML = `<div class="report-table-wrap"><table class="report-table"><thead><tr><th>Event</th><th>No</th><th>Jenis Burung</th><th>Kelas / Sesi</th><th>G</th><th>Tiket Terjual</th><th>Tagihan</th><th>Peserta</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${escapeHtml(row.event_title)}</td><td>${row.no_urut}</td><td>${escapeHtml(row.jenis_burung)}</td><td>${escapeHtml(row.kelas)}${row.sesi ? ` · Sesi ${escapeHtml(row.sesi)}` : ''}</td><td>${escapeHtml(row.gantangan)}</td><td class="numeric">${row.tiket_terjual}</td><td class="numeric">${formatRupiah(row.total_tagihan)}</td><td class="numeric">${escapeHtml((row.pemilik_tiket || []).join(', ') || String(row.peserta))}</td></tr>`).join('') || '<tr><td colspan="8" class="empty-state">Belum ada data kelas lunas.</td></tr>'}</tbody></table></div>`;
       } else if (mode === 'participants') {
         const rows = await api('/api/rekap/peserta');
-        participantReport.innerHTML = `<div class="report-table-wrap"><table class="report-table"><thead><tr><th>Event</th><th>Nama Pemesan</th><th>Nama Pemilik Tiket</th><th>BC / SF</th><th>No. WhatsApp</th><th>Transaksi</th><th>Tiket</th><th>Lunas</th><th>Belum Lunas</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${escapeHtml(row.event_title)}</td><td>${escapeHtml(row.nama_pemesan)}</td><td>${escapeHtml((row.pemilik_tiket || []).join(', ') || row.nama_pemesan)}</td><td>${escapeHtml(row.afiliasi || '-')}</td><td>${escapeHtml(row.no_wa || '-')}</td><td class="numeric">${row.total_transaksi}</td><td class="numeric">${row.total_tiket}</td><td class="numeric">${formatRupiah(row.dana_lunas)}</td><td class="numeric">${formatRupiah(row.dana_belum_lunas)}</td></tr>`).join('')}</tbody></table></div>`;
+        participantReport.innerHTML = `<div class="report-table-wrap"><table class="report-table"><thead><tr><th>Event</th><th style="text-align:center">Tanggal</th><th>Nama Pemesan</th><th>Nama Pemilik Tiket</th><th>BC / SF</th><th>No. WhatsApp</th><th>Transaksi</th><th>Tiket</th><th>Lunas</th><th>Belum Lunas</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${escapeHtml(row.event_title)}</td><td style="text-align:center">${escapeHtml(row.tanggal ? new Date(row.tanggal.replace(' ', 'T')).toLocaleDateString('id-ID') : '-')}</td><td>${escapeHtml(row.nama_pemesan)}</td><td>${escapeHtml((row.pemilik_tiket || []).join(', ') || row.nama_pemesan)}</td><td>${escapeHtml(row.afiliasi || '-')}</td><td>${escapeHtml(row.no_wa || '-')}</td><td class="numeric">${row.total_transaksi}</td><td class="numeric">${row.total_tiket}</td><td class="numeric">${formatRupiah(row.dana_lunas)}</td><td class="numeric">${formatRupiah(row.dana_belum_lunas)}</td></tr>`).join('')}</tbody></table></div>`;
       } else if (mode === 'event') {
         const events = await api('/api/events');
         const eventOptions = [...events].sort((a, b) => String(b.event_date).localeCompare(String(a.event_date)) || Number(b.id) - Number(a.id));
@@ -2639,17 +2650,23 @@
           const actionTitle = approved ? 'Konfirmasi Pembayaran?' : 'Tolak Pembayaran?';
           const actionMessage = `Pesanan ${order.kode_urut} · ${order.nama_pemesan || '-'} · ${formatRupiah(order.total_bayar)}`;
           if (!await confirmAction(actionTitle, actionMessage, approved ? 'Konfirmasi' : 'Tolak')) return;
-          const status = approved ? 'LUNAS' : 'BATAL';
+          const status = approved ? 'LUNAS' : 'DITOLAK';
           await api(`/api/pesanan/${card.dataset.orderId}/status`, { method: 'PATCH', body: JSON.stringify({ status_bayar: status }) });
           await loadHistory();
-          showToast(approved ? 'Pembayaran disetujui.' : 'Pembayaran ditolak.');
+          await loadAdminDashboard().catch(() => {});
+          showToast(approved ? 'Pembayaran disetujui menjadi LUNAS.' : 'Pembayaran ditolak menjadi DITOLAK.', approved ? 'success' : 'warning');
+          return;
+        }
+        if (event.target.closest('[data-print-invoice]')) {
+          printTicket(order);
           return;
         }
         if (event.target.closest('[data-delete]')) {
           if (!await confirmAction('Hapus Pesanan?', `Hapus ${order.kode_urut} milik ${order.nama_pemesan || '-'} senilai ${formatRupiah(order.total_bayar)}?`, 'Hapus')) return;
           await api(`/api/pesanan/${card.dataset.orderId}`, { method: 'DELETE' });
           await loadHistory();
-          showToast('Pesanan dihapus.');
+          await loadAdminDashboard().catch(() => {});
+          showToast('Pesanan berhasil dihapus.', 'success');
           return;
         }
         if (event.target.closest('[data-whatsapp]')) {
@@ -2758,8 +2775,17 @@
     document.getElementById('export-csv').addEventListener('click', async () => {
       try {
         const orders = activeFilteredRecapRows.length ? activeFilteredRecapRows : await api('/api/pesanan');
-        const rows = [['Event','No Urut','Nama Pemesan','Nama Pemilik Tiket','BC/SF','Nomor WA Pemilik','Nomor WhatsApp','Status Bayar','Catatan Transfer','Nomor Gantangan/Tiket','Jenis Burung','Kelas','Gantangan','Nomor Slot','Jumlah','Harga Satuan','Subtotal','Total Pesanan','Tanggal']];
-        orders.forEach((order) => order.detail_items.forEach((item) => (item.slots || []).forEach((slot) => rows.push([order.event_title, order.kode_urut, order.nama_pemesan, slot.nama_pemilik || '-', order.afiliasi, slot.nomor_wa || '-', order.no_wa, order.status_bayar, slot.keterangan || order.catatan_transfer || '', (order.ticket_numbers || []).map((ticket) => ticket.ticket_code).join(' '), item.jenis_burung, item.kelas, item.gantangan, slot.slot || '-', item.quantity, item.harga, item.subtotal, order.total_bayar, order.created_at]))));
+        let rows;
+        if (reportMode === 'classes') {
+          const data = await api('/api/rekap/kelas');
+          rows = [['Event','No','Jenis Burung','Kelas','Sesi','Gantangan','Tiket Terjual','Tagihan','Peserta'], ...data.map((row) => [row.event_title,row.no_urut,row.jenis_burung,row.kelas,row.sesi || '-',row.gantangan,row.tiket_terjual,row.total_tagihan,(row.pemilik_tiket || []).join(', ') || row.peserta])];
+        } else if (reportMode === 'participants') {
+          const data = await api('/api/rekap/peserta');
+          rows = [['Event','Tanggal','Nama Pemesan','Nama Pemilik Tiket','BC/SF','No. WhatsApp','Transaksi','Tiket','Lunas','Belum Lunas'], ...data.map((row) => [row.event_title,row.tanggal ? new Date(row.tanggal.replace(' ', 'T')).toLocaleDateString('id-ID') : '-',row.nama_pemesan,(row.pemilik_tiket || []).join(', ') || row.nama_pemesan,row.afiliasi || '-',row.no_wa || '-',row.total_transaksi,row.total_tiket,row.dana_lunas,row.dana_belum_lunas])];
+        } else {
+          rows = [['Event','No Urut','Nama Pemesan','Nama Pemilik Tiket','BC/SF','Nomor WA Pemilik','Nomor WhatsApp','Status Bayar','Catatan Transfer','Nomor Gantangan/Tiket','Jenis Burung','Kelas','Gantangan','Nomor Slot','Jumlah','Harga Satuan','Subtotal','Total Pesanan','Tanggal']];
+          orders.forEach((order) => order.detail_items.forEach((item) => (item.slots || []).forEach((slot) => rows.push([order.event_title, order.kode_urut, order.nama_pemesan, slot.nama_pemilik || '-', order.afiliasi, slot.nomor_wa || '-', order.no_wa, order.status_bayar, slot.keterangan || order.catatan_transfer || '', (order.ticket_numbers || []).map((ticket) => ticket.ticket_code).join(' '), item.jenis_burung, item.kelas, item.gantangan, slot.slot || '-', item.quantity, item.harga, item.subtotal, order.total_bayar, order.created_at]))));
+        }
         if (!window.XLSX) throw new Error('Pustaka Excel belum tersedia. Periksa koneksi internet lalu coba lagi.');
         const worksheet = window.XLSX.utils.aoa_to_sheet(rows);
         worksheet['!cols'] = rows[0].map((_, index) => ({ wch: Math.min(30, Math.max(12, ...rows.slice(1).map((row) => String(row[index] || '').length + 2))) }));
@@ -2776,8 +2802,22 @@
         const summary = await api('/api/rekap');
         const printWindow = window.open('', '_blank');
         if (!printWindow) return showToast('Izinkan pop-up untuk mencetak rekap.', 'warning');
-        const rows = orders.map((order) => `<tr><td>${escapeHtml(order.kode_urut)}</td><td>${escapeHtml(order.event_title)}</td><td>${escapeHtml(order.nama_pemesan)}${order.afiliasi ? ` (${escapeHtml(order.afiliasi)})` : ''}</td><td>${order.total_tiket}</td><td>${formatRupiah(order.total_bayar)}</td><td>${escapeHtml(order.status_bayar)}</td><td>${escapeHtml((order.ticket_numbers || []).map((ticket) => ticket.ticket_code).join(', '))}</td></tr>`).join('');
-        printWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Nota Rekap RMC ARENA</title><style>body{font:13px Arial,sans-serif;color:#171717;padding:24px}h1{color:#8f0b0d}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{text-align:left;padding:8px;border:1px solid #ccc}.totals{display:flex;gap:24px;margin-top:14px;font-weight:bold}@media print{body{padding:0}}</style></head><body><h1>RMC ARENA · Nota Rekap</h1><p>Dicetak: ${new Date().toLocaleString('id-ID')}</p><div class="totals"><span>Transaksi: ${summary.total_transaksi}</span><span>Tiket: ${summary.total_tiket}</span><span>Lunas: ${formatRupiah(summary.dana_lunas)}</span><span>Belum lunas: ${formatRupiah(summary.dana_belum_lunas)}</span></div><table><thead><tr><th>Kode</th><th>Event</th><th>Peserta / BC-SF</th><th>Tiket</th><th>Total</th><th>Status</th><th>Nomor Tiket</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>window.print()<\/script></body></html>`);
+        let rows;
+        if (reportMode === 'classes') {
+          const data = await api('/api/rekap/kelas');
+          rows = data.map((row) => `<tr><td>${escapeHtml(row.event_title)}</td><td>${row.no_urut}</td><td>${escapeHtml(row.jenis_burung)}</td><td>${escapeHtml(row.kelas)}${row.sesi ? ` · Sesi ${escapeHtml(row.sesi)}` : ''}</td><td>${escapeHtml(row.gantangan)}</td><td>${row.tiket_terjual}</td><td>${formatRupiah(row.total_tagihan)}</td><td>${escapeHtml((row.pemilik_tiket || []).join(', ') || '-')}</td></tr>`).join('');
+        } else if (reportMode === 'participants') {
+          const data = await api('/api/rekap/peserta');
+          rows = data.map((row) => `<tr><td>${escapeHtml(row.event_title)}</td><td>${escapeHtml(row.tanggal ? new Date(row.tanggal.replace(' ', 'T')).toLocaleDateString('id-ID') : '-')}</td><td>${escapeHtml(row.nama_pemesan)}</td><td>${escapeHtml((row.pemilik_tiket || []).join(', ') || row.nama_pemesan)}</td><td>${escapeHtml(row.no_wa || '-')}</td><td>${row.total_tiket}</td><td>${formatRupiah(row.dana_lunas)}</td><td>${formatRupiah(row.dana_belum_lunas)}</td></tr>`).join('');
+        } else {
+          rows = orders.map((order) => `<tr><td>${escapeHtml(order.kode_urut)}</td><td>${escapeHtml(order.event_title)}</td><td>${escapeHtml(order.nama_pemesan)}${order.afiliasi ? ` (${escapeHtml(order.afiliasi)})` : ''}</td><td>${order.total_tiket}</td><td>${formatRupiah(order.total_bayar)}</td><td>${escapeHtml(order.status_bayar)}</td><td>${escapeHtml((order.ticket_numbers || []).map((ticket) => ticket.ticket_code).join(', '))}</td></tr>`).join('');
+        }
+        const printHeaders = reportMode === 'classes'
+          ? '<th>Event</th><th>No</th><th>Jenis Burung</th><th>Kelas / Sesi</th><th>G</th><th>Tiket Terjual</th><th>Tagihan</th><th>Peserta</th>'
+          : reportMode === 'participants'
+          ? '<th>Event</th><th style="text-align:center">Tanggal</th><th>Nama Pemesan</th><th>Nama Pemilik Tiket</th><th>No. WhatsApp</th><th>Tiket</th><th>Lunas</th><th>Belum Lunas</th>'
+          : '<th>Kode</th><th>Event</th><th>Peserta / BC-SF</th><th>Tiket</th><th>Total</th><th>Status</th><th>Nomor Tiket</th>';
+        printWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Nota Rekap RMC ARENA</title><style>body{font:13px Arial,sans-serif;color:#171717;padding:24px}h1{color:#8f0b0d}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{text-align:left;padding:8px;border:1px solid #ccc}.totals{display:flex;gap:24px;margin-top:14px;font-weight:bold}@media print{body{padding:0}}</style></head><body><h1>RMC ARENA · Nota Rekap</h1><p>Dicetak: ${new Date().toLocaleString('id-ID')}</p><div class="totals"><span>Transaksi: ${summary.total_transaksi}</span><span>Tiket: ${summary.total_tiket}</span><span>Lunas: ${formatRupiah(summary.dana_lunas)}</span><span>Belum lunas: ${formatRupiah(summary.dana_belum_lunas)}</span></div><table><thead><tr>${printHeaders}</tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>window.print()<\/script></body></html>`);
         printWindow.document.close();
       } catch (error) { showToast(error.message); }
     });
