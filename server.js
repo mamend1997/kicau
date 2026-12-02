@@ -682,7 +682,7 @@ app.get('/api/admin/notifikasi', requireRole('admin'), (_req, res) => {
       title = 'Bukti pembayaran masuk';
       message = `Bukti atau catatan transfer telah dikirim untuk pesanan${code}.`;
     } else if (row.action === 'ORDER_STATUS_CHANGED') {
-      title = details.to === 'LUNAS' ? 'Pembayaran dikonfirmasi' : 'Status pesanan berubah';
+      title = details.to === 'LUNAS' ? 'Pembayaran dikonfirmasi' : details.to === 'BATAL' ? 'Pesanan ditolak atau dibatalkan' : 'Status pesanan berubah';
       message = `Pesanan${code} sekarang berstatus ${details.to || 'diperbarui'}.`;
     } else if (row.action === 'ORDER_DELETED') {
       title = 'Pesanan dihapus';
@@ -736,7 +736,7 @@ app.get('/api/admin/notifikasi', requireRole('admin'), (_req, res) => {
       title = 'Bukti pembayaran masuk';
       message = `Pembeli mengirim bukti atau catatan transfer untuk pesanan${code}.`;
     } else if (row.action === 'ORDER_STATUS_CHANGED') {
-      title = details.to === 'LUNAS' ? 'Pembayaran dikonfirmasi' : 'Status pesanan berubah';
+      title = details.to === 'LUNAS' ? 'Pembayaran dikonfirmasi' : details.to === 'BATAL' ? 'Pesanan ditolak atau dibatalkan' : 'Status pesanan berubah';
       message = `Pesanan${code} sekarang berstatus ${details.to || 'diperbarui'}.`;
     } else if (row.action === 'ORDER_DELETED') {
       title = 'Pesanan dihapus';

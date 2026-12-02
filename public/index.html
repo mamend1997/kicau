@@ -396,6 +396,7 @@
     .admin-account-table th{height:46px;padding:0 13px;background:linear-gradient(110deg,#b51217,#73070c)!important;color:#fff!important;text-align:left;font-size:11px;font-weight:700!important;letter-spacing:.04em;border-bottom:1px solid #8e0a10;white-space:nowrap}
     .admin-account-table td{height:60px;padding:8px 13px;border-bottom:1px solid #edf0f4;color:#344054}.admin-account-table tbody tr:hover{background:#fff7f7}.admin-account-table-wrap{border:1px solid #e4d7d8;border-radius:6px}.account-table-toolbar{min-height:54px;margin-bottom:12px}.account-add-button{display:inline-flex!important;align-items:center!important;gap:8px!important;white-space:nowrap!important}.account-add-button i,.account-add-button svg{flex:none}.account-select-cell{width:42px!important}.account-select-cell input{width:16px;height:16px;accent-color:#a80d14}
     .admin-account-table tbody tr:last-child td{border-bottom:0}
+    #view-history .section-top{margin-bottom:18px}.recap-filter-panel{margin-top:10px}.orders-list>.empty-state{grid-column:1/-1;width:100%}.recap-reset-button{background:#b51217!important;color:#fff!important;border-color:#b51217!important}.recap-reset-button svg{color:#fff!important}.trash-toolbar{flex-wrap:wrap}.trash-toolbar>div{flex-wrap:wrap}.trash-toolbar button{min-height:38px!important;padding:0 12px!important}
     .recap-filter-panel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 1fr 1fr 130px auto;align-items:end;gap:8px;margin:-4px 0 14px;padding:10px;background:#fff;border:1px solid #e7dfdc;border-radius:8px}.recap-filter-panel label{display:grid;gap:4px;min-width:0}.recap-filter-panel label span{color:#665b5d;font-size:11px;font-weight:700}.recap-filter-panel input,.recap-filter-panel select{width:100%;height:38px;min-width:0;border:1px solid #cbc4c1;border-radius:6px;padding:0 8px;background:#fff;font-size:12px}.recap-reset-button{height:38px;border:1px solid #d9cfd1;border-radius:6px;background:#fff;color:#8e0b10;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:700;white-space:nowrap}.recap-reset-button svg{width:15px;height:15px}@media(max-width:1100px){.recap-filter-panel{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:700px){.recap-filter-panel{grid-template-columns:repeat(2,minmax(0,1fr))}.recap-reset-button{grid-column:1/-1}}@media(max-width:420px){.recap-filter-panel{grid-template-columns:1fr}}
     .admin-account-table .account-actions{display:flex;justify-content:flex-end;gap:5px}
     .admin-account-table .account-actions button{min-height:30px;padding:0 8px;border:1px solid #d1c8c5;border-radius:5px;background:#fff;color:#781014;font-size:11px;font-weight:800}
@@ -782,9 +783,9 @@
         <div class="section-top"><h1 class="page-heading" id="history-heading">Rekap Pembayaran</h1><div style="display:flex;gap:6px"><button class="export-btn" id="print-recap" hidden><i data-lucide="printer" style="width:16px"></i> Cetak</button><button class="export-btn" id="export-csv"><i data-lucide="download" style="width:16px"></i> Ekspor Excel</button></div></div>
         <div class="recap-filter-panel" id="recap-filter-panel">
           <label><span>Nama</span><input id="recap-filter-name" type="search" placeholder="Pemesan atau pemilik tiket"></label>
-          <label><span>Jenis Burung</span><input id="recap-filter-bird" type="search" placeholder="Nama jenis burung"></label>
-          <label><span>Kelas</span><input id="recap-filter-class" type="search" placeholder="Nama kelas"></label>
-          <label><span>Gantangan</span><input id="recap-filter-gantangan" type="search" placeholder="G24 / G16"></label>
+          <label><span>Jenis Burung</span><input id="recap-filter-bird" type="search" list="recap-bird-options" placeholder="Nama jenis burung"></label><datalist id="recap-bird-options"></datalist>
+          <label><span>Kelas</span><input id="recap-filter-class" type="search" list="recap-class-options" placeholder="Nama kelas"></label><datalist id="recap-class-options"></datalist>
+          <label><span>Gantangan</span><input id="recap-filter-gantangan" type="search" list="recap-gantangan-options" placeholder="G24 / G16"></label><datalist id="recap-gantangan-options"></datalist>
           <label><span>Dari Tanggal</span><input id="recap-filter-from" type="date"></label>
           <label><span>Sampai Tanggal</span><input id="recap-filter-to" type="date"></label>
           <label><span>Urutkan</span><select id="recap-filter-sort"><option value="newest">Terbaru</option><option value="oldest">Terlama</option></select></label>
@@ -1504,8 +1505,8 @@
         try {
           await api(`/api/admin/master-data/${masterDataCategory}/${item.id}`, { method: 'DELETE' });
           await loadAdminMasterData();
-          showToast('Data Master Data dihapus.');
-        } catch (error) { showToast(error.message); }
+          showToast('Data Master Data berhasil dihapus.', 'success');
+        } catch (error) { showToast(error.message, 'error'); }
       }
     });
     document.getElementById('master-data-list').addEventListener('submit', async (event) => {
@@ -2342,7 +2343,19 @@
       });
     }
 
+    function setupRecapAutocomplete() {
+      const fill = (id, category) => {
+        const target = document.getElementById(id);
+        if (!target) return;
+        target.innerHTML = (masterData[category] || []).map((item) => `<option value="${escapeHtml(item.name)}"></option>`).join('');
+      };
+      fill('recap-bird-options', 'bird');
+      fill('recap-class-options', 'class');
+      fill('recap-gantangan-options', 'gantangan');
+    }
+
     async function loadHistory() {
+      setupRecapAutocomplete();
       const orders = await api('/api/pesanan');
       let visibleOrders = orders;
       const list = document.getElementById('orders-list');
@@ -2480,10 +2493,14 @@
           eventReport.innerHTML = '<div class="empty-state">Belum ada event.</div>';
         } else {
           const selectedId = eventReport.dataset.selectedEventId || String(eventOptions.find((event) => event.is_active === 1)?.id || eventOptions[0].id);
-          eventReport.innerHTML = `<div class="recap-event-toolbar"><label><span>Pilih Event</span><select id="recap-event-select">${eventOptions.map((event) => `<option value="${event.id}" ${String(event.id) === String(selectedId) ? 'selected' : ''}>${escapeHtml(event.title)} · ${escapeHtml(formatEventDate(event.event_date))}</option>`).join('')}</select></label></div><div id="recap-event-content"><div class="empty-state">Memuat rincian event...</div></div>`;
-          document.getElementById('recap-event-select').addEventListener('change', async (event) => {
-            eventReport.dataset.selectedEventId = event.target.value;
-            await renderRecapEvent(event.target.value);
+          eventReport.innerHTML = `<div class="recap-event-toolbar"><label><span>Pilih atau ketik judul Event</span><input id="recap-event-search" type="search" list="recap-event-options" value="${escapeHtml(eventOptions.find((event) => String(event.id) === String(selectedId))?.title || '')}" placeholder="Cari judul event"><datalist id="recap-event-options">${eventOptions.map((event) => `<option value="${escapeHtml(event.title)}" data-event-id="${event.id}">${escapeHtml(formatEventDate(event.event_date))}</option>`).join('')}</datalist></label></div><div id="recap-event-content"><div class="empty-state">Memuat rincian event...</div></div>`;
+          document.getElementById('recap-event-search').addEventListener('input', async (event) => {
+            const query = event.target.value.trim().toLowerCase();
+            const selected = eventOptions.find((item) => item.title.toLowerCase() === query) || eventOptions.find((item) => item.title.toLowerCase().includes(query));
+            if (selected) {
+              eventReport.dataset.selectedEventId = String(selected.id);
+              await renderRecapEvent(selected.id);
+            }
           });
           await renderRecapEvent(selectedId);
         }
@@ -3266,7 +3283,7 @@
       try {
         const methods = await api('/api/payment-methods');
         document.getElementById('payment-settings-loading').remove();
-        target.innerHTML = `<div class="payment-toggle-row"><div><strong>QRIS</strong><small>Tampilkan QRIS untuk pembayaran</small></div><input id="qris-enabled" type="checkbox" ${methods.qris?.enabled ? 'checked' : ''}></div><div class="payment-method-fields"><label>Nama QRIS<input id="qris-name" value="${escapeHtml(methods.qris?.name || '')}" placeholder="Contoh: QRIS RMC ARENA"></label><label class="payment-method-wide">Gambar QRIS<input id="qris-image" type="file" accept="image/*"></label></div><div class="payment-toggle-row"><div><strong>Nomor Rekening</strong><small>Transfer bank manual</small></div><input id="bank-enabled" type="checkbox" ${methods.bank?.enabled ? 'checked' : ''}></div><div class="payment-method-fields"><label>Nama Bank<input id="bank-name" value="${escapeHtml(methods.bank?.name || '')}" placeholder="Contoh: BRI"></label><label>Nama Pemilik<input id="bank-account-name" value="${escapeHtml(methods.bank?.account_name || '')}"></label><label class="payment-method-wide">Nomor Rekening<input id="bank-account-number" value="${escapeHtml(methods.bank?.account_number || '')}" inputmode="numeric"></label></div><div class="payment-toggle-row"><div><strong>Payment Gateway</strong><small>Kasera atau gateway lain</small></div><input id="gateway-enabled" type="checkbox" ${methods.gateway?.enabled ? 'checked' : ''}></div><div class="payment-method-fields"><label>Nama Gateway<input id="gateway-name" value="${escapeHtml(methods.gateway?.name || 'Kasera')}"></label><label class="payment-method-wide">URL Pembayaran<input id="gateway-url" value="${escapeHtml(methods.gateway?.url || '')}" type="url" placeholder="https://"></label></div><button class="admin-primary-button" id="save-payment-methods" type="button"><i data-lucide="save"></i>Simpan Metode Pembayaran</button>`;
+        target.innerHTML = `<div class="payment-toggle-row"><div><strong>QRIS</strong></div><input id="qris-enabled" type="checkbox" ${methods.qris?.enabled ? 'checked' : ''}></div><div class="payment-method-fields"><label>Nama QRIS<input id="qris-name" value="${escapeHtml(methods.qris?.name || '')}" placeholder="Contoh: QRIS RMC ARENA"></label><label class="payment-method-wide">Gambar QRIS<input id="qris-image" type="file" accept="image/*"></label></div><div class="payment-toggle-row"><div><strong>Nomor Rekening</strong></div><input id="bank-enabled" type="checkbox" ${methods.bank?.enabled ? 'checked' : ''}></div><div class="payment-method-fields"><label>Nama Bank<input id="bank-name" value="${escapeHtml(methods.bank?.name || '')}" placeholder="Contoh: BRI"></label><label>Nama Pemilik<input id="bank-account-name" value="${escapeHtml(methods.bank?.account_name || '')}"></label><label class="payment-method-wide">Nomor Rekening<input id="bank-account-number" value="${escapeHtml(methods.bank?.account_number || '')}" inputmode="numeric"></label></div><div class="payment-toggle-row"><div><strong>Payment Gateway</strong></div><input id="gateway-enabled" type="checkbox" ${methods.gateway?.enabled ? 'checked' : ''}></div><div class="payment-method-fields"><label>Nama Gateway<input id="gateway-name" value="${escapeHtml(methods.gateway?.name || 'Kasera')}"></label><label class="payment-method-wide">URL Pembayaran<input id="gateway-url" value="${escapeHtml(methods.gateway?.url || '')}" type="url" placeholder="https://"></label></div><button class="admin-primary-button" id="save-payment-methods" type="button"><i data-lucide="save"></i>Simpan Metode Pembayaran</button>`;
         lucide.createIcons();
         document.getElementById('save-payment-methods').addEventListener('click', async () => {
           let qrisImage = methods.qris?.image || '';
@@ -3452,13 +3469,27 @@
         if (!ids.length) return;
         if (!await confirmAction('Hapus Akun Terpilih?', `Hapus ${ids.length} akun terpilih?`, 'Hapus')) return;
         try {
-          for (const id of ids) {
+          const protectedIds = new Set(ids.filter((id) => {
             const user = adminAccounts.find((item) => item.id === id);
-            if (!user || user.username === 'admin' || user.id === currentUser.id) continue;
-            await api(`/api/admin/accounts/${id}`, { method: 'DELETE' });
+            return !user || user.username === 'admin' || user.id === currentUser.id;
+          }));
+          const deletable = ids.filter((id) => !protectedIds.has(id));
+          if (!deletable.length) throw new Error('Akun utama atau akun yang sedang digunakan tidak dapat dihapus.');
+          let deleted = 0;
+          let failed = 0;
+          const trash = JSON.parse(localStorage.getItem('rmcAccountTrash') || '[]');
+          for (const id of deletable) {
+            const user = adminAccounts.find((item) => item.id === id);
+            try {
+              await api(`/api/admin/accounts/${id}`, { method: 'DELETE' });
+              deleted += 1;
+              trash.unshift({ id: user.id, display_name: user.display_name, role: user.role, deleted_at: new Date().toLocaleString('id-ID') });
+            } catch (error) { failed += 1; }
           }
+          localStorage.setItem('rmcAccountTrash', JSON.stringify(trash));
           await loadAdminAccounts();
-          showToast('Akun terpilih berhasil dihapus.');
+          if (failed) showToast(`${deleted} akun dihapus. ${failed} akun tidak dapat dihapus.`, 'warning');
+          else showToast(`${deleted} akun berhasil dihapus.`, 'success');
         } catch (error) { showToast(error.message, 'error'); }
       });
     }
@@ -3524,14 +3555,16 @@
             const button = event.target.closest('[data-account-status]');
             await api(`/api/admin/users/${user.id}/status`, { method: 'PATCH', body: JSON.stringify({ status: button.dataset.accountStatus }) });
           } else if (event.target.closest('[data-delete-account]')) {
+            if (user.username === 'admin' || user.id === currentUser.id) throw new Error('Akun utama atau akun yang sedang digunakan tidak dapat dihapus.');
             if (!await confirmAction('Hapus Akun?', `Hapus akun ${user.display_name}?`, 'Hapus')) return;
+            await api(`/api/admin/accounts/${user.id}`, { method: 'DELETE' });
             let trash = []; try { trash = JSON.parse(localStorage.getItem('rmcAccountTrash') || '[]'); } catch (error) {}
             trash.unshift({ id: user.id, display_name: user.display_name, role: user.role, deleted_at: new Date().toLocaleString('id-ID') });
             localStorage.setItem('rmcAccountTrash', JSON.stringify(trash));
-            await api(`/api/admin/accounts/${user.id}`, { method: 'DELETE' });
+            showToast('Akun berhasil dihapus.', 'success');
           } else return;
           await loadAdminAccounts();
-        } catch (requestError) { showToast(requestError.message); }
+        } catch (requestError) { showToast(requestError.message, 'error'); }
       });
     }
     async function loadClassManager() {
