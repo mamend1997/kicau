@@ -507,6 +507,28 @@ app.post('/api/auth/logout', (req, res) => {
 
 app.use('/api', requireAuth);
 
+app.get('/api/app-identity', (_req, res) => {
+  const row = db.prepare("SELECT value FROM app_settings WHERE key = 'app_identity'").get();
+  if (!row) return res.json(null);
+  try { res.json(JSON.parse(row.value)); }
+  catch (error) { res.status(500).json({ error: 'Konfigurasi identitas aplikasi tidak valid.' }); }
+});
+
+app.put('/api/admin/app-identity', requireRole('admin'), (req, res) => {
+  if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+    return res.status(400).json({ error: 'Data identitas aplikasi tidak valid.' });
+  }
+  if (typeof req.body.wa !== 'string' || req.body.wa.length > 40) {
+    return res.status(400).json({ error: 'Nomor WA admin tidak valid.' });
+  }
+  const identity = req.body;
+  db.prepare(`
+    INSERT INTO app_settings (key, value, updated_at) VALUES ('app_identity', ?, datetime('now', 'localtime'))
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+  `).run(JSON.stringify(identity));
+  res.json(identity);
+});
+
 app.put('/api/admin/payment-methods', requireRole('admin'), (req, res) => {
   const methods = {
     qris: { enabled: Boolean(req.body.qris?.enabled), image: typeof req.body.qris?.image === 'string' ? req.body.qris.image : '', name: typeof req.body.qris?.name === 'string' ? req.body.qris.name.trim() : '' },
@@ -1416,9 +1438,9 @@ app.get('/api/pesanan', requireAuth, (req, res) => {
 
   const rows = req.user.role === 'admin'
     ? (eventId
-      ? db.prepare('SELECT p.*, e.title AS event_title FROM pesanan p LEFT JOIN events e ON e.id = p.event_id WHERE p.event_id = ? ORDER BY p.id DESC').all(eventId)
-      : db.prepare('SELECT p.*, e.title AS event_title FROM pesanan p LEFT JOIN events e ON e.id = p.event_id ORDER BY p.id DESC').all())
-    : db.prepare('SELECT p.*, e.title AS event_title FROM pesanan p LEFT JOIN events e ON e.id = p.event_id WHERE p.user_id = ? ORDER BY p.id DESC').all(req.user.id);
+      ? db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date FROM pesanan p LEFT JOIN events e ON e.id = p.event_id WHERE p.event_id = ? ORDER BY p.id DESC').all(eventId)
+      : db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date FROM pesanan p LEFT JOIN events e ON e.id = p.event_id ORDER BY p.id DESC').all())
+    : db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date FROM pesanan p LEFT JOIN events e ON e.id = p.event_id WHERE p.user_id = ? ORDER BY p.id DESC').all(req.user.id);
 
   res.json(rows.map((order) => {
     const ticketNumbers = JSON.parse(order.nomor_tiket || '[]');
@@ -1605,26 +1627,43 @@ app.patch('/api/pesanan/:id/status', requireRole('admin'), (req, res) => {
 
 app.post('/api/pesanan/:id/cancel', requireRole('buyer'), (req, res) => {
   releaseExpiredOrders();
+  const orderId = Number(req.params.id);
+  if (!Number.isSafeInteger(orderId) || orderId < 1) return res.status(400).json({ error: 'ID pesanan tidak valid.' });
   const cancelOrder = db.transaction(() => {
     const order = db.prepare(`
       SELECT id, event_id, kode_urut, detail_items, status_bayar
       FROM pesanan WHERE id = ? AND user_id = ?
-    `).get(Number(req.params.id), req.user.id);
+    `).get(orderId, req.user.id);
     if (!order) return { error: 'Pesanan tidak ditemukan.', status: 404 };
     if (!['BELUM LUNAS', 'PENDING'].includes(order.status_bayar)) {
       return { error: 'Hanya pesanan belum lunas yang dapat dibatalkan.', status: 409 };
+    }
+    let items;
+    try { items = JSON.parse(order.detail_items || '[]'); }
+    catch (error) { return { error: 'Rincian pesanan tidak valid; kuota belum diubah.', status: 409 }; }
+    if (!Array.isArray(items) || !items.length || items.some((item) => !item || typeof item !== 'object' || !Number.isSafeInteger(Number(item.id)) || Number(item.id) < 1 || !Number.isSafeInteger(Number(item.quantity)) || Number(item.quantity) < 1)) {
+      return { error: 'Rincian kuota pesanan tidak valid; kuota belum diubah.', status: 409 };
     }
     const restoreQuota = db.prepare(`
       UPDATE kelas_lomba SET kuota_tersisa = MIN(kuota_total, kuota_tersisa + ?)
       WHERE id = ? AND event_id = ?
     `);
-    for (const item of JSON.parse(order.detail_items)) restoreQuota.run(item.quantity, item.id, order.event_id);
-    db.prepare("UPDATE pesanan SET status_bayar = 'BATAL', payment_state = 'DITOLAK', payment_rejection_reason = 'Dibatalkan oleh pemesan' WHERE id = ?").run(order.id);
+    for (const item of items) {
+      if (restoreQuota.run(Number(item.quantity), Number(item.id), order.event_id).changes !== 1) {
+        throw Object.assign(new Error('Kelas pesanan tidak ditemukan; kuota belum diubah.'), { status: 409 });
+      }
+    }
+    db.prepare("UPDATE pesanan SET status_bayar = 'BATAL', nomor_gantangan = '', nomor_tiket = '[]', payment_state = 'DITOLAK', payment_rejection_reason = 'Dibatalkan oleh pemesan' WHERE id = ?").run(order.id);
     db.prepare('DELETE FROM class_tickets WHERE order_id = ?').run(order.id);
     writeAudit(req, 'order', order.id, 'ORDER_CANCELLED_BY_BUYER', { kode_urut: order.kode_urut, returned_quota: true });
     return { success: true };
   });
-  const result = cancelOrder();
+  let result;
+  try { result = cancelOrder(); }
+  catch (error) {
+    if (error.status) return res.status(error.status).json({ error: error.message });
+    throw error;
+  }
   if (result.error) return res.status(result.status).json({ error: result.error });
   res.json(result);
 });

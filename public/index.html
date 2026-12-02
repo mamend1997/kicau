@@ -650,11 +650,13 @@
     .table-wrap table .col-price .rupiah-cell,.table-wrap table .col-total .rupiah-cell{width:100%!important}
     .confirm-action-dialog{width:min(92vw,430px);border:0;border-radius:16px;padding:0;z-index:99999!important;box-shadow:0 18px 56px #0005;color:#20191a;background:#fff}.confirm-action-dialog[open]{animation:confirmZoomIn 240ms cubic-bezier(.16,1,.3,1) both}@keyframes confirmZoomIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
     .confirm-action-dialog::backdrop{background:#1b0809a8}
-    .confirm-action-content{padding:24px}
-    .confirm-action-content>i{width:24px;height:24px;margin-bottom:12px;color:#a80d14}
+    .confirm-action-content,.pending-status-content{padding:24px;display:flex;flex-direction:column;align-items:center;text-align:center}
+    .confirm-action-content>i,.confirm-action-content>svg{width:30px;height:30px;margin:0 auto 12px;color:#a80d14;flex:none}
     .confirm-action-content h2{margin:0 0 8px;font-size:19px;font-weight:800}
     .confirm-action-content p{margin:0;color:#6b5c5e;font-size:13px;line-height:1.5}
-    .confirm-action-buttons{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
+    .pending-status-content{padding:18px}
+    .pending-status-content>svg{width:48px;height:48px;margin:0 auto 12px;color:#d19400;flex:none}
+    .confirm-action-buttons{display:flex;width:100%;justify-content:center;gap:8px;margin-top:22px}
     .confirm-action-buttons button{min-height:38px;padding:0 14px;border:1px solid #d7c6c7;border-radius:5px;background:#fff;color:#5a4143;font-size:12px;font-weight:700;cursor:pointer}
     .confirm-action-buttons button.confirm-danger{border:0;background:linear-gradient(115deg,#c51b24,#79070d);color:#fff}
     .confirm-action-buttons button.confirm-danger:hover{background:linear-gradient(115deg,#a90e16,#5e0509)}
@@ -838,9 +840,9 @@
     </nav>
     <dialog class="toast" id="toast" aria-live="polite"><div class="toast-card"><span class="toast-icon info" id="toast-icon"><i data-lucide="info"></i></span><div class="toast-message" id="toast-message"></div><button class="toast-close" id="toast-close" type="button" aria-label="Tutup"><i data-lucide="x"></i></button></div></dialog>
     <dialog class="checkout-dialog" id="checkout-dialog"><form id="checkout-form"><div class="dialog-head"><div class="dialog-title">Rincian Checkout</div><button class="dialog-close" id="close-checkout-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div id="checkout-details"></div><div class="dialog-actions checkout-modal-footer"><button class="dialog-cancel" id="cancel-checkout-button" type="button">Batal</button><button class="dialog-save" id="checkout-pay-button" type="submit">Bayar Sekarang</button></div></form></dialog>
-    <dialog class="event-dialog" id="owner-dialog"><form id="owner-form"><div class="dialog-head"><div class="dialog-title">Data Pemilik Tiket</div><button class="dialog-close" id="close-owner-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div class="checkout-owner-grid"><label><span>Nama</span><input id="owner-name" maxlength="120" required></label><label><span>Nomor HP (opsional)</span><input id="owner-phone" inputmode="tel" maxlength="30"></label><label><span>Alamat (opsional)</span><textarea id="owner-address" maxlength="240"></textarea></label></div><div class="dialog-actions"><button class="dialog-cancel" id="cancel-owner-dialog" type="button">Batal</button><button class="dialog-save" type="submit">Simpan Pemilik</button></div></form></dialog>
+    <dialog class="event-dialog" id="owner-dialog"><form id="owner-form"><div class="dialog-head"><div class="dialog-title">Data Pemilik Tiket</div><button class="dialog-close" id="close-owner-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div class="checkout-owner-grid"><label><span>Nama</span><input id="owner-name" maxlength="120" required></label><label><span>Nomor WA (opsional)</span><input id="owner-phone" inputmode="numeric" maxlength="30"></label><label><span>Alamat (opsional)</span><textarea id="owner-address" maxlength="240"></textarea></label></div><div class="dialog-actions"><button class="dialog-cancel" id="cancel-owner-dialog" type="button">Batal</button><button class="dialog-save" type="submit">Simpan Pemilik</button></div></form></dialog>
     <dialog class="checkout-dialog" id="proof-dialog"><form id="proof-payment-form"><div class="dialog-head"><div class="dialog-title">Upload Bukti Transfer</div><button class="dialog-close" id="close-proof-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div id="proof-payment-detail"></div><label class="dialog-field"><span>Catatan (opsional)</span><textarea id="proof-payment-note" maxlength="2000"></textarea></label><label class="dialog-field"><span>Bukti transfer</span><input id="proof-payment-file" type="file" accept="image/jpeg,image/png,image/webp" required></label><div class="dialog-actions"><button class="dialog-save" type="submit">Kirim Bukti Transfer</button></div></form></dialog>
-    <dialog class="checkout-dialog" id="pending-dialog"><form><div class="dialog-head"><div class="dialog-title">Menunggu Konfirmasi</div><button class="dialog-close" id="close-pending-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div style="text-align:center;padding:18px"><i data-lucide="clock-3" style="width:48px;height:48px;color:#d19400"></i><h2>Pembayaran Sedang Diproses</h2><p id="pending-order-message">Pesanan menunggu konfirmasi manual oleh panitia.</p></div><div class="dialog-actions"><button class="dialog-save" id="pending-open-history" type="button">Lihat Riwayat</button></div></form></dialog>
+    <dialog class="checkout-dialog" id="pending-dialog"><form><div class="dialog-head"><div class="dialog-title">Menunggu Konfirmasi</div><button class="dialog-close" id="close-pending-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div class="pending-status-content"><i data-lucide="clock-3"></i><h2>Pembayaran Sedang Diproses</h2><p id="pending-order-message">Pesanan menunggu konfirmasi manual oleh panitia.</p></div><div class="dialog-actions"><button class="dialog-save" id="pending-open-history" type="button">Lihat Riwayat</button></div></form></dialog>
     <dialog class="event-dialog" id="event-dialog">
       <form id="event-form">
         <div class="dialog-head"><div class="dialog-title">Tambah Event</div><button class="dialog-close" id="close-event-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div>
@@ -878,6 +880,11 @@
 
   <script>
     const ADMIN_WA = '6282221234574';
+    document.getElementById('owner-phone')?.setAttribute('inputmode', 'numeric');
+    document.addEventListener('input', (event) => {
+      if (!event.target.matches?.('#owner-phone, [data-slot-phone]')) return;
+      event.target.value = event.target.value.replace(/\D+/g, '');
+    });
     const safeNumber = (value) => {
       const number = Number(value);
       return Number.isFinite(number) ? number : 0;
@@ -1244,7 +1251,7 @@
       return {
         nama_pemilik: name,
         nama: name,
-        nomor_wa: String(slot?.nomor_wa ?? fallbackPhone ?? '').trim(),
+        nomor_wa: String(slot?.nomor_wa ?? fallbackPhone ?? '').replace(/\D+/g, ''),
         keterangan: String(slot?.keterangan ?? '').trim()
       };
     }
@@ -2272,6 +2279,10 @@
         }).join('')}</div></section>`;
       }).join('');
       document.getElementById('checkout-details').innerHTML = `<h3>Rincian Pemilik Tiket</h3>${ticketRows}<div class="checkout-detail-row"><strong>Total Keseluruhan</strong><strong>${formatRupiah(total)}</strong></div><h3 style="margin-top:14px">Pilih Metode Pembayaran</h3><div class="checkout-payment-options">${enabledOptions.join('') || '<div class="admin-account-empty">Belum ada metode pembayaran aktif.</div>'}</div>`;
+      document.querySelectorAll('[data-slot-phone]').forEach((input) => {
+        input.setAttribute('inputmode', 'numeric');
+        input.value = input.value.replace(/\D+/g, '');
+      });
       document.querySelectorAll('[data-ticket-owner]').forEach((input) => {
         input.addEventListener('input', () => {
           const id = Number(input.dataset.ticketOwner);
@@ -2550,7 +2561,12 @@
         if (recapFilters) recapFilters.hidden = true;
         const now = new Date();
         const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-        visibleOrders = orders.filter((order) => (String(order.event_date || '') >= today) === (buyerTicketPeriod === 'upcoming'));
+        visibleOrders = orders.filter((order) => {
+          const eventDate = String(order.event_date || '').slice(0, 10);
+          const isActiveOrder = ['PENDING', 'BELUM LUNAS'].includes(order.status_bayar);
+          const isUpcoming = isActiveOrder || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || eventDate >= today;
+          return isUpcoming === (buyerTicketPeriod === 'upcoming');
+        });
         emptyState.hidden = visibleOrders.length > 0;
         document.getElementById('buyer-ticket-empty-message').textContent = buyerTicketPeriod === 'upcoming'
           ? 'Tiket Anda untuk acara mendatang akan ditampilkan di sini.'
@@ -2761,7 +2777,11 @@
         if (event.target.closest('[data-whatsapp]')) {
           const slotLines = order.detail_items.flatMap((item) => (item.slots || []).map((slot) => `Slot ${safeNumber(slot.slot)} ${item.jenis_burung} / ${item.kelas} (${item.gantangan}) - ${slot.nama_pemilik || '-'}${slot.nomor_wa ? ` · WA ${slot.nomor_wa}` : ''}${slot.keterangan ? ` · ${slot.keterangan}` : ''}`));
           const message = [`Konfirmasi pembayaran RMC ARENA`, `Event: ${order.event_title}`, `No. Urut: ${order.kode_urut}`, `Nama pemesan: ${order.nama_pemesan}`, `Status: ${order.status_bayar}`, order.ticket_numbers?.length ? `Nomor tiket: ${order.ticket_numbers.map((ticket) => `${ticket.ticket_code} (${ticket.owner_name || '-'})`).join(', ')}` : '', '', ...slotLines, '', `Jumlah tiket: ${safeNumber(order.total_tiket)}`, `Total: ${formatRupiah(order.total_bayar)}`].filter(Boolean).join('\n');
-          window.open(`https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
+          const serverIdentity = await api('/api/app-identity');
+          if (serverIdentity) localStorage.setItem(appIdentityStorageKey, JSON.stringify(serverIdentity));
+          const configuredPhone = String(serverIdentity?.wa || loadAppIdentity().wa || ADMIN_WA).replace(/\D+/g, '');
+          const adminPhone = configuredPhone.startsWith('0') ? `62${configuredPhone.slice(1)}` : configuredPhone;
+          window.open(`https://wa.me/${adminPhone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener');
         }
         if (event.target.closest('[data-open-proof]')) {
           window.history.pushState({ path: `/riwayat/upload-bukti/${order.id}` }, '', `/riwayat/upload-bukti/${order.id}`);
@@ -3563,6 +3583,17 @@
       catch (error) { return {}; }
     }
 
+    async function syncAppIdentity() {
+      let identity = await api('/api/app-identity');
+      if (!identity) {
+        identity = loadAppIdentity();
+        if (currentUser?.role !== 'admin' || !Object.keys(identity).length) return;
+        identity = await api('/api/admin/app-identity', { method: 'PUT', body: JSON.stringify(identity) });
+      }
+      localStorage.setItem(appIdentityStorageKey, JSON.stringify(identity));
+      applyAppIdentity(identity);
+    }
+
     function renderContactIdentity() {
       const identity = loadAppIdentity();
       const address = identity.address || 'Jl. Raya Cikoneng No. 144, Cikoneng, Ciamis 46261';
@@ -3665,7 +3696,7 @@
           };
           reader.readAsDataURL(file);
         });
-        form.addEventListener('submit', (event) => {
+        form.addEventListener('submit', async (event) => {
           event.preventDefault();
           const identity = {
             logo: document.getElementById('settings-logo-preview').src,
@@ -3681,10 +3712,13 @@
             tiktok: document.getElementById('settings-app-tiktok').value.trim(),
             youtube: document.getElementById('settings-app-youtube').value.trim()
           };
-          localStorage.setItem(appIdentityStorageKey, JSON.stringify(identity));
-          applyAppIdentity(identity);
-          if (document.getElementById('view-contact').classList.contains('active')) renderContactIdentity();
-          showToast('Identitas aplikasi berhasil disimpan.');
+          try {
+            const savedIdentity = await api('/api/admin/app-identity', { method: 'PUT', body: JSON.stringify(identity) });
+            localStorage.setItem(appIdentityStorageKey, JSON.stringify(savedIdentity));
+            applyAppIdentity(savedIdentity);
+            if (document.getElementById('view-contact').classList.contains('active')) renderContactIdentity();
+            showToast('Identitas aplikasi berhasil disimpan.');
+          } catch (error) { showToast(error.message, 'error'); }
         });
       } else if (tab === 'backup') {
         document.getElementById('download-settings-backup').addEventListener('click', () => {
@@ -4206,6 +4240,7 @@
       document.getElementById('participant-report').hidden = true;
       document.getElementById('audit-report').hidden = true;
       document.getElementById('account-chip').textContent = currentUser.display_name;
+      await syncAppIdentity().catch((error) => console.warn('Gagal menyinkronkan identitas aplikasi:', error));
       applyAppIdentity();
       if (currentUser.role === 'admin') {
         setValue('admin-profile-name', currentUser.display_name || '');
