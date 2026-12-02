@@ -738,6 +738,12 @@
     const ADMIN_WA = '6282221234574';
     const formatRupiah = (value) => `Rp${new Intl.NumberFormat('id-ID').format(value)}`;
     const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+
+    function getEl(id) { return document.getElementById(id); }
+    function setText(id, value) { const el = getEl(id); if (el) el.textContent = value; }
+    function setHtml(id, value) { const el = getEl(id); if (el) el.innerHTML = value; }
+    function setValue(id, value) { const el = getEl(id); if (el) el.value = value; }
+    function onEl(id, eventName, handler) { const el = getEl(id); if (el) el.addEventListener(eventName, handler); }
     let classes = [];
     let selectedQuantities = new Map();
     let activeEvent = null;
@@ -1290,8 +1296,8 @@
         || events[0];
       if (!activeEvent) throw new Error('Belum ada event yang tersedia.');
       if (previousEventId && previousEventId !== activeEvent.id) selectedQuantities.clear();
-      document.getElementById('event-selector').innerHTML = eventOptions.map((event) => `<option value="${event.id}">${escapeHtml(event.title)}${isEventFinished(event) ? ' · Selesai' : ''}</option>`).join('');
-      document.getElementById('event-selector').value = activeEvent.id;
+      setHtml('event-selector', eventOptions.map((event) => `<option value="${event.id}">${escapeHtml(event.title)}${isEventFinished(event) ? ' · Selesai' : ''}</option>`).join(''));
+      setValue('event-selector', activeEvent.id);
       document.querySelectorAll('.checkout-event-arrow').forEach((button) => { button.disabled = eventOptions.length < 2; });
       document.getElementById('event-title').textContent = activeEvent.title;
       document.getElementById('event-date').textContent = formatEventDate(activeEvent.event_date);
@@ -1316,12 +1322,20 @@
     }
 
     async function loadAdminDashboard() {
-      const [summary, orders, events] = await Promise.all([api('/api/rekap'), api('/api/pesanan'), api('/api/events')]);
+      let summary = { dana_lunas: 0, total_tiket: 0 };
+      let orders = [];
+      let events = [];
+      try { summary = await api('/api/rekap'); }
+      catch (error) { console.error('Gagal memuat ringkasan rekap:', error); }
+      try { orders = await api('/api/pesanan'); }
+      catch (error) { console.error('Gagal memuat transaksi dashboard:', error); }
+      try { events = await api('/api/events'); }
+      catch (error) { console.error('Gagal memuat event dashboard:', error); }
       const number = new Intl.NumberFormat('id-ID');
-      document.getElementById('dashboard-revenue').textContent = formatRupiah(summary.dana_lunas);
-      document.getElementById('dashboard-tickets').textContent = number.format(summary.total_tiket);
-      document.getElementById('dashboard-event-count').textContent = number.format(events.filter((event) => !event.is_archived).length);
-      document.getElementById('dashboard-pending').textContent = number.format(orders.filter((order) => order.status_bayar === 'BELUM LUNAS').length);
+      setText('dashboard-revenue', formatRupiah(summary.dana_lunas));
+      setText('dashboard-tickets', number.format(summary.total_tiket));
+      setText('dashboard-event-count', number.format(events.filter((event) => !event.is_archived).length));
+      setText('dashboard-pending', number.format(orders.filter((order) => order.status_bayar === 'BELUM LUNAS').length));
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       const days = Array.from({ length: 7 }, (_, index) => {
@@ -1336,11 +1350,11 @@
         if (day) day.tickets += Number(order.total_tiket) || 0;
       });
       const maxTickets = Math.max(1, ...days.map((day) => day.tickets));
-      document.getElementById('admin-ticket-chart').innerHTML = days.map((day) => `<div class="admin-chart-day"><span class="admin-chart-value">${number.format(day.tickets)}</span><div class="admin-chart-track"><span class="admin-chart-bar" style="height:${Math.max(4, day.tickets / maxTickets * 100)}%"></span></div><span>${escapeHtml(day.label)}</span></div>`).join('');
+      setHtml('admin-ticket-chart', days.map((day) => `<div class="admin-chart-day"><span class="admin-chart-value">${number.format(day.tickets)}</span><div class="admin-chart-track"><span class="admin-chart-bar" style="height:${Math.max(4, day.tickets / maxTickets * 100)}%"></span></div><span>${escapeHtml(day.label)}</span></div>`).join(''));
       const recent = orders.slice(0, 5);
-      document.getElementById('admin-recent-transactions').innerHTML = recent.length
+      setHtml('admin-recent-transactions', recent.length
         ? recent.map((order) => `<article class="admin-transaction-row"><div><strong>${escapeHtml(order.nama_pemesan)}</strong><small>${escapeHtml(order.kode_urut)} · ${escapeHtml(order.event_title || 'Event')}</small></div><div class="admin-transaction-total">${formatRupiah(order.total_bayar)}<small class="admin-transaction-status">${escapeHtml(order.status_bayar)}</small></div></article>`).join('')
-        : '<div class="admin-dashboard-empty">Belum ada transaksi.</div>';
+        : '<div class="admin-dashboard-empty">Belum ada transaksi.</div>');
       lucide.createIcons();
     }
 
@@ -1456,9 +1470,9 @@
 
     function openOwnerDialog() {
       const owner = checkoutOwner || { name: document.getElementById('customer-name').value.trim() || currentUser?.display_name || '', phone: currentUser?.no_wa || '', address: '' };
-      document.getElementById('owner-name').value = owner.name;
-      document.getElementById('owner-phone').value = owner.phone;
-      document.getElementById('owner-address').value = owner.address;
+      setValue('owner-name', owner.name);
+      setValue('owner-phone', owner.phone);
+      setValue('owner-address', owner.address);
       document.getElementById('owner-dialog').showModal();
     }
 
@@ -2094,7 +2108,7 @@
       } else if (tab === 'telegram') {
         const telegram = JSON.parse(localStorage.getItem('rmcTelegramBackup') || '{}');
         container.innerHTML = `<section class="settings-panel"><div class="settings-grid"><label>Token Bot<input id="telegram-token" type="password" value="${escapeHtml(telegram.token || '')}"></label><label>Chat ID<input id="telegram-chat-id" value="${escapeHtml(telegram.chatId || '')}"></label><label>Interval backup<select id="telegram-interval"><option value="daily">Setiap hari</option><option value="weekly">Setiap minggu</option></select></label></div><div style="margin-top:16px"><button class="admin-primary-button" type="button" id="save-telegram-settings"><i data-lucide="save"></i>Simpan Konfigurasi</button></div></section>`;
-        document.getElementById('telegram-interval').value = telegram.interval || 'daily';
+        setValue('telegram-interval', telegram.interval || 'daily');
       } else {
         container.innerHTML = `<section class="settings-panel"><h2>Kotak Sampah</h2><div id="settings-trash-list"></div></section>`;
         renderTrash();
@@ -2349,15 +2363,15 @@
       document.getElementById('buyer-login-view').hidden = false;
       document.getElementById('admin-login-view').hidden = true;
       document.getElementById('register-form').hidden = true;
-      document.getElementById('login-phone').value = '';
-      document.getElementById('login-pin').value = '';
+      setValue('login-phone', '');
+      setValue('login-pin', '');
     }
     function showAdminLogin() {
       document.getElementById('buyer-login-view').hidden = true;
       document.getElementById('register-form').hidden = true;
       document.getElementById('admin-login-view').hidden = false;
-      document.getElementById('admin-login-username').value = '';
-      document.getElementById('admin-login-password').value = '';
+      setValue('admin-login-username', '');
+      setValue('admin-login-password', '');
       document.getElementById('admin-auth-error').textContent = '';
     }
     function showBuyerRegister() {
@@ -2470,11 +2484,11 @@
       document.getElementById('account-chip').textContent = currentUser.display_name;
       applyAppIdentity();
       if (currentUser.role === 'admin') {
-        document.getElementById('admin-profile-name').value = currentUser.display_name || '';
+        setValue('admin-profile-name', currentUser.display_name || '');
         renderSettingsPanel('identity');
       }
-      document.getElementById('customer-name').value = currentUser.display_name || '';
-      document.getElementById('customer-wa').value = currentUser.no_wa || '';
+      setValue('customer-name', currentUser.display_name || '');
+      setValue('customer-wa', currentUser.no_wa || '');
       if (currentUser.role === 'buyer') {
         document.getElementById('profile-summary-name').textContent = currentUser.display_name || 'Profil Pembeli';
         document.getElementById('profile-summary-phone').textContent = currentUser.no_wa || 'Nomor HP belum diisi';
@@ -2488,7 +2502,8 @@
       } else {
         await loadAdminNotifications().catch(() => {});
       }
-      await loadActiveEventData();
+      try { await loadActiveEventData(); }
+      catch (error) { console.error('Gagal memuat data event awal:', error); }
       const isLoginPath = /^\/admin\/login$/.test(window.location.pathname) || /^\/login$/.test(window.location.pathname) || window.location.pathname === '/';
       const fallbackPath = currentUser.role === 'admin' ? '/admin/beranda' : '/beranda';
       const route = isLoginPath ? { view: 'home', path: fallbackPath } : resolvePageRoute(currentUser.role, window.location.pathname);
@@ -2506,8 +2521,9 @@
       if (route.action === 'users') openUserManager();
     }
 
-    showBuyerLogin();
-    document.querySelector('.app-shell').classList.add('auth-locked');
+    function initializeApp() {
+      showBuyerLogin();
+      document.querySelector('.app-shell').classList.add('auth-locked');
     const storedSession = loadLoginSession();
     if (storedSession?.user) {
       currentUser = storedSession.user;
@@ -2534,7 +2550,11 @@
         showToast(error.message || 'Tidak dapat memverifikasi sesi.');
       }
     });
-    lucide.createIcons();
+      lucide.createIcons();
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initializeApp, { once: true });
+    else initializeApp();
   </script>
 </body>
 </html>

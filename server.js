@@ -883,7 +883,7 @@ function resolveEventId(value) {
     const id = Number(value);
     return Number.isSafeInteger(id) && id > 0 && db.prepare('SELECT id FROM events WHERE id = ?').get(id) ? id : null;
   }
-  const active = db.prepare('SELECT id FROM events WHERE is_active = 1 AND is_archived = 0 ORDER BY id LIMIT 1').get();
+  const active = db.prepare('SELECT id FROM events WHERE is_active = 1 AND is_archived = 0 ORDER BY id DESC LIMIT 1').get();
   return active ? active.id : null;
 }
 
@@ -913,6 +913,9 @@ app.post('/api/events', requireRole('admin'), (req, res) => {
   if (!Number.isSafeInteger(holdMinutes) || holdMinutes < 5 || holdMinutes > 10080) return res.status(400).json({ error: 'Durasi hold harus 5 sampai 10.080 menit.' });
   if (!Array.isArray(classes) || classes.length < 1 || classes.length > 100) return res.status(400).json({ error: 'Tambahkan antara 1 sampai 100 kelas lomba.' });
   const isPastEvent = eventDate < currentLocalDate();
+  const initialStatus = typeof req.body.status === 'string' ? req.body.status.trim().toUpperCase() : 'ACTIVE';
+  if (!['ACTIVE', 'INACTIVE'].includes(initialStatus)) return res.status(400).json({ error: 'Status event tidak valid.' });
+  const initialActive = initialStatus === 'ACTIVE' && !isPastEvent ? 1 : 0;
 
   const normalizedClasses = [];
   for (const [index, item] of classes.entries()) {
@@ -932,11 +935,10 @@ app.post('/api/events', requireRole('admin'), (req, res) => {
 
   try {
     const createEvent = db.transaction(() => {
-      if (!isPastEvent) db.prepare('UPDATE events SET is_active = 0 WHERE is_active = 1').run();
       const eventResult = db.prepare(`
         INSERT INTO events (title, event_date, location, is_active, is_archived, max_tickets_per_order, hold_minutes)
         VALUES (?, ?, ?, ?, ?, ?, ?)
-      `).run(title, eventDate, location, isPastEvent ? 0 : 1, isPastEvent ? 1 : 0, maxTickets, holdMinutes);
+      `).run(title, eventDate, location, initialActive, isPastEvent ? 1 : 0, maxTickets, holdMinutes);
       const insertClass = db.prepare(`
         INSERT INTO kelas_lomba (event_id, no_urut, jenis_burung, kelas, harga, gantangan, kuota_total, kuota_tersisa, is_highlight)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -966,13 +968,14 @@ app.post('/api/events/:id/duplicate', requireRole('admin'), (req, res) => {
     return res.status(400).json({ error: 'Judul, tanggal, atau lokasi event tidak valid.' });
   }
   const isPastEvent = eventDate < currentLocalDate();
+  const duplicateStatus = typeof req.body.status === 'string' ? req.body.status.trim().toUpperCase() : (source.is_active ? 'ACTIVE' : 'INACTIVE');
+  if (!['ACTIVE', 'INACTIVE'].includes(duplicateStatus)) return res.status(400).json({ error: 'Status event duplikat tidak valid.' });
   const duplicate = db.transaction(() => {
     const classes = db.prepare('SELECT * FROM kelas_lomba WHERE event_id = ? ORDER BY no_urut').all(sourceId);
-    if (!isPastEvent) db.prepare('UPDATE events SET is_active = 0 WHERE is_active = 1').run();
     const result = db.prepare(`
       INSERT INTO events (title, event_date, location, is_active, is_archived, max_tickets_per_order, hold_minutes)
       VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run(title, eventDate, location, isPastEvent ? 0 : 1, isPastEvent ? 1 : 0, maxTickets, holdMinutes);
+    `).run(title, eventDate, location, duplicateStatus === 'ACTIVE' && !isPastEvent ? 1 : 0, isPastEvent ? 1 : 0, maxTickets, holdMinutes);
     const insertClass = db.prepare(`
       INSERT INTO kelas_lomba (event_id, no_urut, jenis_burung, kelas, harga, gantangan, kuota_total, kuota_tersisa, is_highlight)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -1066,7 +1069,6 @@ app.patch('/api/events/:id/active', requireRole('admin'), (req, res) => {
   if (!Number.isSafeInteger(eventId) || !event) return res.status(404).json({ error: 'Event tidak ditemukan.' });
   if (event.is_archived || event.event_date < currentLocalDate()) return res.status(409).json({ error: 'Event yang sudah selesai dan diarsipkan tidak dapat diaktifkan.' });
   const activate = db.transaction(() => {
-    db.prepare('UPDATE events SET is_active = 0 WHERE is_active = 1').run();
     db.prepare('UPDATE events SET is_active = 1 WHERE id = ?').run(eventId);
   });
   activate();
@@ -1081,15 +1083,7 @@ app.patch('/api/events/:id/archive', requireRole('admin'), (req, res) => {
   const archive = req.body.is_archived === true || req.body.is_archived === 1;
   if (!archive && event.event_date < currentLocalDate()) return res.status(409).json({ error: 'Event yang tanggalnya terlewat tetap menjadi arsip.' });
   if (Boolean(event.is_archived) === archive) return res.json(event);
-  const fallback = archive && event.is_active
-    ? db.prepare('SELECT id FROM events WHERE id != ? AND is_archived = 0 ORDER BY id DESC LIMIT 1').get(eventId)
-    : null;
-  if (archive && event.is_active && !fallback) return res.status(409).json({ error: 'Event aktif terakhir tidak dapat diarsipkan.' });
   const updateArchive = db.transaction(() => {
-    if (fallback) {
-      db.prepare('UPDATE events SET is_active = 0 WHERE is_active = 1').run();
-      db.prepare('UPDATE events SET is_active = 1 WHERE id = ?').run(fallback.id);
-    }
     db.prepare('UPDATE events SET is_archived = ?, is_active = CASE WHEN ? = 1 THEN 0 ELSE is_active END WHERE id = ?').run(archive ? 1 : 0, archive ? 1 : 0, eventId);
     writeAudit(req, 'event', eventId, archive ? 'EVENT_ARCHIVED' : 'EVENT_RESTORED', { title: event.title });
   });
@@ -1106,16 +1100,9 @@ function deleteAdminEvents(req, res, rawIds) {
   if (events.length !== eventIds.length) return res.status(404).json({ error: 'Sebagian event tidak ditemukan.' });
   const linkedOrders = db.prepare(`SELECT COUNT(*) AS count FROM pesanan WHERE event_id IN (${placeholders})`).get(...eventIds).count;
   if (linkedOrders > 0) return res.status(409).json({ error: 'Event yang memiliki transaksi tidak dapat dihapus. Arsipkan event sebagai gantinya.' });
-  const deletingActive = events.some((event) => event.is_active);
-  const fallback = deletingActive
-    ? db.prepare(`SELECT id FROM events WHERE is_archived = 0 AND id NOT IN (${placeholders}) ORDER BY id DESC LIMIT 1`).get(...eventIds)
-    : null;
-  if (deletingActive && !fallback) return res.status(409).json({ error: 'Event aktif terakhir tidak dapat dihapus.' });
   const remove = db.transaction(() => {
-    if (deletingActive) db.prepare('UPDATE events SET is_active = 0 WHERE is_active = 1').run();
     for (const event of events) writeAudit(req, 'event', event.id, 'EVENT_DELETED', { title: event.title });
     db.prepare(`DELETE FROM events WHERE id IN (${placeholders})`).run(...eventIds);
-    if (deletingActive) db.prepare('UPDATE events SET is_active = 1 WHERE id = ?').run(fallback.id);
   });
   try {
     remove();
