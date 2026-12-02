@@ -302,6 +302,12 @@ db.exec(`
 if (!db.prepare('PRAGMA table_info(class_tickets)').all().some((column) => column.name === 'owner_name')) {
   db.exec("ALTER TABLE class_tickets ADD COLUMN owner_name TEXT NOT NULL DEFAULT ''");
 }
+if (!db.prepare('PRAGMA table_info(class_tickets)').all().some((column) => column.name === 'checked_in_at')) {
+  db.exec("ALTER TABLE class_tickets ADD COLUMN checked_in_at TEXT");
+}
+if (!db.prepare('PRAGMA table_info(class_tickets)').all().some((column) => column.name === 'checked_in_by')) {
+  db.exec("ALTER TABLE class_tickets ADD COLUMN checked_in_by INTEGER REFERENCES users(id)");
+}
 db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(Date.now());
 
 const demoAccounts = [];
@@ -358,7 +364,7 @@ app.get('/api/payment-methods', (req, res) => {
 
 app.get([
   '/login', '/daftar', '/beranda', '/riwayat', '/tiket', '/panduan', '/kontak', '/profil',
-  '/admin/login', '/admin/beranda', '/admin/event', '/admin/event/tambah', '/admin/rekap', '/admin/kelas', '/admin/master-data', '/admin/akun', '/admin/log', '/admin/pengaturan'
+  '/admin/login', '/admin/beranda', '/admin/event', '/admin/event/tambah', '/admin/rekap', '/admin/kelas', '/admin/master-data', '/admin/akun', '/admin/scanner', '/admin/log', '/admin/pengaturan'
 ], (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 app.get('/admin/event/:id/edit', (req, res, next) => {
   if (!/^\d+$/.test(req.params.id)) return next();
@@ -1324,6 +1330,28 @@ app.get('/api/nomor-berikutnya', (_req, res) => {
   res.json({ kode_urut: `RMC-${String(row.next).padStart(3, '0')}` });
 });
 
+app.post('/api/admin/check-in', requireRole('admin'), (req, res) => {
+  const rawCode = typeof req.body.ticket_code === 'string' ? req.body.ticket_code.trim() : '';
+  if (!rawCode) return res.status(400).json({ error: 'Kode QR wajib diisi.' });
+  const ticketCode = rawCode.replace(/^rmc-ticket:/i, '').trim().toUpperCase();
+  const ticket = db.prepare(`
+    SELECT ct.*, p.kode_urut, p.status_bayar, e.title AS event_title,
+           kl.jenis_burung, kl.kelas, kl.gantangan
+    FROM class_tickets ct
+    JOIN pesanan p ON p.id = ct.order_id
+    JOIN events e ON e.id = ct.event_id
+    JOIN kelas_lomba kl ON kl.id = ct.class_id
+    WHERE ct.ticket_code = ?
+  `).get(ticketCode);
+  if (!ticket) return res.status(404).json({ error: 'QR tidak dikenal atau tiket tidak valid.' });
+  if (ticket.status_bayar !== 'LUNAS') return res.status(409).json({ error: 'Tiket belum lunas dan tidak dapat digunakan untuk check-in.' });
+  if (ticket.checked_in_at) return res.status(409).json({ error: `QR sudah check-in pada ${ticket.checked_in_at}.`, checked_in_at: ticket.checked_in_at });
+  const checkedAt = new Date().toISOString();
+  db.prepare('UPDATE class_tickets SET checked_in_at = ?, checked_in_by = ? WHERE id = ?').run(checkedAt, req.user.id, ticket.id);
+  writeAudit(req, 'ticket', ticket.id, 'TICKET_CHECKED_IN', { ticket_code: ticket.ticket_code, owner_name: ticket.owner_name, order_code: ticket.kode_urut });
+  res.json({ success: true, ticket: { ...ticket, checked_in_at: checkedAt } });
+});
+
 app.get('/api/pesanan', requireAuth, (req, res) => {
   releaseExpiredOrders();
   const eventId = req.query.event_id !== undefined ? resolveEventId(req.query.event_id) : null;
@@ -1335,11 +1363,16 @@ app.get('/api/pesanan', requireAuth, (req, res) => {
       : db.prepare('SELECT p.*, e.title AS event_title FROM pesanan p LEFT JOIN events e ON e.id = p.event_id ORDER BY p.id DESC').all())
     : db.prepare('SELECT p.*, e.title AS event_title FROM pesanan p LEFT JOIN events e ON e.id = p.event_id WHERE p.user_id = ? ORDER BY p.id DESC').all(req.user.id);
 
-  res.json(rows.map((order) => ({
-    ...order,
-    detail_items: JSON.parse(order.detail_items || '[]'),
-    ticket_numbers: JSON.parse(order.nomor_tiket || '[]')
-  })));
+  res.json(rows.map((order) => {
+    const ticketNumbers = JSON.parse(order.nomor_tiket || '[]');
+    const checkedTickets = db.prepare('SELECT ticket_code, owner_name, checked_in_at, checked_in_by FROM class_tickets WHERE order_id = ?').all(order.id);
+    const checkedByCode = new Map(checkedTickets.map((ticket) => [ticket.ticket_code, ticket]));
+    return {
+      ...order,
+      detail_items: JSON.parse(order.detail_items || '[]'),
+      ticket_numbers: ticketNumbers.map((ticket) => ({ ...ticket, ...(checkedByCode.get(ticket.ticket_code) || {}) }))
+    };
+  }));
 });
 
 app.post('/api/pesanan', requireRole('buyer'), (req, res) => {

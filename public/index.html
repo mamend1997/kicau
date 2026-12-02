@@ -197,7 +197,7 @@
     .buyer-nav .nav-ticket span{display:block}
     .buyer-nav .nav-ticket.active{background:#ffeb00;color:#b51217;box-shadow:inset 0 0 0 1px #dfb600}
     .buyer-home .buyer-nav .nav-item.active:not(.nav-ticket){background:linear-gradient(#ca1318,#92070b);box-shadow:inset 0 0 0 1px #e43535;color:#fff}
-    .proof-page{width:min(100%,860px);margin:0 auto}.proof-back-button{min-height:40px;margin-bottom:12px;border:0;background:transparent;color:#8e0b10;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;cursor:pointer}.proof-back-button svg{width:18px;height:18px}.proof-page-heading{margin-bottom:14px}.proof-page-heading span{display:block;font-size:24px;font-weight:800;color:#24191a}.proof-page-heading p{margin:5px 0 0;color:#777;font-size:13px}.proof-order-card{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}.proof-order-card>div{min-width:0;padding:14px;border:1px solid #e7dfdc;border-radius:10px;background:#fff}.proof-order-card small,.proof-order-card strong{display:block}.proof-order-card small{margin-bottom:5px;color:#777;font-size:11px}.proof-order-card strong{font-size:14px;overflow-wrap:anywhere}.proof-upload-card{display:grid;gap:12px;padding:18px;border:1px solid #e4dcda;border-radius:12px;background:#fff}.proof-note-field,.proof-file-field{display:grid;gap:6px}.proof-note-field span,.proof-file-field span{font-size:12px;font-weight:700}.proof-note-field textarea{width:100%;min-height:110px;resize:vertical;border:1px solid #cbc4c1;border-radius:8px;padding:10px;font:inherit}.proof-file-field input{width:100%;min-height:44px;padding:6px;border:1px solid #cbc4c1;border-radius:8px;background:#fafafa}.proof-file-field small{color:#777}.proof-submit-button{min-height:46px;border:0;border-radius:8px;background:linear-gradient(115deg,#c51b24,#79070d);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:800}.proof-submit-button svg{width:18px;height:18px}.proof-submit-button:disabled{opacity:.65}@media(max-width:600px){.proof-order-card{grid-template-columns:1fr}.proof-upload-card{padding:14px}}
+    .proof-page{width:min(100%,860px);margin:0 auto}.proof-back-button{min-height:40px;margin-bottom:12px;border:0;background:transparent;color:#8e0b10;display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;cursor:pointer}.proof-back-button svg{width:18px;height:18px}.proof-page-heading{margin-bottom:14px}.proof-page-heading span{display:block;font-size:24px;font-weight:800;color:#24191a}.proof-page-heading p{margin:5px 0 0;color:#777;font-size:13px}.proof-order-card{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}.proof-order-card>div{min-width:0;padding:14px;border:1px solid #e7dfdc;border-radius:10px;background:#fff}.proof-order-card small,.proof-order-card strong{display:block}.proof-order-card small{margin-bottom:5px;color:#777;font-size:11px}.proof-order-card strong{font-size:14px;overflow-wrap:anywhere}.proof-upload-card{display:grid;gap:12px;padding:18px;border:1px solid #e4dcda;border-radius:12px;background:#fff}.proof-note-field,.proof-file-field{display:grid;gap:6px}.proof-note-field span,.proof-file-field span{font-size:12px;font-weight:700}.proof-note-field textarea{width:100%;min-height:110px;resize:vertical;border:1px solid #cbc4c1;border-radius:8px;padding:10px;font:inherit}.proof-file-field input{width:100%;min-height:44px;padding:6px;border:1px solid #cbc4c1;border-radius:8px;background:#fafafa}.proof-file-field small{color:#777}.owner-qr-options{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}.owner-qr-options>span{width:100%;font-size:11px;font-weight:800;color:#667085}.owner-qr-options .action-btn{min-height:32px}.proof-submit-button{min-height:46px;border:0;border-radius:8px;background:linear-gradient(115deg,#c51b24,#79070d);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:800}.proof-submit-button svg{width:18px;height:18px}.proof-submit-button:disabled{opacity:.65}@media(max-width:600px){.proof-order-card{grid-template-columns:1fr}.proof-upload-card{padding:14px}}
     .buyer-checkout tbody td{font-weight:400}
     .buyer-checkout .table-wrap th{position:sticky;top:0;z-index:30;background:#991b1b!important;color:#ffffff!important;text-align:center;font-weight:700!important}
     .buyer-checkout tbody tr.highlight{font-weight:400}
@@ -677,6 +677,7 @@
         <button class="nav-item" data-view="history"><i data-lucide="chart-no-axes-column-increasing"></i><span>Rekap</span></button>
         <button class="nav-item" data-view="master-data"><i data-lucide="database"></i><span>Master Data</span></button>
         <button class="nav-item" data-view="accounts"><i data-lucide="users"></i><span>Manajemen Akun</span></button>
+        <button class="nav-item" data-view="scanner"><i data-lucide="scan-line"></i><span>Scanner Check-In</span></button>
         <button class="nav-item" data-view="settings"><i data-lucide="sliders-horizontal"></i><span>Pengaturan</span></button>
       </nav>
     </aside>
@@ -811,6 +812,7 @@
       <section class="view" id="view-contact"><div class="contact-page"><h1>Hubungi Kami</h1><p>Jika Anda memiliki pertanyaan seputar kerja sama atau mengalami kendala terkait tiket, silakan hubungi kami melalui kontak yang tersedia.</p><p class="contact-promise">Tim kami siap membantu Anda sebaik mungkin.</p><div class="contact-details" id="contact-details"></div><div class="contact-socials" id="contact-socials" aria-label="Media sosial"></div></div></section>
 
       <section class="view" id="view-profile"><div class="account-profile"><span class="avatar-icon account-profile-avatar"><i data-lucide="user-round"></i><img id="profile-summary-photo" alt="Foto profil" hidden></span><div><h1 id="profile-summary-name">Profil Pembeli</h1><div class="account-profile-line"><i data-lucide="phone"></i><span id="profile-summary-phone">Nomor HP belum diisi</span></div><div class="account-profile-line"><i data-lucide="map-pin"></i><span id="profile-summary-address">Alamat belum diisi</span></div><button class="profile-menu-action" id="profile-view-edit-button" type="button"><i data-lucide="user-round-pen"></i><span>Edit Profil</span></button></div></div></section>
+      <section class="view" id="view-scanner"><div class="scanner-page"><div class="scanner-head"><div><h1>Scanner Check-In</h1><p>Pindai QR tiket atau masukkan kode secara manual.</p></div></div><div class="scanner-layout"><section class="scanner-camera-panel"><video id="scanner-video" playsinline muted></video><canvas id="scanner-canvas" hidden></canvas><div class="scanner-camera-actions"><button type="button" class="admin-primary-button" id="scanner-start"><i data-lucide="camera"></i>Mulai Kamera</button><button type="button" class="admin-danger-button" id="scanner-stop" disabled><i data-lucide="square"></i>Hentikan</button></div></section><section class="scanner-manual-panel"><label><span>Kode QR / Tiket</span><input id="scanner-code-input" maxlength="240" autocomplete="off" placeholder="Contoh: E7-G24-01-001"></label><button type="button" class="admin-primary-button" id="scanner-check-in"><i data-lucide="badge-check"></i>Check-In</button><div id="scanner-result" class="scanner-result" aria-live="polite"></div></section></div></div></section>
       <section class="view" id="view-accounts"><div class="admin-account-page"><h1>Manajemen Akun</h1><div class="account-submenu" role="tablist" aria-label="Jenis akun"><button class="active" type="button" role="tab" aria-selected="true" data-account-subtab="admins">Akun Panitia</button><button type="button" role="tab" aria-selected="false" data-account-subtab="buyers">Akun Pengguna</button></div><section class="admin-account-section" id="account-admins-section"><div class="admin-events-toolbar account-table-toolbar"><label class="admin-select-all"><input id="select-all-admin-accounts" type="checkbox"><span>Pilih semua</span></label><div><button class="admin-danger-button" id="delete-selected-admin-accounts" type="button" disabled><i data-lucide="trash-2"></i>Hapus terpilih</button><button class="admin-primary-button account-add-button" id="add-admin-account" type="button"><i data-lucide="plus"></i>Tambah Akun</button></div></div><div class="admin-account-table-wrap"><table class="admin-account-table"><thead><tr><th class="select-column"><span class="sr-only">Pilih</span></th><th>No</th><th>Nama</th><th>Username</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="admin-accounts-list"></tbody></table></div></section><section class="admin-account-section" id="account-buyers-section" hidden><div class="admin-events-toolbar account-table-toolbar"><label class="admin-select-all"><input id="select-all-buyer-accounts" type="checkbox"><span>Pilih semua</span></label><div><button class="admin-danger-button" id="delete-selected-buyer-accounts" type="button" disabled><i data-lucide="trash-2"></i>Hapus terpilih</button><button class="admin-primary-button account-add-button" id="add-buyer-account" type="button"><i data-lucide="plus"></i>Tambah Akun</button></div></div><div class="admin-account-table-wrap"><table class="admin-account-table"><thead><tr><th class="select-column"><span class="sr-only">Pilih</span></th><th>No</th><th>Nama</th><th>Nomor WA</th><th>Alamat</th><th>Aksi</th></tr></thead><tbody id="buyer-accounts-list"></tbody></table></div></section></div>
     </main>
     <nav class="bottom-nav buyer-nav" id="buyer-nav" aria-label="Navigasi pembeli">
@@ -826,6 +828,7 @@
       <button class="nav-item" data-view="history"><i data-lucide="chart-no-axes-column-increasing"></i><span>Rekap</span></button>
       <button class="nav-item" data-view="master-data"><i data-lucide="database"></i><span>Master Data</span></button>
       <button class="nav-item" data-view="accounts"><i data-lucide="users"></i><span>Manajemen Akun</span></button>
+      <button class="nav-item" data-view="scanner"><i data-lucide="scan-line"></i><span>Scanner</span></button>
       <button class="nav-item" data-view="settings"><i data-lucide="sliders-horizontal"></i><span>Pengaturan</span></button>
     </nav>
     <dialog class="toast" id="toast" aria-live="polite"><div class="toast-card"><span class="toast-icon info" id="toast-icon"><i data-lucide="info"></i></span><div class="toast-message" id="toast-message"></div><button class="toast-close" id="toast-close" type="button" aria-label="Tutup"><i data-lucide="x"></i></button></div></dialog>
@@ -964,6 +967,7 @@
       '/admin/kelas': { view: 'classes' },
       '/admin/master-data': { view: 'master-data' },
       '/admin/akun': { view: 'accounts' },
+      '/admin/scanner': { view: 'scanner' },
       '/admin/log': { view: 'history', action: 'logs', reportMode: 'logs' },
       '/admin/pengaturan': { view: 'settings' }
     };
@@ -2468,6 +2472,8 @@
       const list = document.getElementById('orders-list');
       const emptyState = document.getElementById('buyer-ticket-empty');
       if (currentUser.role === 'buyer') {
+        const recapFilters = document.getElementById('recap-filter-panel');
+        if (recapFilters) recapFilters.hidden = true;
         const now = new Date();
         const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         visibleOrders = orders.filter((order) => (String(order.event_date || '') >= today) === (buyerTicketPeriod === 'upcoming'));
@@ -2510,7 +2516,9 @@
           const assignedTickets = order.status_bayar === 'LUNAS' && order.ticket_numbers?.length ? `<div class="proof-review"><b>Nomor gantangan / tiket</b><div>${order.ticket_numbers.map((ticket) => `${escapeHtml(ticket.ticket_code)} · ${escapeHtml(ticket.owner_name || '-')}`).join('<br>')}</div></div>` : '';
           const proofReview = order.catatan_transfer || order.bukti_transfer ? `<div class="proof-review"><b>Konfirmasi transfer</b>${order.catatan_transfer ? `<p>${escapeHtml(order.catatan_transfer)}</p>` : ''}${order.bukti_transfer ? `<a href="${escapeHtml(order.bukti_transfer)}" target="_blank" rel="noreferrer"><img src="${escapeHtml(order.bukti_transfer)}" alt="Bukti transfer ${escapeHtml(order.kode_urut)}"></a>` : ''}</div>` : '';
           const adminActions = currentUser.role === 'admin' ? `<div class="admin-status-actions"><button class="action-btn" type="button" data-print-receipt>Cetak Kuitansi</button>${order.status_bayar === 'BELUM LUNAS' ? `<button class="action-btn" data-approve-payment>Konfirmasi</button><button class="action-btn danger" data-reject-payment>Tolak</button>` : ''}<button class="action-btn danger" data-delete>Hapus</button></div>` : '';
-          const buyerActions = currentUser.role === 'buyer' ? `<div class="buyer-order-actions"><button class="action-btn" data-whatsapp>Konfirmasi WhatsApp</button><button class="action-btn" data-copy-ticket>Salin E-Tiket</button><button class="action-btn" data-print-ticket>Cetak</button>${order.status_bayar === 'BATAL' ? '' : `<button class="action-btn" type="button" data-open-proof>Upload Bukti Transfer</button>`}</div>` : '';
+          const paid = order.status_bayar === 'LUNAS';
+          const ownerNames = [...new Set((order.ticket_numbers || []).map((ticket) => String(ticket.owner_name || '')).filter(Boolean))];
+          const buyerActions = currentUser.role === 'buyer' ? `<div class="buyer-order-actions"><button class="action-btn" data-whatsapp>Konfirmasi WhatsApp</button>${paid ? `<button class="action-btn" data-print-ticket>Buka / Cetak Invoice</button><button class="action-btn" data-print-owner-qr>Cetak QR</button>` : ''}${order.status_bayar === 'BATAL' ? '' : `<button class="action-btn" type="button" data-open-proof>Upload Bukti Transfer</button>`}</div>${paid && ownerNames.length ? `<div class="owner-qr-options"><span>Cetak QR per Pemilik</span>${ownerNames.map((name) => `<button type="button" class="action-btn" data-print-owner="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}</div>` : ''}` : '';
           return `<article class="order-card" data-order-id="${order.id}"><div class="order-top"><div><div class="order-code">${escapeHtml(order.kode_urut)}</div><div class="order-date">${escapeHtml(order.event_title)} · ${escapeHtml(date)}</div></div><span class="status-badge ${statusClass}">${escapeHtml(order.status_bayar)}</span></div><div class="order-person">${escapeHtml(order.nama_pemesan)}${order.afiliasi ? ` · ${escapeHtml(order.afiliasi)}` : ''}${order.no_wa ? ` · ${escapeHtml(order.no_wa)}` : ''}</div><div class="order-lines">${details}<div style="font-weight:800;margin-top:4px">${order.total_tiket} tiket</div></div><div class="order-bottom"><span class="order-total">${formatRupiah(order.total_bayar)}</span>${adminActions}</div>${assignedTickets}${proofReview}${buyerActions}</article>`;
         }).join('');
       }
@@ -2654,9 +2662,11 @@
           openProofPage(order);
           return;
         }
-        if (event.target.closest('[data-copy-ticket]')) {
-          await navigator.clipboard.writeText(ticketSummary(order));
-          showToast('Ringkasan e-tiket disalin.');
+        if (event.target.closest('[data-print-owner-qr]')) {
+          printOwnerQRMenu(order);
+        }
+        if (event.target.closest('[data-print-owner]')) {
+          printOwnerQR(order, event.target.closest('[data-print-owner]').dataset.printOwner);
         }
         if (event.target.closest('[data-print-ticket]')) {
           printTicket(order);
@@ -2676,6 +2686,23 @@
     function ticketSummary(order) {
       const slotLines = order.detail_items.flatMap((item) => (item.slots || []).map((slot) => `Slot ${safeNumber(slot.slot)}: ${item.jenis_burung} - ${item.kelas} (${item.gantangan}) | ${slot.nama_pemilik || '-'}${slot.nomor_wa ? ` | WA ${slot.nomor_wa}` : ''}${slot.keterangan ? ` | ${slot.keterangan}` : ''}`));
       return [`RMC ARENA | E-TIKET`, `Event: ${order.event_title}`, `Kode: ${order.kode_urut}`, `Nama pemesan: ${order.nama_pemesan}`, order.afiliasi ? `BC/SF: ${order.afiliasi}` : '', order.ticket_numbers?.length ? `Nomor tiket: ${order.ticket_numbers.map((ticket) => `${ticket.ticket_code} (${ticket.owner_name || '-'})`).join(', ')}` : '', '', ...slotLines, '', `Jumlah tiket: ${safeNumber(order.total_tiket)}`, `Total: ${formatRupiah(order.total_bayar)}`, `Status: ${order.status_bayar}`].filter(Boolean).join('\n');
+    }
+
+    function printOwnerQRMenu(order) {
+      const names = [...new Set((order.ticket_numbers || []).map((ticket) => String(ticket.owner_name || '').trim()).filter(Boolean))];
+      if (!names.length) return showToast('Nama pemilik pada tiket belum tersedia.', 'warning');
+      printOwnerQR(order, names[0]);
+    }
+
+    function printOwnerQR(order, ownerName) {
+      if (!order || order.status_bayar !== 'LUNAS') return showToast('Invoice dan QR hanya tersedia untuk pembayaran lunas.', 'warning');
+      const tickets = (order.ticket_numbers || []).filter((ticket) => String(ticket.owner_name || '').trim() === String(ownerName || '').trim());
+      if (!tickets.length) return showToast(`Tiket untuk ${ownerName} tidak ditemukan.`, 'warning');
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) return showToast('Izinkan pop-up untuk mencetak QR.', 'warning');
+      const cards = tickets.map((ticket) => `<article class="qr-card"><div class="qr-owner">${escapeHtml(ownerName)}</div><img src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(ticket.ticket_code)}" alt="QR ${escapeHtml(ticket.ticket_code)}"><strong>${escapeHtml(ticket.ticket_code)}</strong><small>${escapeHtml(order.event_title || '-')}</small></article>`).join('');
+      printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>QR ${escapeHtml(ownerName)}</title><style>body{font:14px Arial,sans-serif;padding:24px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.qr-card{border:1px solid #bbb;border-radius:10px;padding:14px;text-align:center;break-inside:avoid}.qr-owner{font-size:18px;font-weight:bold;margin-bottom:10px}.qr-card img{width:220px;height:220px}.qr-card strong,.qr-card small{display:block;margin-top:6px}@media(max-width:600px){.grid{grid-template-columns:1fr}.qr-card img{width:180px;height:180px}}@media print{body{padding:0}}</style></head><body><h2>RMC ARENA - QR Pemilik Tiket</h2><p><b>Pesanan:</b> ${escapeHtml(order.kode_urut)} · <b>Pemilik:</b> ${escapeHtml(ownerName)}</p><div class="grid">${cards}</div><script>window.onload=()=>window.print()<\/script></body></html>`);
+      printWindow.document.close();
     }
 
     function printTicket(order) {
@@ -2782,6 +2809,7 @@
     }
 
     function activateView(viewName, updateUrl = true) {
+      if (viewName !== 'scanner' && typeof stopScannerCamera === 'function') stopScannerCamera();
       startTopLoading();
       document.querySelectorAll('.view').forEach((view) => {
         const active = view.id === `view-${viewName}`;
@@ -2804,7 +2832,7 @@
       } else if (window.location.pathname && !/^\/(login|admin\/login|daftar)$/.test(window.location.pathname)) {
         saveActiveRoute(currentUser.role, window.location.pathname);
       }
-      const titles = { home: 'BERANDA', order: currentUser.role === 'admin' ? 'MANAJEMEN EVENT' : 'FORM PEMESANAN TIKET', history: currentUser.role === 'admin' ? 'REKAP PEMBAYARAN' : 'RIWAYAT PESANAN', proof: 'UPLOAD BUKTI TRANSFER', guide: 'PANDUAN PEMESANAN', contact: 'KONTAK PANITIA', profile: 'PROFIL RMC ARENA', accounts: 'KELOLA AKUN', classes: 'KELOLA KELAS', settings: 'PENGATURAN ADMIN', 'event-form': 'TAMBAH EVENT', 'master-data': 'MASTER DATA' };
+      const titles = { home: 'BERANDA', scanner: 'SCANNER CHECK-IN', order: currentUser.role === 'admin' ? 'MANAJEMEN EVENT' : 'FORM PEMESANAN TIKET', history: currentUser.role === 'admin' ? 'REKAP PEMBAYARAN' : 'RIWAYAT PESANAN', proof: 'UPLOAD BUKTI TRANSFER', guide: 'PANDUAN PEMESANAN', contact: 'KONTAK PANITIA', profile: 'PROFIL RMC ARENA', accounts: 'KELOLA AKUN', classes: 'KELOLA KELAS', settings: 'PENGATURAN ADMIN', 'event-form': 'TAMBAH EVENT', 'master-data': 'MASTER DATA' };
       document.getElementById('ribbon-title').textContent = titles[viewName];
       document.getElementById('history-heading').textContent = currentUser.role === 'admin' ? 'Rekap Pembayaran' : 'Riwayat Pesanan';
       if (viewName === 'home' && currentUser.role === 'admin') loadAdminDashboard().catch((error) => showToast(error.message));
@@ -3633,6 +3661,92 @@
         input.dispatchEvent(new Event('input', { bubbles: true }));
       });
     }
+
+    let scannerStream = null;
+    let scannerDetector = null;
+    let scannerLoop = null;
+
+    function playRejectBeep() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        const context = new AudioContextClass();
+        [0, 0.18].forEach((delay) => {
+          const oscillator = context.createOscillator();
+          const gain = context.createGain();
+          oscillator.type = 'square';
+          oscillator.frequency.value = 185;
+          gain.gain.setValueAtTime(0.0001, context.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.16, context.currentTime + delay + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + delay + 0.12);
+          oscillator.connect(gain); gain.connect(context.destination);
+          oscillator.start(context.currentTime + delay); oscillator.stop(context.currentTime + delay + 0.13);
+        });
+      } catch (error) { console.error('Reject beep gagal:', error); }
+    }
+
+    function showScannerResult(message, state = 'reject') {
+      const result = document.getElementById('scanner-result');
+      if (!result) return;
+      result.className = `scanner-result ${state}`;
+      result.textContent = message;
+      if (state === 'reject') playRejectBeep();
+    }
+
+    async function submitScannerCode(rawCode) {
+      const code = String(rawCode || document.getElementById('scanner-code-input')?.value || '').trim();
+      if (!code) return showScannerResult('Masukkan atau pindai kode tiket terlebih dahulu.', 'reject');
+      try {
+        const response = await api('/api/admin/check-in', { method: 'POST', body: JSON.stringify({ ticket_code: code }) });
+        const ticket = response.ticket;
+        showScannerResult(`CHECK-IN BERHASIL\n${ticket.owner_name || '-'}\n${ticket.event_title || '-'}\n${ticket.ticket_code}`, 'success');
+        showToast('Check-in tiket berhasil.', 'success');
+      } catch (error) {
+        showScannerResult(error.message || 'QR tidak dikenal atau tidak valid.', 'reject');
+      }
+    }
+
+    async function startScannerCamera() {
+      const video = document.getElementById('scanner-video');
+      if (!video) return;
+      if (!navigator.mediaDevices?.getUserMedia) return showScannerResult('Kamera tidak tersedia. Gunakan input kode manual.', 'reject');
+      try {
+        scannerStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        video.srcObject = scannerStream;
+        await video.play();
+        document.getElementById('scanner-start').disabled = true;
+        document.getElementById('scanner-stop').disabled = false;
+        if ('BarcodeDetector' in window) {
+          scannerDetector = new BarcodeDetector({ formats: ['qr_code'] });
+          scannerLoop = window.setInterval(async () => {
+            if (!scannerDetector || video.readyState < 2) return;
+            const codes = await scannerDetector.detect(video).catch(() => []);
+            if (codes[0]?.rawValue) {
+              document.getElementById('scanner-code-input').value = codes[0].rawValue;
+              await submitScannerCode(codes[0].rawValue);
+            }
+          }, 800);
+        } else {
+          showScannerResult('Deteksi kamera otomatis tidak didukung. Gunakan kode manual.', 'reject');
+        }
+      } catch (error) { showScannerResult(error.message || 'Izin kamera ditolak.', 'reject'); }
+    }
+
+    function stopScannerCamera() {
+      if (scannerLoop) clearInterval(scannerLoop);
+      scannerLoop = null;
+      if (scannerStream) scannerStream.getTracks().forEach((track) => track.stop());
+      scannerStream = null;
+      const video = document.getElementById('scanner-video');
+      if (video) video.srcObject = null;
+      document.getElementById('scanner-start').disabled = false;
+      document.getElementById('scanner-stop').disabled = true;
+    }
+
+    document.getElementById('scanner-start')?.addEventListener('click', startScannerCamera);
+    document.getElementById('scanner-stop')?.addEventListener('click', stopScannerCamera);
+    document.getElementById('scanner-check-in')?.addEventListener('click', () => submitScannerCode());
+    document.getElementById('scanner-code-input')?.addEventListener('keydown', (event) => { if (event.key === 'Enter') submitScannerCode(); });
 
     document.getElementById('add-admin-account').addEventListener('click', () => openAdminAccountEditor('admin'));
     document.getElementById('add-buyer-account').addEventListener('click', () => openAdminAccountEditor('buyer'));
