@@ -317,6 +317,57 @@ if (!db.prepare('PRAGMA table_info(class_tickets)').all().some((column) => colum
 if (!db.prepare('PRAGMA table_info(class_tickets)').all().some((column) => column.name === 'checked_in_by')) {
   db.exec("ALTER TABLE class_tickets ADD COLUMN checked_in_by INTEGER REFERENCES users(id)");
 }
+const classTicketsReferenceLegacyOrders = db.pragma('foreign_key_list(class_tickets)').some((foreignKey) => foreignKey.table === 'pesanan_legacy');
+const notificationsReferenceLegacyOrders = db.pragma('foreign_key_list(notifications)').some((foreignKey) => foreignKey.table === 'pesanan_legacy');
+if (classTicketsReferenceLegacyOrders || notificationsReferenceLegacyOrders) {
+  const repairLegacyOrderReferences = db.transaction(() => {
+    if (classTicketsReferenceLegacyOrders) {
+      db.exec(`
+        CREATE TABLE class_tickets_repaired (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          order_id INTEGER NOT NULL REFERENCES pesanan(id) ON DELETE CASCADE,
+          event_id INTEGER NOT NULL REFERENCES events(id),
+          class_id INTEGER NOT NULL REFERENCES kelas_lomba(id),
+          ticket_no INTEGER NOT NULL,
+          ticket_code TEXT NOT NULL UNIQUE,
+          gantangan TEXT NOT NULL,
+          owner_name TEXT NOT NULL DEFAULT '',
+          created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+          checked_in_at TEXT,
+          checked_in_by INTEGER REFERENCES users(id),
+          UNIQUE (class_id, ticket_no)
+        );
+        INSERT INTO class_tickets_repaired (id, order_id, event_id, class_id, ticket_no, ticket_code, gantangan, owner_name, created_at, checked_in_at, checked_in_by)
+        SELECT id, order_id, event_id, class_id, ticket_no, ticket_code, gantangan, owner_name, created_at, checked_in_at, checked_in_by
+        FROM class_tickets;
+        DROP TABLE class_tickets;
+        ALTER TABLE class_tickets_repaired RENAME TO class_tickets;
+        CREATE INDEX idx_class_tickets_order ON class_tickets(order_id);
+      `);
+    }
+    if (notificationsReferenceLegacyOrders) {
+      db.exec(`
+        CREATE TABLE notifications_repaired (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          order_id INTEGER REFERENCES pesanan(id) ON DELETE CASCADE,
+          type TEXT NOT NULL,
+          title TEXT NOT NULL,
+          message TEXT NOT NULL,
+          is_read INTEGER NOT NULL DEFAULT 0 CHECK (is_read IN (0, 1)),
+          created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+        );
+        INSERT INTO notifications_repaired (id, user_id, order_id, type, title, message, is_read, created_at)
+        SELECT id, user_id, order_id, type, title, message, is_read, created_at
+        FROM notifications;
+        DROP TABLE notifications;
+        ALTER TABLE notifications_repaired RENAME TO notifications;
+        CREATE INDEX idx_notifications_user ON notifications(user_id, is_read, id DESC);
+      `);
+    }
+  });
+  repairLegacyOrderReferences();
+}
 db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(Date.now());
 
 const demoAccounts = [];

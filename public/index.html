@@ -538,6 +538,7 @@
     .admin-session.admin-ticket-session #view-order>.checkout-event-card{display:grid!important;position:relative!important}.admin-session.admin-ticket-session #view-order>.event-tools{display:flex!important}.admin-session.admin-ticket-session #view-order>#order-form{display:block!important}.admin-session.admin-ticket-session #view-order>.admin-event-panel{display:none!important}.admin-session.admin-ticket-session #view-order>.event-tools .event-tool-actions{display:none!important}
     .admin-session.admin-ticket-session #view-order .form-grid{display:none!important}.admin-session.admin-ticket-session #view-order .order-layout{display:block!important}.admin-session.admin-ticket-session #view-order .order-aside{position:static!important;width:min(100%,560px);margin:16px 0 0 auto}
     .admin-session.admin-ticket-session #view-order>#order-form .checkout-event-dots{position:relative;left:auto;bottom:auto;transform:none;justify-self:center;margin:0 auto 10px}
+    .admin-session.admin-ticket-session #view-order>.checkout-event-dots{position:relative;left:auto;bottom:auto;transform:none;width:max-content;margin:0 auto 10px}
     .admin-session #view-order>.checkout-event-card,.admin-session #view-order>.event-tools,.admin-session #view-order>#order-form,.admin-session #view-order>#admin-event-panel{display:none!important}
     @media(min-width:900px){
       body:has(.app-shell.admin-session){background:#faf7f7}
@@ -3068,8 +3069,7 @@
       if (customerNameField) customerNameField.hidden = isAdminTicket;
       const checkoutDots = document.getElementById('checkout-event-dots');
       const checkoutEventCard = document.getElementById('checkout-event-card');
-      const ticketTable = document.querySelector('#order-form .table-wrap');
-      if (isAdminTicket && checkoutDots && ticketTable) ticketTable.before(checkoutDots);
+      if (isAdminTicket && checkoutDots && checkoutEventCard) checkoutEventCard.after(checkoutDots);
       else if (checkoutDots && checkoutEventCard) checkoutEventCard.append(checkoutDots);
       if (updateUrl) {
         const path = getPageSlug(currentUser.role, viewName);
