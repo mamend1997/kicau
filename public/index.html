@@ -659,6 +659,14 @@
     .pending-status-content>svg{width:48px;height:48px;margin:0 auto 12px;color:#d19400;flex:none}
     .admin-session.admin-ticket-session #view-order tbody tr.highlight{color:inherit;font-weight:400}
     .admin-session.admin-ticket-session #view-order .order-aside{width:100%!important;margin:16px 0 0!important}
+    .admin-session.admin-ticket-session #view-order>.event-tools{width:100%;align-items:stretch}
+    .admin-session.admin-ticket-session #view-order>.event-tools .event-select-wrap{width:100%;max-width:none;flex:1 1 100%}
+    .admin-session.admin-ticket-session #view-order>.event-tools .event-select{width:100%}
+    .header-popover.notification-popover{overflow-x:hidden;overflow-y:auto}
+    .notification-item{display:flex!important;align-items:flex-start!important;gap:12px!important;box-sizing:border-box!important;min-width:0!important;overflow:hidden;padding:11px 10px!important}
+    .notification-item-icon{flex:0 0 34px!important;width:34px!important;height:34px!important;margin:0!important}
+    .notification-item .notification-item-copy{display:flex;flex:1 1 auto;flex-direction:column;gap:4px;min-width:0;overflow-wrap:anywhere}
+    .notification-item-copy>strong,.notification-item-copy>span,.notification-item-copy>small{grid-column:auto;min-width:0;max-width:100%;overflow-wrap:anywhere}
     .confirm-action-buttons{display:flex;width:100%;justify-content:center;gap:8px;margin-top:22px}
     .confirm-action-buttons button{min-height:38px;padding:0 14px;border:1px solid #d7c6c7;border-radius:5px;background:#fff;color:#5a4143;font-size:12px;font-weight:700;cursor:pointer}
     .confirm-action-buttons button.confirm-danger{border:0;background:linear-gradient(115deg,#c51b24,#79070d);color:#fff}
@@ -1251,7 +1259,7 @@
       const backupItems = backupStatus.slice(0, 5).map((item, index) => ({ id: 1000000000 + index, type: 'BACKUP_STATUS', title: item.success ? 'Backup berhasil' : 'Backup gagal', message: item.message || 'Status auto-backup Telegram.', created_at: item.created_at }));
       const combined = [...backupItems, ...visible].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
       document.getElementById('notification-list').innerHTML = combined.length
-        ? combined.map((item) => `<article class="notification-item ${item.id > lastSeen ? 'unread' : ''}"><span class="notification-item-icon"><i data-lucide="${notificationIcon(item.type)}"></i></span><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.message)}</span><small>${escapeHtml(new Date(item.created_at).toLocaleString('id-ID'))}</small></article>`).join('')
+        ? combined.map((item) => `<article class="notification-item ${item.id > lastSeen ? 'unread' : ''}"><span class="notification-item-icon"><i data-lucide="${notificationIcon(item.type)}"></i></span><span class="notification-item-copy"><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.message)}</span><small>${escapeHtml(new Date(item.created_at).toLocaleString('id-ID'))}</small></span></article>`).join('')
         : '<div class="notification-empty">Belum ada notifikasi.</div>';
       if (markAsRead && latestId) localStorage.setItem(readKey, String(latestId));
       if (window.lucide) lucide.createIcons();
@@ -1273,7 +1281,7 @@
       badge.hidden = unreadCount === 0;
       badge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
       const list = document.getElementById('notification-list');
-      list.innerHTML = notifications.length ? notifications.map((notification) => `<button class="notification-item ${notification.is_read ? '' : 'unread'}" type="button" data-notification-id="${notification.id}"><span class="notification-item-icon"><i data-lucide="${notificationIcon(notification.type)}"></i></span><strong>${escapeHtml(notification.title)}</strong><span>${escapeHtml(notification.message)}</span><small>${escapeHtml(new Date(notification.created_at).toLocaleString('id-ID'))}</small></button>`).join('') : '<div class="notification-empty">Belum ada notifikasi.</div>';
+      list.innerHTML = notifications.length ? notifications.map((notification) => `<button class="notification-item ${notification.is_read ? '' : 'unread'}" type="button" data-notification-id="${notification.id}"><span class="notification-item-icon"><i data-lucide="${notificationIcon(notification.type)}"></i></span><span class="notification-item-copy"><strong>${escapeHtml(notification.title)}</strong><span>${escapeHtml(notification.message)}</span><small>${escapeHtml(new Date(notification.created_at).toLocaleString('id-ID'))}</small></span></button>`).join('') : '<div class="notification-empty">Belum ada notifikasi.</div>';
       lucide.createIcons();
     }
 
@@ -3004,18 +3012,44 @@
       } catch (error) { showToast(error.message); }
     });
 
+    function getTicketClassMetadata(item) {
+      return [
+        ['Sesi', item?.sesi],
+        ['Waktu / Jadwal', item?.waktu],
+        ['Keterangan / Hadiah', item?.keterangan]
+      ].flatMap(([label, rawValue]) => {
+        const value = String(rawValue ?? '').trim();
+        return !value || /^[-–—]+$/.test(value) ? [] : [{ label, value }];
+      });
+    }
+
+    function formatTicketClassMetadataHtml(item) {
+      return getTicketClassMetadata(item).map(({ label, value }) => `<span>${label}: ${escapeHtml(value)}</span>`).join('<br>');
+    }
+
+    function formatTicketClassMetadataText(item) {
+      return getTicketClassMetadata(item).map(({ label, value }) => `${label}: ${value}`);
+    }
+
     function printReceipt(order) {
       const printWindow = window.open('', '_blank');
       if (!printWindow) return showToast('Izinkan pop-up untuk mencetak kuitansi.', 'warning');
-      const slotRows = (order.detail_items || []).flatMap((item) => (item.slots || []).map((slot) => `<tr><td>${escapeHtml(slot.slot)}</td><td>${escapeHtml(slot.nama_pemilik || '-')}</td><td>${escapeHtml(item.jenis_burung)} · ${escapeHtml(item.kelas)} · G${escapeHtml(item.gantangan)}</td><td>${escapeHtml(slot.nomor_wa || '-')}</td><td>${escapeHtml(slot.keterangan || '-')}</td><td>${formatRupiah(item.harga)}</td></tr>`)).join('');
+      const slotRows = (order.detail_items || []).flatMap((item) => {
+        const metadata = formatTicketClassMetadataHtml(item);
+        return (item.slots || []).map((slot) => `<tr><td>${escapeHtml(slot.slot)}</td><td>${escapeHtml(slot.nama_pemilik || '-')}</td><td>${escapeHtml(item.jenis_burung)} · ${escapeHtml(item.kelas)} · G${escapeHtml(item.gantangan)}${metadata ? `<br><small>${metadata}</small>` : ''}</td><td>${escapeHtml(slot.nomor_wa || '-')}</td><td>${escapeHtml(slot.keterangan || '-')}</td><td>${formatRupiah(item.harga)}</td></tr>`);
+      }).join('');
       const method = order.metode_pembayaran === 'bank' ? 'Transfer BRI' : order.metode_pembayaran === 'qris' ? 'QRIS' : order.metode_pembayaran === 'gateway' ? 'Payment Gateway' : (order.metode_pembayaran || '-');
       printWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Kuitansi ${escapeHtml(order.kode_urut)}</title><style>body{font:13px Arial,sans-serif;color:#1f2937;padding:28px}main{max-width:760px;margin:auto;border:1px solid #ddd;border-radius:10px;padding:22px}.brand{color:#8e0b10;font-size:22px;font-weight:800}.head{display:flex;justify-content:space-between;border-bottom:2px solid #8e0b10;padding-bottom:12px}.meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}.meta div{padding:9px;background:#f8fafc;border-radius:6px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{text-align:left;padding:8px;border:1px solid #ddd;font-size:12px}th{background:#991b1b;color:#fff}.total{text-align:right;font-size:20px;font-weight:800;margin-top:16px}@media print{body{padding:0}main{border:0}}</style></head><body><main><div class="head"><div><div class="brand">RMC ARENA</div><div>KUITANSI PEMBAYARAN</div></div><div><b>${escapeHtml(order.kode_urut)}</b><br>${escapeHtml(new Date(order.created_at.replace(' ', 'T')).toLocaleString('id-ID'))}</div></div><div class="meta"><div><small>Event</small><br><b>${escapeHtml(order.event_title)}</b></div><div><small>Status</small><br><b>${escapeHtml(order.status_bayar)}</b></div><div><small>Pemesan</small><br><b>${escapeHtml(order.nama_pemesan)}</b></div><div><small>Metode Pembayaran</small><br><b>${escapeHtml(method)}</b></div></div><table><thead><tr><th>Slot</th><th>Nama Pemilik</th><th>Kelas / Gantangan</th><th>Nomor WA</th><th>Keterangan</th><th>Harga</th></tr></thead><tbody>${slotRows}</tbody></table><div class="total">Total: ${formatRupiah(order.total_bayar)}</div></main><script>window.onload=()=>window.print()<\/script></body></html>`);
       printWindow.document.close();
     }
 
     function ticketSummary(order) {
-      const slotLines = order.detail_items.flatMap((item) => (item.slots || []).map((slot) => `Slot ${safeNumber(slot.slot)}: ${item.jenis_burung} - ${item.kelas} (${item.gantangan}) | ${slot.nama_pemilik || '-'}${slot.nomor_wa ? ` | WA ${slot.nomor_wa}` : ''}${slot.keterangan ? ` | ${slot.keterangan}` : ''}`));
-      return [`RMC ARENA | E-TIKET`, `Event: ${order.event_title}`, `Kode: ${order.kode_urut}`, `Nama pemesan: ${order.nama_pemesan}`, order.afiliasi ? `BC/SF: ${order.afiliasi}` : '', order.ticket_numbers?.length ? `Nomor tiket: ${order.ticket_numbers.map((ticket) => `${ticket.ticket_code} (${ticket.owner_name || '-'})`).join(', ')}` : '', '', ...slotLines, '', `Jumlah tiket: ${safeNumber(order.total_tiket)}`, `Total: ${formatRupiah(order.total_bayar)}`, `Status: ${order.status_bayar}`].filter(Boolean).join('\n');
+      const itemLines = order.detail_items.flatMap((item) => [
+        `${item.jenis_burung} - ${item.kelas} (${item.gantangan})`,
+        ...formatTicketClassMetadataText(item),
+        ...(item.slots || []).map((slot) => `Slot ${safeNumber(slot.slot)}: ${slot.nama_pemilik || '-'}${slot.nomor_wa ? ` | WA ${slot.nomor_wa}` : ''}${slot.keterangan ? ` | ${slot.keterangan}` : ''}`)
+      ]);
+      return [`RMC ARENA | E-TIKET`, `Event: ${order.event_title}`, `Kode: ${order.kode_urut}`, `Nama pemesan: ${order.nama_pemesan}`, order.afiliasi ? `BC/SF: ${order.afiliasi}` : '', order.ticket_numbers?.length ? `Nomor tiket: ${order.ticket_numbers.map((ticket) => `${ticket.ticket_code} (${ticket.owner_name || '-'})`).join(', ')}` : '', '', ...itemLines, '', `Jumlah tiket: ${safeNumber(order.total_tiket)}`, `Total: ${formatRupiah(order.total_bayar)}`, `Status: ${order.status_bayar}`].filter(Boolean).join('\n');
     }
 
     function printOwnerQRMenu(order) {
@@ -3040,7 +3074,8 @@
       if (!printWindow) return showToast('Izinkan pop-up untuk mencetak e-tiket.');
       const itemRows = order.detail_items.map((item) => {
         const ownerNames = (item.slots || []).map((slot) => `Slot ${safeNumber(slot.slot)}: ${escapeHtml(slot.nama_pemilik || '-')}${slot.nomor_wa ? ` · WA ${escapeHtml(slot.nomor_wa)}` : ''}${slot.keterangan ? ` · ${escapeHtml(slot.keterangan)}` : ''}`).join('<br>');
-        return `<tr><td>${escapeHtml(item.jenis_burung)} · ${escapeHtml(item.kelas)}<br><small>${ownerNames}</small></td><td>${escapeHtml(item.gantangan)}</td><td>${safeNumber(item.quantity)}</td><td>${formatRupiah(item.subtotal)}</td></tr>`;
+        const metadata = formatTicketClassMetadataHtml(item);
+        return `<tr><td>${escapeHtml(item.jenis_burung)} · ${escapeHtml(item.kelas)}${metadata ? `<br><small>${metadata}</small>` : ''}<br><small>${ownerNames}</small></td><td>${escapeHtml(item.gantangan)}</td><td>${safeNumber(item.quantity)}</td><td>${formatRupiah(item.subtotal)}</td></tr>`;
       }).join('');
       const ticketCodes = (order.ticket_numbers || []).map((ticket) => ticket.ticket_code).join(', ');
       const barcodeValue = encodeURIComponent(ticketCodes || order.kode_urut);
