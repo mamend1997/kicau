@@ -338,7 +338,7 @@
     .contact-social-letter{font-size:21px;font-weight:800;line-height:1}
     .account-profile{display:grid;grid-template-columns:180px minmax(0,1fr);gap:22px;align-items:center;max-width:760px;margin:0 auto;padding:12px 0 36px;color:#1b2233}
     .account-profile-avatar{width:180px!important;height:180px!important;border:2px solid #e6d7d7;border-radius:16px!important;background:#f4eeee;color:#8f0b0d}
-    .account-profile-avatar img{border-radius:14px}.account-address-field{grid-column:1/-1;width:100%}.account-address-field textarea{width:100%!important}.account-secret-input{position:relative}.account-secret-input input{width:100%!important;padding-right:42px!important}.account-secret-input button{position:absolute;right:5px;top:50%;width:34px;height:34px;border:0;border-radius:6px;background:transparent;color:#7a6668;display:grid;place-items:center;transform:translateY(-50%);cursor:pointer}.account-secret-input button svg{width:18px;height:18px}.account-profile-avatar svg{width:56px;height:56px}.profile-menu-action{cursor:pointer!important;pointer-events:auto!important}.account-profile .profile-menu-action{position:relative;z-index:2;min-height:42px}
+    .account-profile-avatar img{border-radius:14px}.event-crop-dialog{width:min(94vw,760px)!important}.event-crop-content{padding:14px}.event-crop-content canvas{display:block;width:100%;aspect-ratio:16/9;height:auto;border:1px solid #ddd;border-radius:10px;background:#111827}.event-crop-zoom{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:8px;margin-top:10px;font-size:12px;font-weight:700}.event-banner-field{display:grid;gap:6px;margin-top:14px}.event-banner-field input{width:100%;min-height:42px;border:1px solid #d6d3d1;border-radius:10px;padding:6px}.event-banner-field small{color:#777;font-size:11px}.event-banner-preview{margin-top:10px}.event-banner-preview img{display:block;width:min(100%,480px);aspect-ratio:16/9;object-fit:cover;border:1px solid #e5dedb;border-radius:10px}.account-address-field{grid-column:1/-1;width:100%}.account-address-field textarea{width:100%!important;min-height:88px!important;border:1px solid #d6d3d1!important;border-radius:12px!important;padding:10px 14px!important;resize:vertical;font:inherit}.account-secret-input{position:relative}.account-secret-input input{width:100%!important;padding-right:42px!important}.account-secret-input button{position:absolute;right:5px;top:50%;width:34px;height:34px;border:0;border-radius:6px;background:transparent;color:#7a6668;display:grid;place-items:center;transform:translateY(-50%);cursor:pointer}.account-secret-input button svg{width:18px;height:18px}.account-profile-avatar svg{width:56px;height:56px}.profile-menu-action{cursor:pointer!important;pointer-events:auto!important}.account-profile .profile-menu-action{position:relative;z-index:2;min-height:42px}
     .account-profile-avatar{width:88px;height:88px;border:2px solid #e6d7d7;background:#f4eeee;color:#8f0b0d}
     .account-profile-avatar svg{width:34px;height:34px}
     .account-profile h1{font-size:25px;line-height:1.25;margin:0 0 18px;font-weight:800}
@@ -619,6 +619,7 @@
       .admin-primary-button,.admin-danger-button,.admin-text-button{min-height:40px!important}
     }
     @media(prefers-reduced-motion:reduce){#top-loading-bar,.view.page-enter,.admin-session .content-panel.page-enter,.event-page-class-row.is-new,.class-management-row.is-new{animation:none!important;transition:none!important}}
+    .app-shell.admin-session dialog[open]{animation:adminModalZoomIn 260ms cubic-bezier(.16,1,.3,1) both}.app-shell.admin-session dialog.is-closing{animation:adminModalZoomOut 220ms ease both}@keyframes adminModalZoomIn{from{opacity:0;transform:scale(.94) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}@keyframes adminModalZoomOut{from{opacity:1;transform:scale(1) translateY(0)}to{opacity:0;transform:scale(.96) translateY(6px)}}.app-shell.admin-session table th{text-align:center!important;font-weight:700!important}
     #classes-body td.col-price,#classes-body td.col-total{padding:2px 6px!important;overflow:hidden!important;text-align:right!important}
     #classes-body td.col-price .rupiah-cell,#classes-body td.col-total .rupiah-cell{display:flex!important;align-items:center!important;justify-content:space-between!important;width:100%!important;gap:6px!important;font-variant-numeric:tabular-nums}
     #classes-body td.col-price .rupiah-prefix,#classes-body td.col-total .rupiah-prefix{flex:none!important;text-align:left!important}
@@ -759,7 +760,7 @@
         <div class="admin-account-page admin-event-form-page">
           <div class="admin-page-heading"><div><h1>Tambah Event</h1><p>Isi informasi kegiatan dan daftar kelas beserta kuotanya.</p></div><button class="admin-text-button" type="button" data-back-events><i data-lucide="arrow-left"></i>Kembali ke Event</button></div>
           <form id="new-event-page-form">
-            <section class="content-panel admin-event-details-form"><h2>Informasi Kegiatan</h2><label><span>Nama Kegiatan</span><input name="title" maxlength="140" required></label><div class="event-input-grid"><label><span>Tanggal Pelaksanaan</span><input name="event_date" type="date" required></label><label><span>Lokasi Kegiatan</span><input name="location" maxlength="220" required></label></div></section>
+            <section class="content-panel admin-event-details-form"><h2>Informasi Kegiatan</h2><label><span>Nama Kegiatan</span><input name="title" maxlength="140" required></label><div class="event-input-grid"><label><span>Tanggal Pelaksanaan</span><input name="event_date" type="date" required></label><label><span>Lokasi Kegiatan</span><input name="location" maxlength="220" required></label></div><label class="event-banner-field"><span>Upload Banner Event</span><input id="event-page-banner-input" type="file" accept="image/jpeg,image/png,image/webp"><small>Bentuk banner 16:9. Gambar akan dibuka untuk crop.</small></label><div class="event-banner-preview"><img id="event-page-banner-preview" alt="Pratinjau banner event" hidden></div></section>
             <section class="content-panel admin-event-classes-form"><div class="event-classes-head"><h2>Daftar Kelas dan Kuota</h2><button class="admin-primary-button" id="event-page-add-class" type="button"><i data-lucide="plus"></i>Tambah Kelas</button></div><div id="event-page-class-rows"></div><p class="master-data-hint" id="event-master-data-hint" hidden><span>Tambahkan pilihan terlebih dahulu di menu Master Data.</span><button class="admin-text-button" data-go-master-data type="button">Buka Master Data</button></p></section>
             <div class="event-page-actions"><button class="admin-primary-button" type="submit"><i data-lucide="save"></i>Simpan Event</button></div>
           </form>
@@ -835,6 +836,7 @@
         <div class="dialog-actions"><button class="dialog-cancel" id="cancel-event-dialog" type="button">Batal</button><button class="dialog-save" type="submit">Simpan & Aktifkan</button></div>
       </form>
     </dialog>
+    <dialog class="event-dialog event-crop-dialog" id="event-banner-crop-dialog"><div class="dialog-head"><div class="dialog-title">Crop Banner Event</div><button class="dialog-close" id="close-event-banner-crop" type="button" aria-label="Tutup"><i data-lucide="x"></i></button></div><div class="event-crop-content"><canvas id="event-banner-crop-canvas" width="960" height="540" aria-label="Pratinjau crop banner"></canvas><label class="event-crop-zoom"><span>Perbesar</span><input id="event-banner-crop-zoom" type="range" min="1" max="3" step="0.01" value="1"></label></div><div class="dialog-actions"><button class="dialog-cancel" id="cancel-event-banner-crop" type="button">Batal</button><button class="dialog-save" id="apply-event-banner-crop" type="button">Gunakan Banner</button></div></dialog>
     <dialog class="event-dialog" id="user-manager-dialog"><form><div class="dialog-head"><div class="dialog-title">Akun Pembeli</div><button class="dialog-close" id="close-user-manager" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div id="user-management-list"></div></form></dialog>
     <dialog class="event-dialog" id="admin-account-dialog"><form id="admin-account-form"><div class="dialog-head"><div class="dialog-title" id="admin-account-dialog-title">Tambah Akun</div><button class="dialog-close" id="close-admin-account-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><label class="dialog-field"><span>Nama Lengkap</span><input id="admin-account-name" maxlength="120" required></label><div id="admin-account-admin-fields"><label class="dialog-field"><span>Username</span><input id="admin-account-username" maxlength="120" autocomplete="off"></label><label class="dialog-field account-password-field"><span>Kata Sandi</span><div class="account-secret-input"><input id="admin-account-password" type="password" minlength="8" maxlength="128" autocomplete="new-password"><button type="button" data-toggle-account-secret="admin-account-password" aria-label="Tampilkan kata sandi"><i data-lucide="eye"></i></button></div></label></div><div id="admin-account-buyer-fields" hidden><label class="dialog-field"><span>Nomor WA (+62)</span><input id="admin-account-phone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="24"></label><label class="dialog-field account-address-field"><span>Alamat</span><textarea id="admin-account-address" maxlength="240"></textarea></label><label class="dialog-field account-pin-field" id="admin-account-pin-field"><span>PIN (4-6 angka)</span><div class="account-secret-input"><input id="admin-account-pin" inputmode="numeric" pattern="[0-9]*" type="password" minlength="4" maxlength="6"><button type="button" data-toggle-account-secret="admin-account-pin" aria-label="Tampilkan PIN"><i data-lucide="eye"></i></button></div></label></div><div class="auth-error" id="admin-account-error" aria-live="polite"></div><div class="dialog-actions"><button class="dialog-cancel" id="cancel-admin-account-dialog" type="button">Batal</button><button class="dialog-save" id="save-admin-account" type="submit">Simpan</button></div></form></dialog>
   </div>
@@ -922,6 +924,9 @@
     let paymentMethods = null;
     let eventTransitionLock = false;
     let pendingProfilePhoto = '';
+    let pendingEventBanner = '';
+    let cropSourceImage = null;
+    let cropPosition = { x: 0, y: 0 };
     let toastTimer;
     const buyerPageRoutes = {
       '/beranda': { view: 'home' },
@@ -1007,6 +1012,12 @@
       setTimeout(() => { if (toast.open) toast.close(); toast.classList.remove('is-leaving'); }, 220);
     });
 
+    function closeAdminDialog(dialog) {
+      if (!dialog?.open || dialog.classList.contains('is-closing')) return;
+      dialog.classList.add('is-closing');
+      setTimeout(() => { dialog.classList.remove('is-closing'); dialog.close(); }, 220);
+    }
+
     function confirmAction(title, message, confirmLabel = 'Lanjutkan') {
       const dialog = document.getElementById('confirm-action-dialog');
       document.getElementById('confirm-action-title').textContent = title;
@@ -1018,8 +1029,16 @@
         dialog.showModal();
       });
     }
-    document.getElementById('cancel-action-confirm').addEventListener('click', () => document.getElementById('confirm-action-dialog').close('cancel'));
-    document.getElementById('accept-action-confirm').addEventListener('click', () => document.getElementById('confirm-action-dialog').close('confirm'));
+    document.getElementById('cancel-action-confirm').addEventListener('click', () => {
+      const dialog = document.getElementById('confirm-action-dialog');
+      closeAdminDialog(dialog);
+      setTimeout(() => { if (dialog.open) dialog.close('cancel'); }, 220);
+    });
+    document.getElementById('accept-action-confirm').addEventListener('click', () => {
+      const dialog = document.getElementById('confirm-action-dialog');
+      closeAdminDialog(dialog);
+      setTimeout(() => { if (dialog.open) dialog.close('confirm'); }, 220);
+    });
 
     let loadingRequests = 0;
     let loadingTimer = null;
@@ -1334,6 +1353,12 @@
         form.elements.title.value = eventItem.title;
         form.elements.event_date.value = eventItem.event_date;
         form.elements.location.value = eventItem.location;
+        pendingEventBanner = eventItem.banner_data || '';
+        const preview = document.getElementById('event-page-banner-preview');
+        if (preview) {
+          preview.src = pendingEventBanner;
+          preview.hidden = !pendingEventBanner;
+        }
         title.textContent = 'Edit Event';
         subtitle.textContent = 'Perbarui informasi kegiatan, kelas, harga, dan kuota.';
         submit.innerHTML = '<i data-lucide="save"></i>Simpan Perubahan';
@@ -1489,7 +1514,7 @@
       });
       submit.disabled = true;
       try {
-        const eventDetails = { title: formData.get('title').trim(), event_date: formData.get('event_date'), location: formData.get('location').trim(), classes: eventClasses };
+        const eventDetails = { title: formData.get('title').trim(), event_date: formData.get('event_date'), location: formData.get('location').trim(), banner_data: pendingEventBanner, classes: eventClasses };
         const result = eventFormMode === 'edit'
           ? await api(`/api/events/${eventFormEventId}`, { method: 'PATCH', body: JSON.stringify(eventDetails) })
           : await api('/api/events', { method: 'POST', body: JSON.stringify(eventDetails) });
@@ -1510,7 +1535,8 @@
         const finished = isEventFinished(event);
         const title = escapeHtml(event.title);
         const location = escapeHtml(event.location);
-        return `<button class="home-event-card ${finished ? 'is-finished' : ''}" type="button" data-home-event-id="${event.id}" data-event-finished="${finished}" style="--card-delay:${Math.min(index * 70, 490)}ms" aria-label="${finished ? 'Lihat event selesai' : 'Pilih event'} ${escapeHtml(event.title)}"><img src="/event-poster.png" alt="Poster ${escapeHtml(event.title)}">${finished ? '<span class="home-event-status">SELESAI</span>' : ''}<span class="home-event-info"><span class="home-event-marquee" data-marquee><span class="seamless-track" data-marquee-track><strong class="home-event-title">${title}</strong><strong class="home-event-title marquee-copy" aria-hidden="true">${title}</strong></span></span><span class="home-event-meta"><i data-lucide="calendar-days"></i><span>${escapeHtml(formatEventDate(event.event_date))}</span></span><span class="home-event-meta"><i data-lucide="map-pin"></i><span class="home-event-marquee-location" data-marquee-location><span class="seamless-track" data-marquee-track><span>${location}</span><span class="marquee-copy" aria-hidden="true">${location}</span></span></span></span></span></button>`;
+        const banner = event.banner_data || '/event-poster.png';
+        return `<button class="home-event-card ${finished ? 'is-finished' : ''}" type="button" data-home-event-id="${event.id}" data-event-finished="${finished}" style="--card-delay:${Math.min(index * 70, 490)}ms" aria-label="${finished ? 'Lihat event selesai' : 'Pilih event'} ${escapeHtml(event.title)}"><img src="${escapeHtml(banner)}" alt="Banner ${escapeHtml(event.title)}">${finished ? '<span class="home-event-status">SELESAI</span>' : ''}<span class="home-event-info"><span class="home-event-marquee" data-marquee><span class="seamless-track" data-marquee-track><strong class="home-event-title">${title}</strong><strong class="home-event-title marquee-copy" aria-hidden="true">${title}</strong></span></span><span class="home-event-meta"><i data-lucide="calendar-days"></i><span>${escapeHtml(formatEventDate(event.event_date))}</span></span><span class="home-event-meta"><i data-lucide="map-pin"></i><span class="home-event-marquee-location" data-marquee-location><span class="seamless-track" data-marquee-track><span>${location}</span><span class="marquee-copy" aria-hidden="true">${location}</span></span></span></span></span></button>`;
       }).join('');
       grid.querySelectorAll('.home-event-card').forEach((card) => {
         card.addEventListener('animationend', () => {
@@ -2664,6 +2690,12 @@
       const maxTicketsInput = form.querySelector('[name="max_tickets_per_order"]');
       const holdMinutesInput = form.querySelector('[name="hold_minutes"]');
       const submit = form.querySelector('[type="submit"]');
+      pendingEventBanner = mode === 'edit' || mode === 'duplicate' ? (sourceEvent.banner_data || '') : '';
+      const preview = document.getElementById('event-page-banner-preview');
+      if (preview) {
+        preview.src = pendingEventBanner;
+        preview.hidden = !pendingEventBanner;
+      }
       document.querySelector('#event-dialog .dialog-title').textContent = mode === 'edit' ? 'Edit Event' : mode === 'duplicate' ? 'Duplikasi Event' : 'Tambah Event';
       submit.textContent = mode === 'edit' ? 'Simpan Perubahan' : mode === 'duplicate' ? 'Buat Salinan' : 'Simpan & Aktifkan';
       classEditor.hidden = mode !== 'create';
@@ -2681,6 +2713,65 @@
       eventDialog.showModal();
       lucide.createIcons();
     }
+    function drawEventBannerCrop() {
+      const canvas = document.getElementById('event-banner-crop-canvas');
+      if (!canvas || !cropSourceImage) return;
+      const ctx = canvas.getContext('2d');
+      const width = canvas.width;
+      const height = canvas.height;
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(0, 0, width, height);
+      const zoom = Number(document.getElementById('event-banner-crop-zoom')?.value || 1);
+      const scale = Math.max(width / cropSourceImage.naturalWidth, height / cropSourceImage.naturalHeight) * zoom;
+      const drawWidth = cropSourceImage.naturalWidth * scale;
+      const drawHeight = cropSourceImage.naturalHeight * scale;
+      ctx.drawImage(cropSourceImage, cropPosition.x + (width - drawWidth) / 2, cropPosition.y + (height - drawHeight) / 2, drawWidth, drawHeight);
+    }
+
+    document.getElementById('event-page-banner-input')?.addEventListener('change', (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
+        showToast('Pilih gambar JPG, PNG, atau WebP maksimal 8 MB.', 'warning');
+        event.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const image = new Image();
+        image.onload = () => {
+          cropSourceImage = image;
+          cropPosition = { x: 0, y: 0 };
+          document.getElementById('event-banner-crop-zoom').value = '1';
+          drawEventBannerCrop();
+          const cropDialog = document.getElementById('event-banner-crop-dialog');
+          cropDialog.classList.remove('is-closing');
+          if (!cropDialog.open) cropDialog.showModal();
+        };
+        image.src = String(reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('event-banner-crop-zoom')?.addEventListener('input', drawEventBannerCrop);
+    const cropCanvas = document.getElementById('event-banner-crop-canvas');
+    let cropDragging = false;
+    let cropStart = null;
+    cropCanvas?.addEventListener('pointerdown', (event) => { cropDragging = true; cropStart = { x: event.clientX - cropPosition.x, y: event.clientY - cropPosition.y }; cropCanvas.setPointerCapture(event.pointerId); });
+    cropCanvas?.addEventListener('pointermove', (event) => { if (!cropDragging) return; cropPosition = { x: event.clientX - cropStart.x, y: event.clientY - cropStart.y }; drawEventBannerCrop(); });
+    cropCanvas?.addEventListener('pointerup', () => { cropDragging = false; });
+    document.getElementById('apply-event-banner-crop')?.addEventListener('click', () => {
+      drawEventBannerCrop();
+      const canvas = document.getElementById('event-banner-crop-canvas');
+      pendingEventBanner = canvas.toDataURL('image/webp', 0.86);
+      const preview = document.getElementById('event-page-banner-preview');
+      preview.src = pendingEventBanner;
+      preview.hidden = false;
+      closeAdminDialog(document.getElementById('event-banner-crop-dialog'));
+    });
+    document.getElementById('close-event-banner-crop')?.addEventListener('click', () => closeAdminDialog(document.getElementById('event-banner-crop-dialog')));
+    document.getElementById('cancel-event-banner-crop')?.addEventListener('click', () => closeAdminDialog(document.getElementById('event-banner-crop-dialog')));
+
     document.getElementById('add-event-top').addEventListener('click', openNewEventPage);
     document.getElementById('dashboard-create-event').addEventListener('click', openNewEventPage);
     document.getElementById('add-event-list').addEventListener('click', openNewEventPage);
@@ -2711,7 +2802,7 @@
       const saveButton = form.querySelector('[type="submit"]');
       saveButton.disabled = true;
       try {
-        const eventDetails = { title: formData.get('title'), event_date: formData.get('event_date'), location: formData.get('location'), max_tickets_per_order: Number(formData.get('max_tickets_per_order')), hold_minutes: Number(formData.get('hold_minutes')) };
+        const eventDetails = { title: formData.get('title'), event_date: formData.get('event_date'), location: formData.get('location'), banner_data: pendingEventBanner, max_tickets_per_order: Number(formData.get('max_tickets_per_order')), hold_minutes: Number(formData.get('hold_minutes')) };
         if (eventDialogMode === 'create') {
           await api('/api/events', { method: 'POST', body: JSON.stringify({ ...eventDetails, classes: eventClasses }) });
         } else if (eventDialogMode === 'edit') {

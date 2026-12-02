@@ -96,6 +96,7 @@ const eventColumns = db.prepare('PRAGMA table_info(events)').all();
 if (!eventColumns.some((column) => column.name === 'is_archived')) db.exec('ALTER TABLE events ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0 CHECK (is_archived IN (0, 1))');
 if (!eventColumns.some((column) => column.name === 'max_tickets_per_order')) db.exec('ALTER TABLE events ADD COLUMN max_tickets_per_order INTEGER NOT NULL DEFAULT 99');
 if (!eventColumns.some((column) => column.name === 'hold_minutes')) db.exec('ALTER TABLE events ADD COLUMN hold_minutes INTEGER NOT NULL DEFAULT 1440');
+if (!eventColumns.some((column) => column.name === 'banner_data')) db.exec("ALTER TABLE events ADD COLUMN banner_data TEXT NOT NULL DEFAULT ''");
 
 let defaultEvent = db.prepare('SELECT * FROM events ORDER BY id LIMIT 1').get();
 if (!defaultEvent) {
@@ -923,6 +924,8 @@ app.post('/api/events', requireRole('admin'), (req, res) => {
   const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
   const eventDate = typeof req.body.event_date === 'string' ? req.body.event_date.trim() : '';
   const location = typeof req.body.location === 'string' ? req.body.location.trim() : '';
+  const bannerData = typeof req.body.banner_data === 'string' ? req.body.banner_data : '';
+  if (bannerData && (!/^data:image\/webp;base64,/i.test(bannerData) || bannerData.length > 3_000_000)) return res.status(400).json({ error: 'Banner event tidak valid atau terlalu besar.' });
   const classes = req.body.classes;
   const maxTickets = Number(req.body.max_tickets_per_order ?? 99);
   const holdMinutes = Number(req.body.hold_minutes ?? 1440);
@@ -956,9 +959,9 @@ app.post('/api/events', requireRole('admin'), (req, res) => {
   try {
     const createEvent = db.transaction(() => {
       const eventResult = db.prepare(`
-        INSERT INTO events (title, event_date, location, is_active, is_archived, max_tickets_per_order, hold_minutes)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-      `).run(title, eventDate, location, initialActive, isPastEvent ? 1 : 0, maxTickets, holdMinutes);
+        INSERT INTO events (title, event_date, location, is_active, is_archived, max_tickets_per_order, hold_minutes, banner_data)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(title, eventDate, location, initialActive, isPastEvent ? 1 : 0, maxTickets, holdMinutes, bannerData);
       const insertClass = db.prepare(`
         INSERT INTO kelas_lomba (event_id, no_urut, jenis_burung, kelas, harga, gantangan, kuota_total, kuota_tersisa, is_highlight)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -982,6 +985,7 @@ app.post('/api/events/:id/duplicate', requireRole('admin'), (req, res) => {
   const title = typeof req.body.title === 'string' && req.body.title.trim() ? req.body.title.trim() : `${source.title} - Salinan`;
   const eventDate = typeof req.body.event_date === 'string' && req.body.event_date ? req.body.event_date : source.event_date;
   const location = typeof req.body.location === 'string' && req.body.location.trim() ? req.body.location.trim() : source.location;
+  const bannerData = typeof req.body.banner_data === 'string' ? req.body.banner_data : (source.banner_data || '');
   const maxTickets = Number(req.body.max_tickets_per_order ?? source.max_tickets_per_order);
   const holdMinutes = Number(req.body.hold_minutes ?? source.hold_minutes);
   if (title.length > 140 || !/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || !location || location.length > 220 || !Number.isSafeInteger(maxTickets) || maxTickets < 1 || maxTickets > 999 || !Number.isSafeInteger(holdMinutes) || holdMinutes < 5 || holdMinutes > 10080) {
@@ -993,9 +997,9 @@ app.post('/api/events/:id/duplicate', requireRole('admin'), (req, res) => {
   const duplicate = db.transaction(() => {
     const classes = db.prepare('SELECT * FROM kelas_lomba WHERE event_id = ? ORDER BY no_urut').all(sourceId);
     const result = db.prepare(`
-      INSERT INTO events (title, event_date, location, is_active, is_archived, max_tickets_per_order, hold_minutes)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run(title, eventDate, location, duplicateStatus === 'ACTIVE' && !isPastEvent ? 1 : 0, isPastEvent ? 1 : 0, maxTickets, holdMinutes);
+      INSERT INTO events (title, event_date, location, is_active, is_archived, max_tickets_per_order, hold_minutes, banner_data)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(title, eventDate, location, duplicateStatus === 'ACTIVE' && !isPastEvent ? 1 : 0, isPastEvent ? 1 : 0, maxTickets, holdMinutes, bannerData);
     const insertClass = db.prepare(`
       INSERT INTO kelas_lomba (event_id, no_urut, jenis_burung, kelas, harga, gantangan, kuota_total, kuota_tersisa, is_highlight)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -1015,6 +1019,8 @@ app.patch('/api/events/:id', requireRole('admin'), (req, res) => {
   const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
   const eventDate = typeof req.body.event_date === 'string' ? req.body.event_date.trim() : '';
   const location = typeof req.body.location === 'string' ? req.body.location.trim() : '';
+  const bannerData = typeof req.body.banner_data === 'string' ? req.body.banner_data : null;
+  if (bannerData && (!/^data:image\/webp;base64,/i.test(bannerData) || bannerData.length > 3_000_000)) return res.status(400).json({ error: 'Banner event tidak valid atau terlalu besar.' });
   const currentEvent = db.prepare('SELECT * FROM events WHERE id = ?').get(eventId);
   if (!currentEvent) return res.status(404).json({ error: 'Event tidak ditemukan.' });
   const maxTickets = Number(req.body.max_tickets_per_order ?? currentEvent.max_tickets_per_order);
@@ -1058,8 +1064,13 @@ app.patch('/api/events/:id', requireRole('admin'), (req, res) => {
   }
   const before = { title: currentEvent.title, event_date: currentEvent.event_date, location: currentEvent.location, max_tickets_per_order: currentEvent.max_tickets_per_order, hold_minutes: currentEvent.hold_minutes };
   const updateEvent = db.transaction(() => {
-    db.prepare('UPDATE events SET title = ?, event_date = ?, location = ?, max_tickets_per_order = ?, hold_minutes = ? WHERE id = ?')
-      .run(title, eventDate, location, maxTickets, holdMinutes, eventId);
+    if (bannerData !== null) {
+      db.prepare('UPDATE events SET title = ?, event_date = ?, location = ?, max_tickets_per_order = ?, hold_minutes = ?, banner_data = ? WHERE id = ?')
+        .run(title, eventDate, location, maxTickets, holdMinutes, bannerData, eventId);
+    } else {
+      db.prepare('UPDATE events SET title = ?, event_date = ?, location = ?, max_tickets_per_order = ?, hold_minutes = ? WHERE id = ?')
+        .run(title, eventDate, location, maxTickets, holdMinutes, eventId);
+    }
     if (classRows !== undefined) {
       for (const item of currentClasses.filter((entry) => !retainedIds.has(entry.id))) {
         db.prepare('DELETE FROM kelas_lomba WHERE id = ?').run(item.id);
