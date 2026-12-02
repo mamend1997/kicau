@@ -80,7 +80,7 @@
     .buyer-checkout .form-ribbon,.buyer-checkout #event-title,.buyer-checkout .event-meta,.buyer-checkout .home-search-panel{display:none}
     .buyer-checkout main{padding:24px 4.7% 34px}
     .checkout-event-card{display:grid;grid-template-columns:42% 1fr;min-height:255px;overflow:hidden;margin:18px 0 38px;border-radius:22px;background:linear-gradient(105deg,#72090b,#bd1017);color:white}
-    .checkout-event-card{overflow:hidden}.checkout-photo-arrow{position:absolute;z-index:6;top:50%;width:38px;height:38px;border:1px solid #fff9;border-radius:50%;background:#111827cc;color:#fff;display:grid;place-items:center;transform:translateY(-50%);cursor:pointer}.checkout-photo-arrow svg{width:21px;height:21px}.checkout-photo-prev{left:10px}.checkout-photo-next{left:calc(42% - 48px)}
+    .checkout-event-card{overflow:hidden}.checkout-photo-arrow{display:none!important}
     .checkout-event-card>img{display:block;width:100%;height:auto;min-height:255px;aspect-ratio:16/9;object-fit:cover;object-position:center;transition:transform 500ms ease-in-out,opacity 500ms ease-in-out}
     .buyer-checkout .checkout-event-card{position:relative}
     .checkout-event-arrow{position:absolute;z-index:3;top:50%;width:40px;height:40px;display:grid;place-items:center;border:1px solid #ffffffa6;border-radius:50%;background:#1b1b1bc9;color:#fff;box-shadow:0 2px 7px #0005;transform:translateY(-50%);cursor:pointer;transition:background .18s,transform .18s}
@@ -702,7 +702,6 @@
     <section class="header-popover notification-popover" id="notification-dropdown" hidden><div class="notification-popover-head"><div class="popover-title">Notifikasi</div><div><button type="button" id="mark-notifications-read">Tandai semua dibaca</button><button type="button" id="clear-notifications">Bersihkan</button></div></div><div id="notification-list"></div></section>
     <dialog class="logout-dialog" id="logout-confirm-dialog"><div class="logout-dialog-content"><i data-lucide="log-out"></i><h2>Keluar dari akun?</h2><p>Sesi akan diakhiri di perangkat ini.</p><div><button id="cancel-logout" type="button">Batal</button><button id="confirm-logout" type="button">Keluar</button></div></div></dialog>
     <dialog class="confirm-action-dialog" id="confirm-action-dialog"><div class="confirm-action-content"><i data-lucide="triangle-alert"></i><h2 id="confirm-action-title">Konfirmasi</h2><p id="confirm-action-message"></p><div class="confirm-action-buttons"><button id="cancel-action-confirm" type="button">Batal</button><button id="accept-action-confirm" class="confirm-danger" type="button">Lanjutkan</button></div></div></dialog>
-    <dialog class="confirm-action-dialog" id="confirm-action-dialog"><div class="confirm-action-content"><i data-lucide="triangle-alert"></i><h2 id="confirm-action-title">Konfirmasi</h2><p id="confirm-action-message"></p><div class="confirm-action-buttons"><button id="cancel-action-confirm" type="button">Batal</button><button id="accept-action-confirm" class="confirm-danger" type="button">Lanjutkan</button></div></div></dialog>
 
     <main>
       <section class="view active" id="view-home">
@@ -797,7 +796,7 @@
           <label><span>Urutkan</span><select id="recap-filter-sort"><option value="newest">Terbaru</option><option value="oldest">Terlama</option></select></label>
           <button type="button" id="recap-filter-reset" class="recap-reset-button" title="Reset Filter" aria-label="Reset Filter"><i data-lucide="rotate-ccw"></i></button>
         </div>
-        <div class="report-tabs" id="admin-report-tabs" hidden><button class="active" data-report="orders">Pesanan</button><button data-report="classes">Per Kelas</button><button data-report="participants">Per Peserta</button><button data-report="event">Per Event</button></div>
+        <div class="report-tabs" id="admin-report-tabs" hidden><button class="active" data-report="orders">Pesanan</button><button data-report="participants">Per Peserta</button><button data-report="event">Per Event</button></div>
         <div class="stats-grid" id="admin-financial-stats">
           <div class="stat"><div class="stat-label">Total Transaksi</div><div class="stat-value" id="stat-orders">0</div></div>
           <div class="stat"><div class="stat-label">Total Tiket Terjual</div><div class="stat-value" id="stat-tickets">0</div></div>
@@ -1052,7 +1051,6 @@
       document.getElementById('confirm-action-title').textContent = title;
       document.getElementById('confirm-action-message').textContent = message;
       document.getElementById('accept-action-confirm').textContent = confirmLabel;
-      dialog.returnValue = '';
       return new Promise((resolve) => {
         dialog.addEventListener('close', () => resolve(dialog.returnValue === 'confirm'), { once: true });
         dialog.showModal();
@@ -1060,13 +1058,11 @@
     }
     document.getElementById('cancel-action-confirm').addEventListener('click', () => {
       const dialog = document.getElementById('confirm-action-dialog');
-      closeAdminDialog(dialog);
-      setTimeout(() => { if (dialog.open) dialog.close('cancel'); }, 220);
+      dialog.close('cancel');
     });
     document.getElementById('accept-action-confirm').addEventListener('click', () => {
       const dialog = document.getElementById('confirm-action-dialog');
-      closeAdminDialog(dialog);
-      setTimeout(() => { if (dialog.open) dialog.close('confirm'); }, 220);
+      dialog.close('confirm');
     });
 
     let loadingRequests = 0;
@@ -1689,6 +1685,7 @@
       const matchingEvents = events.filter((event) => `${event.title} ${event.location}`.toLowerCase().includes(query));
       const visibleEvents = matchingEvents;
       const grid = document.getElementById('home-event-grid');
+      grid.querySelectorAll('[data-photo-timer]').forEach((card) => clearInterval(Number(card.dataset.photoTimer)));
       grid.innerHTML = visibleEvents.map((event, index) => {
         const finished = isEventFinished(event);
         const title = escapeHtml(event.title);
@@ -1704,7 +1701,16 @@
         if (photos.length > 1) {
           const timer = window.setInterval(() => {
             photoIndex = (photoIndex + 1) % photos.length;
-            if (image) { image.style.opacity = '0'; image.style.transform = 'translateX(-18px)'; setTimeout(() => { image.src = photos[photoIndex]; image.style.opacity = '1'; image.style.transform = 'translateX(0)'; }, 220); }
+            if (image) {
+              image.style.transition = 'opacity 450ms ease, transform 450ms ease';
+              image.style.opacity = '0';
+              image.style.transform = 'translateX(-10px)';
+              setTimeout(() => {
+                image.src = photos[photoIndex];
+                image.style.opacity = '1';
+                image.style.transform = 'translateX(0)';
+              }, 180);
+            }
           }, 5000);
           card.dataset.photoTimer = String(timer);
         }
@@ -1751,6 +1757,7 @@
       const image = document.getElementById('checkout-event-image');
       if (!image || !checkoutPhotoList.length) return;
       checkoutPhotoIndex = (index + checkoutPhotoList.length) % checkoutPhotoList.length;
+      image.style.transition = 'opacity 450ms ease, transform 450ms ease';
       image.style.opacity = '0';
       image.style.transform = 'translateX(18px)';
       setTimeout(() => {
@@ -1771,13 +1778,6 @@
         image.onkeydown = (event) => { if (event.key === 'Enter' || event.key === ' ') openEventLightbox(activeEvent, checkoutPhotoIndex); };
       }
       resetCheckoutPhotoTimer();
-      const prev = document.getElementById('checkout-photo-prev');
-      const next = document.getElementById('checkout-photo-next');
-      if (prev) prev.onclick = () => showCheckoutEventPhoto(checkoutPhotoIndex - 1);
-      if (next) next.onclick = () => showCheckoutEventPhoto(checkoutPhotoIndex + 1);
-      const arrowsVisible = checkoutPhotoList.length > 1;
-      if (prev) prev.hidden = !arrowsVisible;
-      if (next) next.hidden = !arrowsVisible;
     }
 
     function openEventLightbox(eventItem, index = 0) {
@@ -1842,6 +1842,16 @@
       try { renderHomeEvents(await api('/api/events')); } catch (error) { console.error(error); }
     });
     document.getElementById('event-lightbox')?.addEventListener('cancel', () => resetCheckoutPhotoTimer());
+    document.getElementById('event-lightbox')?.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      if (event.target.matches('input, textarea, select')) return;
+      event.preventDefault();
+      if (eventLightboxPhotos.length < 2) return;
+      eventLightboxIndex = (eventLightboxIndex + (event.key === 'ArrowRight' ? 1 : -1) + eventLightboxPhotos.length) % eventLightboxPhotos.length;
+      eventLightboxScale = 1;
+      eventLightboxPan = { x: 0, y: 0 };
+      renderEventLightboxPhoto();
+    });
 
     document.getElementById('event-lightbox-download')?.addEventListener('click', async () => {
       const source = eventLightboxPhotos[eventLightboxIndex];
@@ -2552,12 +2562,13 @@
           const date = new Date(order.created_at.replace(' ', 'T')).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
           const statusClass = order.status_bayar === 'LUNAS' ? 'status-paid' : ['BATAL', 'DITOLAK'].includes(order.status_bayar) ? 'status-cancelled' : 'status-unpaid';
           const assignedTickets = order.status_bayar === 'LUNAS' && order.ticket_numbers?.length ? `<div class="proof-review"><b>Nomor gantangan / tiket</b><div>${order.ticket_numbers.map((ticket) => `${escapeHtml(ticket.ticket_code)} · ${escapeHtml(ticket.owner_name || '-')}`).join('<br>')}</div></div>` : '';
-          const proofReview = order.catatan_transfer || order.bukti_transfer ? `<div class="proof-review"><b>Konfirmasi transfer</b>${order.catatan_transfer ? `<p>${escapeHtml(order.catatan_transfer)}</p>` : ''}${order.bukti_transfer ? `<a href="${escapeHtml(order.bukti_transfer)}" target="_blank" rel="noreferrer"><img src="${escapeHtml(order.bukti_transfer)}" alt="Bukti transfer ${escapeHtml(order.kode_urut)}"></a>` : ''}</div>` : '';
+          const proofReview = order.catatan_transfer || order.bukti_transfer ? `<div class="proof-review"><b>Konfirmasi transfer</b>${order.catatan_transfer ? `<p>${escapeHtml(order.catatan_transfer)}</p>` : ''}${order.bukti_transfer ? `<a href="${escapeHtml(order.bukti_transfer)}" data-proof-preview><img src="${escapeHtml(order.bukti_transfer)}" alt="Bukti transfer ${escapeHtml(order.kode_urut)}"></a>` : ''}</div>` : '';
           const canConfirm = ['BELUM LUNAS', 'PENDING'].includes(order.status_bayar);
           const adminActions = currentUser.role === 'admin' ? `<div class="admin-status-actions">${order.status_bayar === 'LUNAS' ? `<button class="action-btn" type="button" data-print-invoice>Cetak Invoice</button>` : ''}${canConfirm ? `<button class="action-btn" data-approve-payment>Konfirmasi</button><button class="action-btn danger" data-reject-payment>Tolak</button>` : ''}<button class="action-btn danger" data-delete>Hapus</button></div>` : '';
           const paid = order.status_bayar === 'LUNAS';
           const ownerNames = [...new Set((order.ticket_numbers || []).map((ticket) => String(ticket.owner_name || '')).filter(Boolean))];
-          const buyerActions = currentUser.role === 'buyer' ? `<div class="buyer-order-actions"><button class="action-btn" data-whatsapp>Konfirmasi WhatsApp</button>${paid ? `<button class="action-btn" data-print-ticket>Buka / Cetak Invoice</button><button class="action-btn" data-print-owner-qr>Cetak QR</button>` : ''}${order.status_bayar === 'BATAL' ? '' : `<button class="action-btn" type="button" data-open-proof>Upload Bukti Transfer</button>`}</div>${paid && ownerNames.length ? `<div class="owner-qr-options"><span>Cetak QR per Pemilik</span>${ownerNames.map((name) => `<button type="button" class="action-btn" data-print-owner="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}</div>` : ''}` : '';
+          const canCancel = ['BELUM LUNAS', 'PENDING'].includes(order.status_bayar);
+          const buyerActions = currentUser.role === 'buyer' ? `<div class="buyer-order-actions"><button class="action-btn" data-whatsapp>Konfirmasi WhatsApp</button>${paid ? `<button class="action-btn" data-print-ticket>Buka / Cetak Invoice</button><button class="action-btn" data-print-owner-qr>Cetak QR</button>` : ''}${canCancel ? `<button class="action-btn danger" type="button" data-cancel-order>Batalkan Transaksi</button>` : ''}${order.status_bayar === 'BATAL' ? '' : `<button class="action-btn" type="button" data-open-proof>Upload Bukti Transfer</button>`}</div>${paid && ownerNames.length ? `<div class="owner-qr-options"><span>Cetak QR per Pemilik</span>${ownerNames.map((name) => `<button type="button" class="action-btn" data-print-owner="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}</div>` : ''}` : '';
           return `<article class="order-card" data-order-id="${order.id}"><div class="order-top"><div><div class="order-code">${escapeHtml(order.kode_urut)}</div><div class="order-date">${escapeHtml(order.event_title)} · ${escapeHtml(date)}</div></div><span class="status-badge ${statusClass}">${escapeHtml(order.status_bayar)}</span></div><div class="order-person">${escapeHtml(order.nama_pemesan)}${order.afiliasi ? ` · ${escapeHtml(order.afiliasi)}` : ''}${order.no_wa ? ` · ${escapeHtml(order.no_wa)}` : ''}</div><div class="order-lines">${details}<div style="font-weight:800;margin-top:4px">${order.total_tiket} tiket</div></div><div class="order-bottom"><span class="order-total">${formatRupiah(order.total_bayar)}</span>${adminActions}</div>${assignedTickets}${proofReview}${buyerActions}</article>`;
         }).join('');
       }
@@ -2647,6 +2658,7 @@
           eventReport.innerHTML = '<div class="empty-state">Belum ada event.</div>';
         } else {
           const selectedId = eventReport.dataset.selectedEventId || String(eventOptions.find((event) => event.is_active === 1)?.id || eventOptions[0].id);
+          eventReport.dataset.selectedEventId = String(selectedId);
           eventReport.innerHTML = `<div class="recap-event-toolbar"><label><span>Pilih atau ketik judul Event</span><input id="recap-event-search" type="search" list="recap-event-options" value="${escapeHtml(eventOptions.find((event) => String(event.id) === String(selectedId))?.title || '')}" placeholder="Cari judul event"><datalist id="recap-event-options">${eventOptions.map((event) => `<option value="${escapeHtml(event.title)}" data-event-id="${event.id}">${escapeHtml(formatEventDate(event.event_date))}</option>`).join('')}</datalist></label></div><div id="recap-event-content"><div class="empty-state">Memuat rincian event...</div></div>`;
           document.getElementById('recap-event-search').addEventListener('input', async (event) => {
             const query = event.target.value.trim().toLowerCase();
@@ -2669,6 +2681,19 @@
       if (!card) return;
       try {
         const order = displayedOrders.find((item) => item.id === Number(card.dataset.orderId));
+        const proofPreview = event.target.closest('[data-proof-preview]');
+        if (proofPreview) {
+          event.preventDefault();
+          openEventLightbox({ title: `Bukti transfer ${order?.kode_urut || ''}`, banner_data: proofPreview.querySelector('img')?.src || proofPreview.href }, 0);
+          return;
+        }
+        if (event.target.closest('[data-cancel-order]')) {
+          if (!await confirmAction('Batalkan Transaksi?', `Pesanan ${order.kode_urut} akan dibatalkan dan kuota slot dikembalikan.`, 'Batalkan')) return;
+          await api(`/api/pesanan/${card.dataset.orderId}/cancel`, { method: 'POST', body: '{}' });
+          await loadHistory();
+          showToast('Transaksi dibatalkan dan kuota slot dikembalikan.', 'success');
+          return;
+        }
         if (event.target.closest('[data-print-receipt]')) {
           printReceipt(order);
           return;
@@ -2802,6 +2827,31 @@
 
     document.getElementById('export-csv').addEventListener('click', async () => {
       try {
+        if (reportMode === 'event') {
+          const selectedEventId = document.getElementById('event-report').dataset.selectedEventId;
+          if (!selectedEventId) throw new Error('Pilih event yang akan diekspor.');
+          const data = await api(`/api/rekap/event/${selectedEventId}`);
+          const rows = [
+            ['Rekap Pembayaran Per Event', data.event.title],
+            ['Total Tiket Terjual', data.summary.total_tiket, 'Sisa Slot', data.summary.sisa_slot],
+            ['Dana Lunas', data.summary.dana_lunas, 'Dana Belum Lunas', data.summary.dana_belum_lunas],
+            [],
+            ['Jenis Burung', 'Kelas', 'Gantangan', 'Total Terjual', 'Kuota', 'Nomor Slot', 'Status', 'Nama Pemilik', 'Nomor WA', 'Keterangan', 'Status Pembayaran', 'Kode Pesanan', 'Nomor Tiket']
+          ];
+          data.classes.forEach((item) => item.slot.forEach((slot) => rows.push([
+            item.jenis_burung, item.kelas, item.gantangan, item.total_terjual, item.kuota_total, slot.nomor_slot,
+            slot.status_pembayaran, slot.nama_pemilik, slot.nomor_wa, slot.keterangan, slot.status_pembayaran,
+            slot.kode_pesanan, slot.ticket_code
+          ])));
+          if (!window.XLSX) throw new Error('Pustaka Excel belum tersedia. Periksa koneksi internet lalu coba lagi.');
+          const worksheet = window.XLSX.utils.aoa_to_sheet(rows);
+          worksheet['!cols'] = rows[4].map((_, index) => ({ wch: Math.min(30, Math.max(12, ...rows.slice(5).map((row) => String(row[index] || '').length + 2))) }));
+          const workbook = window.XLSX.utils.book_new();
+          window.XLSX.utils.book_append_sheet(workbook, worksheet, 'Rekap Per Event');
+          window.XLSX.writeFile(workbook, `rekap-pembayaran-per-event-${new Date().toISOString().slice(0, 10)}.xlsx`);
+          showToast('Rekap event berhasil diekspor.', 'success');
+          return;
+        }
         const orders = activeFilteredRecapRows.length ? activeFilteredRecapRows : await api('/api/pesanan');
         let rows;
         if (reportMode === 'classes') {
@@ -2825,11 +2875,20 @@
     });
 
     document.getElementById('print-recap').addEventListener('click', async () => {
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) return showToast('Izinkan pop-up untuk mencetak rekap.', 'warning');
       try {
+        if (reportMode === 'event') {
+          const selectedEventId = document.getElementById('event-report').dataset.selectedEventId;
+          if (!selectedEventId) throw new Error('Pilih event yang akan dicetak.');
+          const data = await api(`/api/rekap/event/${selectedEventId}`);
+          const rows = data.classes.flatMap((item) => item.slot.map((slot) => `<tr><td>${escapeHtml(item.jenis_burung)}</td><td>${escapeHtml(item.kelas)}</td><td>${escapeHtml(item.gantangan)}</td><td>${slot.nomor_slot}</td><td>${escapeHtml(slot.status_pembayaran)}</td><td>${escapeHtml(slot.nama_pemilik)}</td><td>${escapeHtml(slot.nomor_wa)}</td><td>${escapeHtml(slot.keterangan)}</td><td>${escapeHtml(slot.kode_pesanan)}</td><td>${escapeHtml(slot.ticket_code)}</td></tr>`)).join('');
+          printWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Rekap Pembayaran Per Event · ${escapeHtml(data.event.title)}</title><style>body{font:13px Arial,sans-serif;color:#171717;padding:24px}h1{color:#8f0b0d}h2{margin-bottom:6px}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{text-align:left;padding:7px;border:1px solid #ccc;font-size:11px}.totals{display:flex;flex-wrap:wrap;gap:18px;margin-top:14px;font-weight:bold}@media print{body{padding:0}}</style></head><body><h1>Rekap Pembayaran Per Event</h1><h2>${escapeHtml(data.event.title)}</h2><p>Dicetak: ${new Date().toLocaleString('id-ID')}</p><div class="totals"><span>Total tiket terjual: ${data.summary.total_tiket}</span><span>Sisa slot: ${data.summary.sisa_slot}</span><span>Dana lunas: ${formatRupiah(data.summary.dana_lunas)}</span><span>Dana belum lunas: ${formatRupiah(data.summary.dana_belum_lunas)}</span></div><table><thead><tr><th>Jenis Burung</th><th>Kelas</th><th>Gantangan</th><th>Slot</th><th>Status</th><th>Nama Pemilik</th><th>Nomor WA</th><th>Keterangan</th><th>Kode Pesanan</th><th>Nomor Tiket</th></tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>window.print()<\/script></body></html>`);
+          printWindow.document.close();
+          return;
+        }
         const orders = activeFilteredRecapRows.length ? activeFilteredRecapRows : await api('/api/pesanan');
         const summary = await api('/api/rekap');
-        const printWindow = window.open('', '_blank');
-        if (!printWindow) return showToast('Izinkan pop-up untuk mencetak rekap.', 'warning');
         let rows;
         if (reportMode === 'classes') {
           const data = await api('/api/rekap/kelas');
@@ -2847,7 +2906,7 @@
           : '<th>Kode</th><th>Event</th><th>Peserta / BC-SF</th><th>Tiket</th><th>Total</th><th>Status</th><th>Nomor Tiket</th>';
         printWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Nota Rekap RMC ARENA</title><style>body{font:13px Arial,sans-serif;color:#171717;padding:24px}h1{color:#8f0b0d}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{text-align:left;padding:8px;border:1px solid #ccc}.totals{display:flex;gap:24px;margin-top:14px;font-weight:bold}@media print{body{padding:0}}</style></head><body><h1>RMC ARENA · Nota Rekap</h1><p>Dicetak: ${new Date().toLocaleString('id-ID')}</p><div class="totals"><span>Transaksi: ${summary.total_transaksi}</span><span>Tiket: ${summary.total_tiket}</span><span>Lunas: ${formatRupiah(summary.dana_lunas)}</span><span>Belum lunas: ${formatRupiah(summary.dana_belum_lunas)}</span></div><table><thead><tr>${printHeaders}</tr></thead><tbody>${rows}</tbody></table><script>window.onload=()=>window.print()<\/script></body></html>`);
         printWindow.document.close();
-      } catch (error) { showToast(error.message); }
+      } catch (error) { printWindow.close(); showToast(error.message); }
     });
 
     async function openProofPageById(orderId) {
@@ -3613,39 +3672,61 @@
       }
     }
 
-    function renderTrash() {
-      let trash = []; try { trash = JSON.parse(localStorage.getItem('rmcAccountTrash') || '[]'); } catch (error) {}
-      document.getElementById('settings-trash-list').innerHTML = trash.length
-        ? `<div class="trash-toolbar"><label><input type="checkbox" id="trash-select-all"> Pilih semua</label><div><button type="button" class="admin-primary-button" id="trash-restore-selected" disabled>Pulihkan terpilih</button><button type="button" class="admin-danger-button" id="trash-delete-selected" disabled>Hapus permanen terpilih</button></div></div>${trash.map((item) => `<div class="admin-account-row" data-trash-id="${item.id}"><div><label class="trash-item-check"><input type="checkbox" data-trash-check="${item.id}"> <span><strong>${escapeHtml(item.display_name)}</strong><small>${escapeHtml(item.role === 'admin' ? 'Akun panitia' : 'Akun pengguna')} · ${escapeHtml(item.deleted_at)}</small></span></label></div><div class="admin-account-actions"><button type="button" data-restore-trash="${item.id}">Pulihkan</button></div></div>`).join('')}`
-        : '<div class="admin-account-empty">Kotak sampah kosong.</div>';
-      document.getElementById('settings-trash-list').querySelectorAll('[data-restore-trash]').forEach((button) => button.addEventListener('click', () => {
-        const remaining = trash.filter((item) => item.id !== Number(button.dataset.restoreTrash));
-        localStorage.setItem('rmcAccountTrash', JSON.stringify(remaining)); renderTrash(); showToast('Akun dipulihkan dari tampilan sampah.');
-      }));
-      const selectAll = document.getElementById('trash-select-all');
-      if (!selectAll) return;
-      const updateTrashSelection = () => {
-        const selected = [...document.querySelectorAll('[data-trash-check]:checked')];
-        document.getElementById('trash-restore-selected').disabled = selected.length === 0;
-        document.getElementById('trash-delete-selected').disabled = selected.length === 0;
-      };
-      selectAll.addEventListener('change', () => {
-        document.querySelectorAll('[data-trash-check]').forEach((check) => { check.checked = selectAll.checked; });
-        updateTrashSelection();
-      });
-      document.querySelectorAll('[data-trash-check]').forEach((check) => check.addEventListener('change', updateTrashSelection));
-      document.getElementById('trash-restore-selected').addEventListener('click', () => {
-        const ids = new Set([...document.querySelectorAll('[data-trash-check]:checked')].map((check) => Number(check.dataset.trashCheck)));
-        localStorage.setItem('rmcAccountTrash', JSON.stringify(trash.filter((item) => !ids.has(Number(item.id)))));
-        renderTrash(); showToast('Akun terpilih dipulihkan.');
-      });
-      document.getElementById('trash-delete-selected').addEventListener('click', async () => {
-        const ids = new Set([...document.querySelectorAll('[data-trash-check]:checked')].map((check) => Number(check.dataset.trashCheck)));
-        if (!ids.size) return;
-        if (!await confirmAction('Hapus permanen?', `${ids.size} akun di Kotak Sampah akan dihapus permanen dan tidak dapat dipulihkan.`, 'Hapus Permanen')) return;
-        localStorage.setItem('rmcAccountTrash', JSON.stringify(trash.filter((item) => !ids.has(Number(item.id)))));
-        renderTrash(); showToast('Akun terpilih dihapus permanen.');
-      });
+    async function renderTrash() {
+      const container = document.getElementById('settings-trash-list');
+      try {
+        const trash = await api('/api/admin/accounts/trash');
+        container.innerHTML = trash.length
+          ? `<div class="trash-toolbar"><label><input type="checkbox" id="trash-select-all"> Pilih semua</label><div><button type="button" class="admin-primary-button" id="trash-restore-selected" disabled>Pulihkan terpilih</button><button type="button" class="admin-danger-button" id="trash-delete-selected" disabled>Hapus permanen terpilih</button></div></div>${trash.map((item) => `<div class="admin-account-row" data-trash-id="${item.id}"><div><label class="trash-item-check"><input type="checkbox" data-trash-check="${item.id}"> <span><strong>${escapeHtml(item.display_name)}</strong><small>${escapeHtml(item.role === 'admin' ? 'Akun panitia' : 'Akun pengguna')} · ${escapeHtml(item.deleted_at)}</small></span></label></div><div class="admin-account-actions"><button type="button" data-restore-trash="${item.id}">Pulihkan</button><button class="danger" type="button" data-delete-trash="${item.id}">Hapus permanen</button></div></div>`).join('')}`
+          : '<div class="admin-account-empty">Kotak sampah kosong.</div>';
+        const selectedIds = () => [...container.querySelectorAll('[data-trash-check]:checked')].map((check) => Number(check.dataset.trashCheck));
+        const updateSelection = () => {
+          const hasSelection = selectedIds().length > 0;
+          container.querySelector('#trash-restore-selected').disabled = !hasSelection;
+          container.querySelector('#trash-delete-selected').disabled = !hasSelection;
+        };
+        container.querySelector('#trash-select-all')?.addEventListener('change', (event) => {
+          container.querySelectorAll('[data-trash-check]').forEach((check) => { check.checked = event.target.checked; });
+          updateSelection();
+        });
+        container.querySelectorAll('[data-trash-check]').forEach((check) => check.addEventListener('change', updateSelection));
+        container.querySelectorAll('[data-restore-trash]').forEach((button) => button.addEventListener('click', async () => {
+          try {
+            await api('/api/admin/accounts/restore', { method: 'POST', body: JSON.stringify({ ids: [Number(button.dataset.restoreTrash)] }) });
+            await Promise.all([renderTrash(), loadAdminAccounts()]);
+            showToast('Akun berhasil dipulihkan.', 'success');
+          } catch (error) { showToast(error.message, 'error'); }
+        }));
+        container.querySelectorAll('[data-delete-trash]').forEach((button) => button.addEventListener('click', async () => {
+          const ids = [Number(button.dataset.deleteTrash)];
+          if (!await confirmAction('Hapus permanen?', 'Akun akan dihapus permanen dan tidak dapat dipulihkan.', 'Hapus Permanen')) return;
+          try {
+            await api('/api/admin/accounts/permanent-delete', { method: 'POST', body: JSON.stringify({ ids }) });
+            await renderTrash();
+            showToast('Akun dihapus permanen.', 'success');
+          } catch (error) { showToast(error.message, 'error'); }
+        }));
+        container.querySelector('#trash-restore-selected')?.addEventListener('click', async () => {
+          const ids = selectedIds();
+          if (!ids.length) return;
+          try {
+            await api('/api/admin/accounts/restore', { method: 'POST', body: JSON.stringify({ ids }) });
+            await Promise.all([renderTrash(), loadAdminAccounts()]);
+            showToast('Akun terpilih dipulihkan.', 'success');
+          } catch (error) { showToast(error.message, 'error'); }
+        });
+        container.querySelector('#trash-delete-selected')?.addEventListener('click', async () => {
+          const ids = selectedIds();
+          if (!ids.length || !await confirmAction('Hapus permanen?', `${ids.length} akun akan dihapus permanen dan tidak dapat dipulihkan.`, 'Hapus Permanen')) return;
+          try {
+            await api('/api/admin/accounts/permanent-delete', { method: 'POST', body: JSON.stringify({ ids }) });
+            await renderTrash();
+            showToast('Akun terpilih dihapus permanen.', 'success');
+          } catch (error) { showToast(error.message, 'error'); }
+        });
+      } catch (error) {
+        container.innerHTML = `<div class="admin-account-empty">${escapeHtml(error.message)}</div>`;
+      }
     }
 
     document.querySelectorAll('[data-settings-tab]').forEach((tab) => tab.addEventListener('click', () => {
@@ -3712,16 +3793,12 @@
           if (!deletable.length) throw new Error('Akun utama atau akun yang sedang digunakan tidak dapat dihapus.');
           let deleted = 0;
           let failed = 0;
-          const trash = JSON.parse(localStorage.getItem('rmcAccountTrash') || '[]');
           for (const id of deletable) {
-            const user = adminAccounts.find((item) => item.id === id);
             try {
               await api(`/api/admin/accounts/${id}`, { method: 'DELETE' });
               deleted += 1;
-              trash.unshift({ id: user.id, display_name: user.display_name, role: user.role, deleted_at: new Date().toLocaleString('id-ID') });
             } catch (error) { failed += 1; }
           }
-          localStorage.setItem('rmcAccountTrash', JSON.stringify(trash));
           await loadAdminAccounts();
           if (failed) showToast(`${deleted} akun dihapus. ${failed} akun tidak dapat dihapus.`, 'warning');
           else showToast(`${deleted} akun berhasil dihapus.`, 'success');
@@ -3879,10 +3956,7 @@
             if (user.username === 'admin' || user.id === currentUser.id) throw new Error('Akun utama atau akun yang sedang digunakan tidak dapat dihapus.');
             if (!await confirmAction('Hapus Akun?', `Hapus akun ${user.display_name}?`, 'Hapus')) return;
             await api(`/api/admin/accounts/${user.id}`, { method: 'DELETE' });
-            let trash = []; try { trash = JSON.parse(localStorage.getItem('rmcAccountTrash') || '[]'); } catch (error) {}
-            trash.unshift({ id: user.id, display_name: user.display_name, role: user.role, deleted_at: new Date().toLocaleString('id-ID') });
-            localStorage.setItem('rmcAccountTrash', JSON.stringify(trash));
-            showToast('Akun berhasil dihapus.', 'success');
+            showToast('Akun dipindahkan ke Kotak Sampah.', 'success');
           } else return;
           await loadAdminAccounts();
         } catch (requestError) { showToast(requestError.message, 'error'); }

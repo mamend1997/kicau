@@ -198,6 +198,12 @@ if (!db.prepare('PRAGMA table_info(users)').all().some((column) => column.name =
 if (!db.prepare('PRAGMA table_info(users)').all().some((column) => column.name === 'status')) {
   db.exec("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'ACTIVE'");
 }
+if (!db.prepare('PRAGMA table_info(users)').all().some((column) => column.name === 'deleted_at')) {
+  db.exec('ALTER TABLE users ADD COLUMN deleted_at TEXT');
+}
+if (!db.prepare('PRAGMA table_info(users)').all().some((column) => column.name === 'deleted_status')) {
+  db.exec("ALTER TABLE users ADD COLUMN deleted_status TEXT NOT NULL DEFAULT 'ACTIVE'");
+}
 if (!db.prepare('PRAGMA table_info(users)').all().some((column) => column.name === 'photo_data')) {
   db.exec("ALTER TABLE users ADD COLUMN photo_data TEXT NOT NULL DEFAULT ''");
 }
@@ -250,10 +256,13 @@ if (!orderTableSql.includes("'PENDING'") || !orderTableSql.includes("'DITOLAK'")
       expires_at INTEGER,
       nomor_gantangan TEXT NOT NULL DEFAULT '',
       nomor_tiket TEXT NOT NULL DEFAULT '[]',
+      metode_pembayaran TEXT NOT NULL DEFAULT '',
+      payment_state TEXT NOT NULL DEFAULT 'BELUM_BAYAR',
+      payment_rejection_reason TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
     );
-    INSERT INTO pesanan (id, event_id, user_id, kode_urut, nama_pemesan, no_wa, afiliasi, total_tiket, total_bayar, status_bayar, detail_items, catatan_transfer, bukti_transfer, expires_at, nomor_gantangan, nomor_tiket, created_at)
-    SELECT id, event_id, user_id, kode_urut, nama_pemesan, no_wa, afiliasi, total_tiket, total_bayar, status_bayar, detail_items, catatan_transfer, bukti_transfer, expires_at, nomor_gantangan, nomor_tiket, created_at
+    INSERT INTO pesanan (id, event_id, user_id, kode_urut, nama_pemesan, no_wa, afiliasi, total_tiket, total_bayar, status_bayar, detail_items, catatan_transfer, bukti_transfer, expires_at, nomor_gantangan, nomor_tiket, metode_pembayaran, payment_state, payment_rejection_reason, created_at)
+    SELECT id, event_id, user_id, kode_urut, nama_pemesan, no_wa, afiliasi, total_tiket, total_bayar, status_bayar, detail_items, catatan_transfer, bukti_transfer, expires_at, nomor_gantangan, nomor_tiket, metode_pembayaran, payment_state, payment_rejection_reason, created_at
     FROM pesanan_legacy;
     DROP TABLE pesanan_legacy;
   `);
@@ -795,8 +804,15 @@ app.patch('/api/admin/profile', requireRole('admin'), (req, res) => {
 app.get('/api/admin/accounts', requireRole('admin'), (_req, res) => {
   res.json(db.prepare(`
     SELECT id, username, display_name, no_wa, address, role, status, created_at
-    FROM users ORDER BY CASE role WHEN 'admin' THEN 0 ELSE 1 END, created_at DESC
+    FROM users WHERE deleted_at IS NULL ORDER BY CASE role WHEN 'admin' THEN 0 ELSE 1 END, created_at DESC
   `).all().map((user) => ({ ...user, is_primary: user.username === 'admin' })));
+});
+
+app.get('/api/admin/accounts/trash', requireRole('admin'), (_req, res) => {
+  res.json(db.prepare(`
+    SELECT id, display_name, role, deleted_at FROM users
+    WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id DESC
+  `).all());
 });
 
 app.post('/api/admin/accounts', requireRole('admin'), (req, res) => {
@@ -878,17 +894,58 @@ app.patch('/api/admin/accounts/:id', requireRole('admin'), (req, res) => {
 
 app.delete('/api/admin/accounts/:id', requireRole('admin'), (req, res) => {
   const id = Number(req.params.id);
-  const target = db.prepare('SELECT id, username, role FROM users WHERE id = ?').get(id);
+  const target = db.prepare('SELECT id, username, role, status, deleted_at FROM users WHERE id = ?').get(id);
   if (!target) return res.status(404).json({ error: 'Akun tidak ditemukan.' });
   if (target.username === 'admin') return res.status(403).json({ error: 'Akun admin utama tidak dapat dihapus.' });
   if (target.id === req.user.id) return res.status(400).json({ error: 'Akun yang sedang digunakan tidak dapat dihapus.' });
+  if (target.deleted_at) return res.status(409).json({ error: 'Akun sudah berada di Kotak Sampah.' });
   const remove = db.transaction(() => {
-    if (target.role === 'buyer') db.prepare('UPDATE pesanan SET user_id = NULL WHERE user_id = ?').run(id);
-    writeAudit(req, 'user', id, 'ACCOUNT_DELETED', { role: target.role, username: target.username });
-    db.prepare('DELETE FROM users WHERE id = ?').run(id);
+    db.prepare("UPDATE users SET deleted_at = datetime('now', 'localtime'), deleted_status = ?, status = 'SUSPENDED' WHERE id = ?").run(target.status, id);
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(id);
+    writeAudit(req, 'user', id, 'ACCOUNT_TRASHED', { role: target.role, username: target.username });
   });
   remove();
-  res.json({ success: true });
+  res.json({ success: true, trashed: true });
+});
+
+function parseAccountIds(rawIds) {
+  if (!Array.isArray(rawIds) || rawIds.length === 0 || rawIds.length > 500) return null;
+  const ids = [...new Set(rawIds.map(Number))];
+  return ids.some((id) => !Number.isSafeInteger(id) || id < 1) ? null : ids;
+}
+
+app.post('/api/admin/accounts/restore', requireRole('admin'), (req, res) => {
+  const ids = parseAccountIds(req.body.ids);
+  if (!ids) return res.status(400).json({ error: 'Pilih setidaknya satu akun dengan ID yang valid.' });
+  const placeholders = ids.map(() => '?').join(',');
+  const targets = db.prepare(`SELECT id, role FROM users WHERE deleted_at IS NOT NULL AND id IN (${placeholders})`).all(...ids);
+  if (targets.length !== ids.length) return res.status(404).json({ error: 'Sebagian akun di Kotak Sampah tidak ditemukan.' });
+  const restore = db.transaction(() => {
+    db.prepare(`UPDATE users SET status = deleted_status, deleted_status = 'ACTIVE', deleted_at = NULL WHERE id IN (${placeholders})`).run(...ids);
+    for (const target of targets) writeAudit(req, 'user', target.id, 'ACCOUNT_RESTORED', { role: target.role });
+  });
+  restore();
+  res.json({ restored: targets.length });
+});
+
+app.post('/api/admin/accounts/permanent-delete', requireRole('admin'), (req, res) => {
+  const ids = parseAccountIds(req.body.ids);
+  if (!ids) return res.status(400).json({ error: 'Pilih setidaknya satu akun dengan ID yang valid.' });
+  const placeholders = ids.map(() => '?').join(',');
+  const targets = db.prepare(`SELECT id, username, role FROM users WHERE deleted_at IS NOT NULL AND id IN (${placeholders})`).all(...ids);
+  if (targets.length !== ids.length) return res.status(404).json({ error: 'Sebagian akun di Kotak Sampah tidak ditemukan.' });
+  if (targets.some((target) => target.id === req.user.id || target.username === 'admin')) return res.status(403).json({ error: 'Akun utama atau akun yang sedang digunakan tidak dapat dihapus.' });
+  const remove = db.transaction(() => {
+    for (const target of targets) {
+      db.prepare('DELETE FROM sessions WHERE user_id = ?').run(target.id);
+      db.prepare('UPDATE pesanan SET user_id = NULL WHERE user_id = ?').run(target.id);
+      db.prepare('UPDATE class_tickets SET checked_in_by = NULL WHERE checked_in_by = ?').run(target.id);
+      writeAudit(req, 'user', target.id, 'ACCOUNT_PERMANENTLY_DELETED', { role: target.role, username: target.username });
+      db.prepare('DELETE FROM users WHERE id = ?').run(target.id);
+    }
+  });
+  remove();
+  res.json({ deleted: targets.length });
 });
 
 app.patch('/api/admin/users/:id/status', requireRole('admin'), (req, res) => {
@@ -1508,7 +1565,7 @@ app.patch('/api/pesanan/:id/status', requireRole('admin'), (req, res) => {
     if (status === 'LUNAS' && order.status_bayar !== 'LUNAS') {
       ticketNumbers = allocateOrderTickets(Number(req.params.id), order.event_id, JSON.parse(order.detail_items));
     }
-    if (['BATAL', 'DITOLAK'].includes(status) && order.status_bayar !== status) {
+    if (['BATAL', 'DITOLAK'].includes(status) && !['BATAL', 'DITOLAK'].includes(order.status_bayar)) {
       const restoreQuota = db.prepare(`
         UPDATE kelas_lomba SET kuota_tersisa = MIN(kuota_total, kuota_tersisa + ?)
         WHERE id = ? AND event_id = ?
@@ -1543,19 +1600,45 @@ app.patch('/api/pesanan/:id/status', requireRole('admin'), (req, res) => {
   res.json({ success: true, ...result });
 });
 
+app.post('/api/pesanan/:id/cancel', requireRole('buyer'), (req, res) => {
+  releaseExpiredOrders();
+  const cancelOrder = db.transaction(() => {
+    const order = db.prepare(`
+      SELECT id, event_id, kode_urut, detail_items, status_bayar
+      FROM pesanan WHERE id = ? AND user_id = ?
+    `).get(Number(req.params.id), req.user.id);
+    if (!order) return { error: 'Pesanan tidak ditemukan.', status: 404 };
+    if (!['BELUM LUNAS', 'PENDING'].includes(order.status_bayar)) {
+      return { error: 'Hanya pesanan belum lunas yang dapat dibatalkan.', status: 409 };
+    }
+    const restoreQuota = db.prepare(`
+      UPDATE kelas_lomba SET kuota_tersisa = MIN(kuota_total, kuota_tersisa + ?)
+      WHERE id = ? AND event_id = ?
+    `);
+    for (const item of JSON.parse(order.detail_items)) restoreQuota.run(item.quantity, item.id, order.event_id);
+    db.prepare("UPDATE pesanan SET status_bayar = 'BATAL', payment_state = 'DITOLAK', payment_rejection_reason = 'Dibatalkan oleh pemesan' WHERE id = ?").run(order.id);
+    db.prepare('DELETE FROM class_tickets WHERE order_id = ?').run(order.id);
+    writeAudit(req, 'order', order.id, 'ORDER_CANCELLED_BY_BUYER', { kode_urut: order.kode_urut, returned_quota: true });
+    return { success: true };
+  });
+  const result = cancelOrder();
+  if (result.error) return res.status(result.status).json({ error: result.error });
+  res.json(result);
+});
+
 app.delete('/api/pesanan/:id', requireRole('admin'), (req, res) => {
   releaseExpiredOrders();
   const deleteOrder = db.transaction(() => {
     const order = db.prepare('SELECT event_id, kode_urut, detail_items, status_bayar FROM pesanan WHERE id = ?').get(Number(req.params.id));
     if (!order) return false;
-    if (order.status_bayar !== 'BATAL') {
+    if (!['BATAL', 'DITOLAK'].includes(order.status_bayar)) {
       const restoreQuota = db.prepare(`
         UPDATE kelas_lomba SET kuota_tersisa = MIN(kuota_total, kuota_tersisa + ?)
         WHERE id = ? AND event_id = ?
       `);
       for (const item of JSON.parse(order.detail_items)) restoreQuota.run(item.quantity, item.id, order.event_id);
     }
-    writeAudit(req, 'order', Number(req.params.id), 'ORDER_DELETED', { kode_urut: order.kode_urut, status: order.status_bayar, returned_quota: order.status_bayar !== 'BATAL' });
+    writeAudit(req, 'order', Number(req.params.id), 'ORDER_DELETED', { kode_urut: order.kode_urut, status: order.status_bayar, returned_quota: !['BATAL', 'DITOLAK'].includes(order.status_bayar) });
     db.prepare('DELETE FROM pesanan WHERE id = ?').run(Number(req.params.id));
     return true;
   });
@@ -1637,6 +1720,7 @@ app.get('/api/rekap/event/:id', requireRole('admin'), (req, res) => {
     for (let slotNo = 1; slotNo <= item.kuota_total; slotNo += 1) {
       let occupied = null;
       for (const order of orders) {
+        if (['BATAL', 'DITOLAK'].includes(order.status_bayar)) continue;
         const detail = JSON.parse(order.detail_items || '[]').find((detailItem) => Number(detailItem.id) === item.id);
         if (!detail) continue;
         const ticketNumbers = JSON.parse(order.nomor_tiket || '[]').filter((ticket) => Number(ticket.class_id) === item.id);
@@ -1662,7 +1746,7 @@ app.get('/api/rekap/event/:id', requireRole('admin'), (req, res) => {
   });
 
   const summary = {
-    total_tiket: orders.reduce((sum, order) => sum + Number(order.total_tiket || 0), 0),
+    total_tiket: orders.filter((order) => !['BATAL', 'DITOLAK'].includes(order.status_bayar)).reduce((sum, order) => sum + Number(order.total_tiket || 0), 0),
     sisa_slot: classes.reduce((sum, item) => sum + Number(item.kuota_tersisa || 0), 0),
     dana_lunas: orders.filter((order) => order.status_bayar === 'LUNAS').reduce((sum, order) => sum + Number(order.total_bayar || 0), 0),
     dana_belum_lunas: orders.filter((order) => ['BELUM LUNAS', 'PENDING'].includes(order.status_bayar)).reduce((sum, order) => sum + Number(order.total_bayar || 0), 0)
