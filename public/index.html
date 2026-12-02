@@ -656,6 +656,8 @@
     .confirm-action-content p{margin:0;color:#6b5c5e;font-size:13px;line-height:1.5}
     .pending-status-content{padding:18px}
     .pending-status-content>svg{width:48px;height:48px;margin:0 auto 12px;color:#d19400;flex:none}
+    .admin-session.admin-ticket-session #view-order tbody tr.highlight{color:inherit;font-weight:400}
+    .admin-session.admin-ticket-session #view-order .order-aside{width:100%!important;margin:16px 0 0!important}
     .confirm-action-buttons{display:flex;width:100%;justify-content:center;gap:8px;margin-top:22px}
     .confirm-action-buttons button{min-height:38px;padding:0 14px;border:1px solid #d7c6c7;border-radius:5px;background:#fff;color:#5a4143;font-size:12px;font-weight:700;cursor:pointer}
     .confirm-action-buttons button.confirm-danger{border:0;background:linear-gradient(115deg,#c51b24,#79070d);color:#fff}
@@ -2389,7 +2391,6 @@
       const owner = checkoutOwner || { name: document.getElementById('customer-name').value.trim() || currentUser?.display_name || '', phone: currentUser?.no_wa || '', address: '' };
       const submit = document.getElementById('checkout-pay-button');
       submit.disabled = false;
-      if (!owner.name) return showToast('Nama pemilik tiket wajib diisi.', 'warning');
       const slotValues = [...ticketSlots.values()].flat();
       const fallbackName = String(owner.name || (currentUser?.role === 'buyer' ? currentUser?.display_name || '' : '')).trim();
       if (slotValues.some((slot) => {
@@ -2411,11 +2412,13 @@
         });
         return { id: Number(id), quantity: safeQuantity, slots };
       }).filter((item) => item.quantity > 0);
+      const orderName = String(owner.name || items.flatMap((item) => item.slots).map((slot) => slot.nama_pemilik).find(Boolean) || '').trim();
+      if (!orderName) return showToast('Nama pemilik tiket wajib diisi.', 'warning');
       isSubmittingOrder = true;
       submit.disabled = true;
       submit.textContent = 'MEMPROSES...';
       try {
-        const order = await api('/api/pesanan', { method: 'POST', body: JSON.stringify({ event_id: activeEvent.id, nama_pemesan: owner.name, no_wa: owner.phone, alamat: owner.address, metode_pembayaran: payment.value, items }) });
+        const order = await api('/api/pesanan', { method: 'POST', body: JSON.stringify({ event_id: activeEvent.id, nama_pemesan: orderName, no_wa: owner.phone, alamat: owner.address, metode_pembayaran: payment.value, items }) });
         closeCheckoutDialog(document.getElementById('checkout-dialog'));
         selectedQuantities.clear();
         ticketSlots.clear();

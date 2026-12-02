@@ -1464,10 +1464,11 @@ app.post('/api/pesanan', requireRole('buyer', 'admin'), (req, res) => {
   const afiliasi = typeof req.body.afiliasi === 'string' ? req.body.afiliasi.trim() : '';
   const metodePembayaran = typeof req.body.metode_pembayaran === 'string' ? req.body.metode_pembayaran.trim() : '';
   if (!namaPemesan) return res.status(400).json({ error: 'Nama pemesan wajib diisi manual.' });
-  if (req.user.role === 'admin' && metodePembayaran !== 'cash') return res.status(400).json({ error: 'Pemesanan oleh panitia hanya menggunakan metode Cash.' });
+  const allowedPaymentMethods = req.user.role === 'admin' ? ['cash', 'qris', 'bank', 'gateway'] : ['qris', 'bank', 'gateway'];
+  if (!allowedPaymentMethods.includes(metodePembayaran)) return res.status(400).json({ error: 'Metode pembayaran tidak valid.' });
 
   const quantities = Array.isArray(req.body.items)
-    ? req.body.items.map((item) => [Number(item.id), Number(item.quantity)])
+    ? req.body.items.map((item) => [Number(item?.id), Number(item?.quantity)])
     : [];
   if (!quantities.length || quantities.some(([id, quantity]) => !Number.isSafeInteger(id) || id < 1 || !Number.isSafeInteger(quantity) || quantity < 1)) {
     return res.status(400).json({ error: 'Daftar tiket tidak valid.' });
@@ -1492,9 +1493,9 @@ app.post('/api/pesanan', requireRole('buyer', 'admin'), (req, res) => {
         const requestItem = req.body.items[itemIndex];
         const slots = Array.isArray(requestItem?.slots) ? requestItem.slots.map((slot, index) => ({
           slot: index + 1,
-          nama_pemilik: typeof slot.nama_pemilik === 'string' ? slot.nama_pemilik.trim() : '',
-          nomor_wa: typeof slot.nomor_wa === 'string' ? slot.nomor_wa.trim() : '',
-          keterangan: typeof slot.keterangan === 'string' ? slot.keterangan.trim() : ''
+          nama_pemilik: typeof slot?.nama_pemilik === 'string' ? slot.nama_pemilik.trim() : '',
+          nomor_wa: typeof slot?.nomor_wa === 'string' ? slot.nomor_wa.trim() : '',
+          keterangan: typeof slot?.keterangan === 'string' ? slot.keterangan.trim() : ''
         })) : [];
         if (slots.length !== quantity || slots.some((slot) => !slot.nama_pemilik)) {
           throw Object.assign(new Error('Nama pemilik setiap slot tiket wajib diisi.'), { status: 400 });
@@ -1529,7 +1530,8 @@ app.post('/api/pesanan', requireRole('buyer', 'admin'), (req, res) => {
 
     res.status(201).json(createOrder());
   } catch (error) {
-    res.status(error.status || 500).json({ error: error.status ? error.message : 'Pesanan gagal disimpan.' });
+    console.error('Gagal menyimpan pesanan:', error);
+    res.status(error.status || 500).json({ error: error.status ? error.message : `Pesanan gagal disimpan: ${error.message}` });
   }
 });
 
