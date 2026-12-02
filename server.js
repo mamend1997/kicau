@@ -1169,20 +1169,48 @@ app.get('/api/nomor-berikutnya', (_req, res) => {
     SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'pesanan'), 0) + 1 AS next
   `).get();
   res.json({ kode_urut: `RMC-${String(row.next).padStart(3, '0')}` });
-    const eventClass = db.prepare('SELECT * FROM kelas_lomba WHERE id = ?').get(classId);
-    if (!eventClass) return { error: 'Kelas tidak ditemukan.', status: 404 };
-    const sold = eventClass.kuota_total - eventClass.kuota_tersisa;
-  if (req.query.event_id !== undefined && !eventId) return res.status(404).json({ error: 'Event tidak ditemukan.' });
-  let orders;
-    return { eventClass: db.prepare('SELECT * FROM kelas_lomba WHERE id = ?').get(classId) };
-    return { eventClass: db.prepare('SELECT * FROM kelas_lomba WHERE id = ?').get(classId) };
-  });
-  const result = updateQuota();
-  if (result.error) return res.status(result.status).json({ error: result.error });
-  res.json(result.eventClass);
 });
-      }
 
+app.get('/api/pesanan', requireAuth, (req, res) => {
+  releaseExpiredOrders();
+  const eventId = req.query.event_id !== undefined ? resolveEventId(req.query.event_id) : null;
+  if (req.query.event_id !== undefined && !eventId) return res.status(404).json({ error: 'Event tidak ditemukan.' });
+
+  const rows = req.user.role === 'admin'
+    ? (eventId
+      ? db.prepare('SELECT p.*, e.title AS event_title FROM pesanan p LEFT JOIN events e ON e.id = p.event_id WHERE p.event_id = ? ORDER BY p.id DESC').all(eventId)
+      : db.prepare('SELECT p.*, e.title AS event_title FROM pesanan p LEFT JOIN events e ON e.id = p.event_id ORDER BY p.id DESC').all())
+    : db.prepare('SELECT p.*, e.title AS event_title FROM pesanan p LEFT JOIN events e ON e.id = p.event_id WHERE p.user_id = ? ORDER BY p.id DESC').all(req.user.id);
+
+  res.json(rows.map((order) => ({
+    ...order,
+    detail_items: JSON.parse(order.detail_items || '[]'),
+    ticket_numbers: JSON.parse(order.nomor_tiket || '[]')
+  })));
+});
+
+app.post('/api/pesanan', requireRole('buyer'), (req, res) => {
+  releaseExpiredOrders();
+  const eventId = resolveEventId(req.body.event_id);
+  if (!eventId) return res.status(404).json({ error: 'Event tidak ditemukan.' });
+
+  const namaPemesan = typeof req.body.nama_pemesan === 'string' ? req.body.nama_pemesan.trim() : '';
+  const noWa = typeof req.body.no_wa === 'string' ? req.body.no_wa.trim() : '';
+  const afiliasi = typeof req.body.afiliasi === 'string' ? req.body.afiliasi.trim() : '';
+  if (!namaPemesan) return res.status(400).json({ error: 'Nama pemesan wajib diisi.' });
+
+  const quantities = Array.isArray(req.body.items)
+    ? req.body.items.map((item) => [Number(item.id), Number(item.quantity)])
+    : [];
+  if (!quantities.length || quantities.some(([id, quantity]) => !Number.isSafeInteger(id) || id < 1 || !Number.isSafeInteger(quantity) || quantity < 1)) {
+    return res.status(400).json({ error: 'Daftar tiket tidak valid.' });
+  }
+
+  const event = db.prepare('SELECT * FROM events WHERE id = ?').get(eventId);
+  if (!event || event.is_archived) return res.status(404).json({ error: 'Event tidak ditemukan.' });
+
+  try {
+    const createOrder = db.transaction(() => {
       const classes = db.prepare(`
         SELECT id, no_urut, jenis_burung, kelas, harga, gantangan, kuota_total, kuota_tersisa
         FROM kelas_lomba WHERE id = ? AND event_id = ?
@@ -1203,7 +1231,7 @@ app.get('/api/nomor-berikutnya', (_req, res) => {
 
       const totalTiket = detailItems.reduce((sum, item) => sum + item.quantity, 0);
       const totalBayar = detailItems.reduce((sum, item) => sum + item.subtotal, 0);
-      const expiresAt = Date.now() + eventConfig.hold_minutes * 60 * 1000;
+      const expiresAt = Date.now() + event.hold_minutes * 60 * 1000;
       const next = db.prepare(`
         SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'pesanan'), 0) + 1 AS next
       `).get().next;
@@ -1214,8 +1242,7 @@ app.get('/api/nomor-berikutnya', (_req, res) => {
       `).run(eventId, req.user.id, kodeUrut, namaPemesan, noWa, afiliasi, totalTiket, totalBayar, JSON.stringify(detailItems), expiresAt);
       db.prepare('UPDATE users SET display_name = ?, no_wa = ? WHERE id = ?').run(namaPemesan, noWa, req.user.id);
       writeAudit(req, 'order', result.lastInsertRowid, 'ORDER_CREATED', { event_id: eventId, kode_urut: kodeUrut, total_tiket: totalTiket, total_bayar: totalBayar, expires_at: expiresAt });
-      const eventTitle = db.prepare('SELECT title FROM events WHERE id = ?').get(eventId).title;
-      return { id: Number(result.lastInsertRowid), event_id: eventId, event_title: eventTitle, kode_urut: kodeUrut, nama_pemesan: namaPemesan, no_wa: noWa, afiliasi, total_tiket: totalTiket, total_bayar: totalBayar, status_bayar: 'BELUM LUNAS', expires_at: expiresAt, detail_items: detailItems, ticket_numbers: [] };
+      return { id: Number(result.lastInsertRowid), event_id: eventId, event_title: event.title, kode_urut: kodeUrut, nama_pemesan: namaPemesan, no_wa: noWa, afiliasi, total_tiket: totalTiket, total_bayar: totalBayar, status_bayar: 'BELUM LUNAS', expires_at: expiresAt, detail_items: detailItems, ticket_numbers: [] };
     });
 
     res.status(201).json(createOrder());
