@@ -1263,7 +1263,9 @@ app.post('/api/pesanan', requireRole('buyer'), (req, res) => {
         const requestItem = req.body.items[itemIndex];
         const slots = Array.isArray(requestItem?.slots) ? requestItem.slots.map((slot, index) => ({
           slot: index + 1,
-          nama_pemilik: typeof slot.nama_pemilik === 'string' ? slot.nama_pemilik.trim() : ''
+          nama_pemilik: typeof slot.nama_pemilik === 'string' ? slot.nama_pemilik.trim() : '',
+          nomor_wa: typeof slot.nomor_wa === 'string' ? slot.nomor_wa.trim() : '',
+          keterangan: typeof slot.keterangan === 'string' ? slot.keterangan.trim() : ''
         })) : [];
         if (slots.length !== quantity || slots.some((slot) => !slot.nama_pemilik)) {
           throw Object.assign(new Error('Nama pemilik setiap slot tiket wajib diisi.'), { status: 400 });
