@@ -39,8 +39,9 @@
     .field-label{display:block;font-size:13px;font-weight:800;margin:0 0 5px}.required{color:#c51a1f}
     .text-input{width:100%;height:35px;border:1px solid #bfc1c4;border-radius:6px;padding:0 10px;background:white;outline:none;box-shadow:inset 0 1px 2px #0000000a;font-size:14px}
     .text-input:focus{border-color:#b51217;box-shadow:0 0 0 2px #b5121720}.order-number{background:#e8e9eb;text-align:center;color:#555}
-    .table-wrap{overflow-x:auto;border:1px solid #bbb;border-radius:5px;background:white;scrollbar-width:thin}
+    .table-wrap{overflow-x:auto;overflow-y:auto;max-height:62dvh;border:1px solid #bbb;border-radius:5px;background:white;scrollbar-width:thin}
     table{width:100%;min-width:590px;border-collapse:collapse;table-layout:fixed;font-size:12px;line-height:1.15}
+    .table-wrap th{position:sticky;top:0;z-index:20;text-align:center;font-weight:800}
     thead{background:linear-gradient(#dd2025,#a9070b);color:white;font-size:13px}th{height:28px;padding:4px 3px;border-right:1px solid #ffffff65;font-weight:800}td{height:24px;padding:2px 4px;border:1px solid #c5c5c5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}tbody tr:nth-child(even){background:#f5f5f5}tbody tr.highlight{color:#c31719;font-weight:800;background:#fff2f1}.col-no{width:34px;text-align:center}.col-bird{width:132px}.col-class{width:128px}.col-price{width:88px;text-align:right}.col-g{width:43px;text-align:center}.col-qty{width:96px;text-align:center}.col-total{width:78px;text-align:right}.price-cell,.total-cell{text-align:right;font-variant-numeric:tabular-nums}.qty-control{display:flex;align-items:center;justify-content:center;gap:4px}.qty-value{min-width:18px;text-align:center;font-weight:700}.qty-btn{width:21px;height:19px;border:0;border-radius:4px;display:grid;place-items:center;color:white;font-weight:900;line-height:1;font-size:15px}.qty-minus{background:#aeb1b5}.qty-plus{background:linear-gradient(#e82a2f,#ae080c)}
     .summary-bar{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:9px 0;background:#f5d0d0;border-radius:9px;overflow:hidden;font-size:14px;font-weight:800}.summary-piece{padding:9px 10px;display:flex;align-items:center;gap:7px;min-width:0}.summary-piece:last-child{background:linear-gradient(90deg,#c50c10,#920509);color:white;justify-content:center}.summary-piece strong{font-size:16px;white-space:nowrap}
     .note-box{background:#fff0bd;border-radius:10px;padding:9px 11px 9px 48px;position:relative;margin:8px 0 9px;font-size:11px;line-height:1.35}.note-box:before{content:"i";position:absolute;left:15px;top:10px;width:25px;height:25px;border-radius:50%;background:#c4161b;color:white;display:grid;place-items:center;font-family:Georgia,serif;font-weight:bold;font-size:18px}.note-title{color:#bd1116;font-size:16px;font-weight:900;margin-bottom:2px}.note-box ul{margin:0;padding-left:13px}
@@ -190,7 +191,8 @@
     .buyer-nav .nav-ticket span{display:block}
     .buyer-nav .nav-ticket.active{background:#ffeb00;color:#b51217;box-shadow:inset 0 0 0 1px #dfb600}
     .buyer-home .buyer-nav .nav-item.active:not(.nav-ticket){background:linear-gradient(#ca1318,#92070b);box-shadow:inset 0 0 0 1px #e43535;color:#fff}
-    .buyer-checkout tbody td,.buyer-checkout thead th{font-weight:400}
+    .buyer-checkout tbody td{font-weight:400}
+    .buyer-checkout .table-wrap th{position:sticky;top:0;z-index:20;text-align:center;font-weight:800!important}
     .buyer-checkout tbody tr.highlight{font-weight:400}
     .buyer-checkout .qty-value{font-weight:400}
     .avatar-icon i{display:block}
@@ -686,7 +688,7 @@
             <label><span class="field-label"><i data-lucide="user-round" style="width:15px;display:inline;vertical-align:-3px"></i> Nama Pemesan / Peserta <b class="required">*</b></span><input class="text-input" id="customer-name" maxlength="120" placeholder="Masukkan nama..." required></label>
             <label><span class="field-label"><i data-lucide="tag" style="width:15px;display:inline;vertical-align:-3px"></i> No. Urut</span><input class="text-input order-number" id="next-code" value="Otomatis" readonly></label>
           </div>
-          <div class="table-wrap"><table aria-label="Daftar kelas lomba"><thead><tr><th class="col-no">No</th><th class="col-bird">Jenis Burung</th><th class="col-class">Kelas</th><th class="col-price">Harga</th><th class="col-g">G</th><th class="col-quota">Kuota</th><th class="col-qty">Jumlah</th><th class="col-total">Total</th></tr></thead><tbody id="classes-body"></tbody></table></div>
+          <div class="table-wrap"><table aria-label="Daftar kelas lomba"><thead><tr><th class="col-no">No</th><th class="col-bird">Jenis Burung</th><th class="col-class">Kelas</th><th class="col-price">Harga</th><th class="col-g">Gantangan</th><th class="col-quota">Kuota</th><th class="col-qty">Jumlah</th><th class="col-total">Total</th></tr></thead><tbody id="classes-body"></tbody></table></div>
           </div><aside class="order-aside">
           <div class="summary-bar"><div class="summary-piece"><i data-lucide="shopping-cart" style="color:#aa1519;width:20px;flex:none"></i><span>Jumlah Pesanan : <strong id="ticket-count">0</strong></span></div><div class="summary-piece"><span>Total Pembayaran :</span><strong id="grand-total">Rp0</strong></div></div>
           <button class="submit-btn" id="submit-order" type="submit"><span class="checkout-bag-icon" aria-hidden="true"><i class="bag-main" data-lucide="shopping-bag"></i><i class="bag-check" data-lucide="check"></i></span><span>CHECKOUT</span></button>
@@ -1031,16 +1033,28 @@
       document.getElementById('notification-dropdown').hidden = true;
     }
 
+    function liveRemainingQuota(item) {
+      const baseRemaining = safeNumber(item.kuota_tersisa);
+      const selected = safeNumber(selectedQuantities.get(item.id));
+      return Math.max(0, baseRemaining - selected);
+    }
+    function rupiahTableCell(value) {
+      const number = safeNumber(value);
+      const nominal = new Intl.NumberFormat('id-ID').format(number);
+      return `<span class="rupiah-cell"><span class="rupiah-prefix">Rp</span><span class="rupiah-number">${nominal}</span></span>`;
+    }
+
     function renderClasses() {
       const body = document.getElementById('classes-body');
       body.innerHTML = classes.map((item) => {
         const quantity = safeNumber(selectedQuantities.get(item.id));
-        const soldOut = item.kuota_tersisa === 0;
-        const lowStock = !soldOut && item.kuota_tersisa <= Math.max(2, Math.ceil(item.kuota_total * 0.1));
+        const liveRemaining = liveRemainingQuota(item);
+        const soldOut = liveRemaining === 0;
+        const lowStock = !soldOut && liveRemaining <= Math.max(2, Math.ceil(item.kuota_total * 0.1));
         const flag = soldOut ? '<span class="quota-flag sold-out">SOLD OUT</span>' : lowStock ? '<span class="quota-flag">HAMPIR HABIS</span>' : '';
         return `<tr data-id="${item.id}" class="${item.is_highlight ? 'highlight' : ''}">
-          <td class="col-no">${item.no_urut}</td><td class="col-bird" title="${escapeHtml(item.jenis_burung)}">${escapeHtml(item.jenis_burung)}</td><td class="col-class" title="${escapeHtml(item.kelas)}">${escapeHtml(item.kelas)}</td><td class="col-price price-cell">${formatRupiah(item.harga)}</td><td class="col-g">${escapeHtml(item.gantangan)}</td><td class="col-quota">${item.kuota_tersisa}/${item.kuota_total}${flag}</td>
-          <td class="col-qty"><div class="qty-control"><button type="button" class="qty-btn qty-minus" aria-label="Kurangi ${escapeHtml(item.jenis_burung)}" data-change="-1">−</button><span class="qty-value" data-quantity>${quantity}</span><button type="button" class="qty-btn qty-plus" aria-label="Tambah ${escapeHtml(item.jenis_burung)}" data-change="1" ${soldOut || quantity >= item.kuota_tersisa ? 'disabled' : ''}>+</button></div></td><td class="col-total total-cell" data-subtotal>${formatRupiah(item.harga * quantity)}</td>
+          <td class="col-no">${item.no_urut}</td><td class="col-bird" title="${escapeHtml(item.jenis_burung)}">${escapeHtml(item.jenis_burung)}</td><td class="col-class" title="${escapeHtml(item.kelas)}">${escapeHtml(item.kelas)}</td><td class="col-price price-cell">${rupiahTableCell(item.harga)}</td><td class="col-g">${escapeHtml(item.gantangan)}</td><td class="col-quota">${liveRemaining}/${safeNumber(item.kuota_total)}${flag}</td>
+          <td class="col-qty"><div class="qty-control"><button type="button" class="qty-btn qty-minus" aria-label="Kurangi ${escapeHtml(item.jenis_burung)}" data-change="-1" ${quantity === 0 ? 'disabled' : ''}>−</button><span class="qty-value" data-quantity>${quantity}</span><button type="button" class="qty-btn qty-plus" aria-label="Tambah ${escapeHtml(item.jenis_burung)}" data-change="1" ${liveRemaining === 0 ? 'disabled' : ''}>+</button></div></td><td class="col-total total-cell" data-subtotal>${rupiahTableCell(safeNumber(item.harga) * quantity)}</td>
         </tr>`;
       }).join('') || '<tr><td colspan="8" class="empty-state">Kelas tidak ditemukan.</td></tr>';
       lucide.createIcons();
@@ -1068,7 +1082,12 @@
       }
       document.querySelectorAll('#classes-body tr[data-id]').forEach((row) => {
         const item = classes.find((entry) => entry.id === Number(row.dataset.id));
-        if (item) row.querySelector('[data-subtotal]').textContent = formatRupiah(item.harga * (selectedQuantities.get(item.id) || 0));
+        if (item) {
+          row.querySelector('[data-subtotal]').innerHTML = rupiahTableCell(safeNumber(item.harga) * safeNumber(selectedQuantities.get(item.id)));
+          row.querySelector('.col-quota').innerHTML = `${liveRemainingQuota(item)}/${safeNumber(item.kuota_total)}${liveRemainingQuota(item) === 0 ? '<span class="quota-flag sold-out">SOLD OUT</span>' : ''}`;
+          row.querySelector('[data-quantity]').textContent = String(safeNumber(selectedQuantities.get(item.id)));
+          row.querySelector('[data-change="-1"]').disabled = safeNumber(selectedQuantities.get(item.id)) === 0;
+        }
       });
       setText('ticket-count', tickets);
       setText('grand-total', formatRupiah(total));
@@ -1076,7 +1095,7 @@
       document.querySelectorAll('#classes-body tr[data-id]').forEach((row) => {
         const item = classes.find((entry) => entry.id === Number(row.dataset.id));
         const rowQuantity = selectedQuantities.get(item.id) || 0;
-        row.querySelector('[data-change="1"]').disabled = item.kuota_tersisa === 0 || rowQuantity >= item.kuota_tersisa || tickets >= limit;
+        row.querySelector('[data-change="1"]').disabled = liveRemainingQuota(item) === 0 || tickets >= limit;
       });
     }
 
@@ -1085,7 +1104,7 @@
       if (!button) return;
       const item = classes.find((entry) => entry.id === Number(button.closest('tr').dataset.id));
       const next = (selectedQuantities.get(item.id) || 0) + Number(button.dataset.change);
-      if (next > item.kuota_tersisa) return showToast('Jumlah melebihi sisa kuota kelas ini.');
+      if (next > liveRemainingQuota(item) + safeNumber(selectedQuantities.get(item.id))) return showToast('Jumlah melebihi sisa kuota kelas ini.');
       const totalSelected = [...selectedQuantities.values()].reduce((sum, quantity) => sum + quantity, 0);
       if (Number(button.dataset.change) > 0 && totalSelected >= activeEvent.max_tickets_per_order) return showToast(`Maksimal ${activeEvent.max_tickets_per_order} tiket per transaksi.`);
       const quantity = Math.max(0, Math.min(99, next));
@@ -1391,7 +1410,7 @@
         card.classList.add('is-clicked');
         await new Promise((resolve) => setTimeout(resolve, 140));
       }
-      localStorage.setItem(`rmc-event-${currentUser.username}`, card.dataset.homeEventId);
+      sessionStorage.setItem(`rmc-event-session-${currentUser.username}`, card.dataset.homeEventId);
       selectedQuantities.clear();
       ticketSlots.clear();
       await loadActiveEventData();
@@ -1405,11 +1424,14 @@
       const eventOptions = isBuyer ? events : availableEvents;
       renderHomeEvents(isBuyer ? events : availableEvents);
       const previousEventId = activeEvent?.id;
-      const savedEventId = isBuyer ? localStorage.getItem(`rmc-event-${currentUser.username}`) : null;
+      const savedEventId = isBuyer ? sessionStorage.getItem(`rmc-event-session-${currentUser.username}`) : null;
+      const latestActiveEvent = [...availableEvents]
+        .filter((event) => event.is_active === 1)
+        .sort((a, b) => String(b.event_date).localeCompare(String(a.event_date)) || Number(b.id) - Number(a.id))[0];
       activeEvent = (isBuyer ? events.find((event) => String(event.id) === savedEventId) : null)
-        || availableEvents.find((event) => event.is_active === 1)
-        || availableEvents[0]
-        || events[0];
+        || latestActiveEvent
+        || [...availableEvents].sort((a, b) => String(b.event_date).localeCompare(String(a.event_date)) || Number(b.id) - Number(a.id))[0]
+        || [...events].sort((a, b) => String(b.event_date).localeCompare(String(a.event_date)) || Number(b.id) - Number(a.id))[0];
       if (!activeEvent) throw new Error('Belum ada event yang tersedia.');
       if (previousEventId && previousEventId !== activeEvent.id) {
         selectedQuantities.clear();
@@ -1549,7 +1571,7 @@
         if (currentUser.role === 'admin') {
           await api(`/api/events/${event.target.value}/active`, { method: 'PATCH', body: '{}' });
         } else {
-          localStorage.setItem(`rmc-event-${currentUser.username}`, event.target.value);
+          sessionStorage.setItem(`rmc-event-session-${currentUser.username}`, event.target.value);
         }
         await loadActiveEventData();
       } catch (error) {
