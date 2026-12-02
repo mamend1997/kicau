@@ -753,6 +753,23 @@
     let eventFormEventId = null;
     let reportMode = 'orders';
     let buyerTicketPeriod = 'upcoming';
+    const authStorageKey = 'rmc_auth_session';
+
+    function saveLoginSession(token, user) {
+      if (token) localStorage.setItem('rmc_auth_token', token);
+      if (user) localStorage.setItem(authStorageKey, JSON.stringify({ token: token || localStorage.getItem('rmc_auth_token'), role: user.role, user }));
+    }
+
+    function loadLoginSession() {
+      try { return JSON.parse(localStorage.getItem(authStorageKey) || 'null'); }
+      catch (error) { return null; }
+    }
+
+    function clearLoginSession() {
+      localStorage.removeItem('rmc_auth_token');
+      localStorage.removeItem(authStorageKey);
+    }
+
     let isSubmittingOrder = false;
     let checkoutOwner = null;
     let paymentMethods = null;
@@ -827,19 +844,30 @@
     document.getElementById('accept-action-confirm').addEventListener('click', () => document.getElementById('confirm-action-dialog').close('confirm'));
 
     async function api(url, options = {}) {
-      const token = localStorage.getItem('rmc_auth_token');
+      const token = localStorage.getItem('rmc_auth_token') || loadLoginSession()?.token;
       const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
       if (token) headers.Authorization = `Bearer ${token}`;
-      const response = await fetch(url, { ...options, headers, credentials: 'include' });
-      const contentType = response.headers.get('content-type') || '';
-      let data;
-      if (contentType.includes('application/json')) {
-        data = await response.json();
-      } else {
-        const text = await response.text();
-        throw new Error(response.ok ? 'Server mengembalikan respons bukan JSON.' : (text.includes('<') ? 'Halaman API tidak ditemukan.' : text || 'Terjadi kesalahan.'));
+      let response;
+      try {
+        response = await fetch(url, { ...options, headers, credentials: 'include' });
+      } catch (error) {
+        const networkError = new Error('Koneksi ke server terganggu. Sesi login akan dipertahankan.');
+        networkError.status = 0;
+        networkError.network = true;
+        throw networkError;
       }
-      if (!response.ok) throw new Error(data.error || 'Terjadi kesalahan.');
+      const contentType = response.headers.get('content-type') || '';
+      let data = null;
+      if (contentType.includes('application/json')) {
+        data = await response.json().catch(() => null);
+      } else {
+        await response.text().catch(() => '');
+      }
+      if (!response.ok) {
+        const requestError = new Error(data?.error || (response.status >= 500 ? 'Server sedang bermasalah. Sesi login dipertahankan.' : 'Terjadi kesalahan.'));
+        requestError.status = response.status;
+        throw requestError;
+      }
       return data;
     }
 
@@ -1773,7 +1801,7 @@
     document.getElementById('cancel-logout').addEventListener('click', () => logoutDialog.close());
     document.getElementById('confirm-logout').addEventListener('click', async () => {
       try { await api('/api/auth/logout', { method: 'POST', body: '{}' }); } catch {}
-      localStorage.removeItem('rmc_auth_token');
+      clearLoginSession();
       logoutDialog.close();
       closeHeaderPopovers();
       const isAdmin = currentUser?.role === 'admin';
@@ -2370,7 +2398,7 @@
         if (!phone || phone.length < 8) throw new Error('Masukkan nomor HP yang valid.');
         if (!/^[0-9]{4,6}$/.test(pin)) throw new Error('PIN harus terdiri dari 4 sampai 6 angka.');
         const result = await api('/api/auth/pin-login', { method: 'POST', body: JSON.stringify({ no_wa: `+62${phone}`, pin }) });
-        if (result.token) localStorage.setItem('rmc_auth_token', result.token);
+        if (result.token) saveLoginSession(result.token, result.user);
         currentUser = result.user;
         await showAuthenticatedApp();
       } catch (error) { errorBox.textContent = error.message; }
@@ -2388,7 +2416,7 @@
           await api('/api/auth/logout', { method: 'POST', body: '{}' });
           throw new Error('Akun ini bukan akun admin.');
         }
-        if (result.token) localStorage.setItem('rmc_auth_token', result.token);
+        if (result.token) saveLoginSession(result.token, result.user);
         currentUser = result.user;
         await showAuthenticatedApp();
       } catch (error) { errorBox.textContent = error.message; }
@@ -2404,8 +2432,7 @@
           pin: document.getElementById('register-pin').value,
           alamat: document.getElementById('register-address').value.trim()
         }) });
-        if (result.token) localStorage.setItem('rmc_auth_token', result.token);
-        if (result.token) localStorage.setItem('rmc_auth_token', result.token);
+        if (result.token) saveLoginSession(result.token, result.user);
         currentUser = result.user;
         await showAuthenticatedApp();
       } catch (error) { errorBox.textContent = error.message; }
@@ -2481,14 +2508,31 @@
 
     showBuyerLogin();
     document.querySelector('.app-shell').classList.add('auth-locked');
+    const storedSession = loadLoginSession();
+    if (storedSession?.user) {
+      currentUser = storedSession.user;
+      document.querySelector('.app-shell').classList.remove('auth-locked');
+      document.getElementById('auth-screen').hidden = true;
+    }
     api('/api/auth/me').then((result) => {
       currentUser = result.user;
+      saveLoginSession(localStorage.getItem('rmc_auth_token'), result.user);
       return showAuthenticatedApp();
-    }).catch(() => {
-      document.getElementById('auth-screen').hidden = false;
-      if (window.location.pathname.startsWith('/admin/')) showAdminLogin();
-      else if (window.location.pathname === '/daftar') showBuyerRegister();
-      else showBuyerLogin();
+    }).catch((error) => {
+      if (error.status === 401 || error.status === 403) {
+        clearLoginSession();
+        currentUser = null;
+        document.getElementById('auth-screen').hidden = false;
+        document.querySelector('.app-shell').classList.add('auth-locked');
+        if (window.location.pathname.startsWith('/admin/')) showAdminLogin();
+        else if (window.location.pathname === '/daftar') showBuyerRegister();
+        else showBuyerLogin();
+      } else if (storedSession?.user) {
+        showAuthenticatedApp().catch((appError) => showToast(appError.message));
+        showToast(error.message || 'Koneksi terganggu. Sesi login dipertahankan.');
+      } else {
+        showToast(error.message || 'Tidak dapat memverifikasi sesi.');
+      }
     });
     lucide.createIcons();
   </script>
