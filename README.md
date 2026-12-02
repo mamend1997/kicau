@@ -6,6 +6,15 @@
 2. Salin `.env.example` menjadi `.env`, lalu isi `ADMIN_INITIAL_PASSWORD` dengan kata sandi admin yang kuat.
 3. Jalankan `npm start`.
 
-Akun admin awal dibuat saat database baru pertama kali dijalankan. Untuk Railway, set `NODE_ENV=production` dan opsional `ADMIN_INITIAL_PASSWORD`. Jika password admin tidak diset, akun fallback adalah `admin` dengan password `admin12345`. Untuk penyimpanan SQLite permanen, tambahkan Railway Volume dan set `DATA_DIRECTORY=/data` atau `DATABASE_PATH=/data/database.db`.
+Akun admin awal dibuat saat database baru pertama kali dijalankan. Untuk Railway, set `NODE_ENV=production` dan opsional `ADMIN_INITIAL_PASSWORD`. Jika password admin tidak diset, akun fallback adalah `admin` dengan password `admin12345`.
+
+Untuk mencegah data hilang saat redeploy:
+
+1. Di Railway, buka service aplikasi lalu tab `Volumes` dan buat Volume.
+2. Mount Volume ke `/data`.
+3. Di tab `Variables`, set `DATA_DIRECTORY=/data` atau `DATABASE_PATH=/data/database.db`.
+4. Redeploy aplikasi setelah Volume dan variabel sudah disimpan.
+
+Setup ini melindungi database untuk redeploy berikutnya. Database yang sudah hilang dari filesystem lama tidak dapat dipulihkan oleh Volume baru; data lama perlu dipulihkan dari backup atau snapshot sebelum redeploy, jika tersedia.
 
 Untuk membuat akun pembeli demo, set `BUYER_INITIAL_PASSWORD` dan `BUYER_INITIAL_PIN` sebelum database pertama dijalankan.

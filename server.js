@@ -12,9 +12,13 @@ if (typeof process.loadEnvFile === 'function') {
 const app = express();
 const port = process.env.PORT || 3000;
 const dataDirectory = process.env.DATA_DIRECTORY || __dirname;
+if (process.env.NODE_ENV === 'production' && !process.env.DATA_DIRECTORY && !process.env.DATABASE_PATH) {
+  console.warn('PERINGATAN: DATABASE_PATH/DATA_DIRECTORY belum diset. Data SQLite dapat hilang saat redeploy. Tambahkan Railway Volume dan set DATA_DIRECTORY=/data.');
+}
 fs.mkdirSync(dataDirectory, { recursive: true });
 const databasePath = process.env.DATABASE_PATH || path.join(dataDirectory, 'database.db');
 const db = new Database(databasePath);
+console.log(`SQLite database: ${databasePath}`);
 
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
