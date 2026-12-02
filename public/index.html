@@ -534,8 +534,9 @@
     .admin-icon-button.danger:hover{background:#fff1f0;color:#b42318}
     .admin-icon-button svg{width:17px;height:17px}
     .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-    .admin-session #admin-events-page{display:block}
-    .admin-session.admin-ticket-session #view-order>.checkout-event-card{display:grid!important}.admin-session.admin-ticket-session #view-order>.event-tools{display:flex!important}.admin-session.admin-ticket-session #view-order>#order-form{display:block!important}.admin-session.admin-ticket-session #view-order>.admin-event-panel{display:none!important}
+    .admin-session #admin-events-page{display:block}.admin-session.admin-ticket-session #admin-events-page{display:none!important}
+    .admin-session.admin-ticket-session #view-order>.checkout-event-card{display:grid!important}.admin-session.admin-ticket-session #view-order>.event-tools{display:flex!important}.admin-session.admin-ticket-session #view-order>#order-form{display:block!important}.admin-session.admin-ticket-session #view-order>.admin-event-panel{display:none!important}.admin-session.admin-ticket-session #view-order>.event-tools .event-tool-actions{display:none!important}
+    .admin-session.admin-ticket-session #view-order>#order-form .checkout-event-dots{position:relative;left:auto;bottom:auto;transform:none;justify-self:center;margin:0 auto 10px}
     .admin-session #view-order>.checkout-event-card,.admin-session #view-order>.event-tools,.admin-session #view-order>#order-form,.admin-session #view-order>#admin-event-panel{display:none!important}
     @media(min-width:900px){
       body:has(.app-shell.admin-session){background:#faf7f7}
@@ -2958,6 +2959,14 @@
       document.querySelector('.app-shell').classList.toggle('admin-session', currentUser?.role === 'admin');
       document.querySelector('.app-shell').classList.toggle('buyer-home', currentUser.role === 'buyer' && viewName === 'home');
       document.querySelector('.app-shell').classList.toggle('buyer-checkout', currentUser.role === 'buyer' && viewName === 'order');
+      const isAdminTicket = currentUser?.role === 'admin' && viewName === 'admin-ticket';
+      const customerNameField = document.getElementById('customer-name')?.closest('label');
+      if (customerNameField) customerNameField.hidden = isAdminTicket;
+      const checkoutDots = document.getElementById('checkout-event-dots');
+      const checkoutEventCard = document.getElementById('checkout-event-card');
+      const ticketTable = document.querySelector('#order-form .table-wrap');
+      if (isAdminTicket && checkoutDots && ticketTable) ticketTable.before(checkoutDots);
+      else if (checkoutDots && checkoutEventCard) checkoutEventCard.append(checkoutDots);
       if (updateUrl) {
         const path = getPageSlug(currentUser.role, viewName);
         pushPageSlug(path);
@@ -4144,7 +4153,7 @@
       document.getElementById('admin-dashboard').hidden = currentUser.role !== 'admin';
       document.getElementById('buyer-home-content').hidden = currentUser.role !== 'buyer';
       document.getElementById('admin-events-page').hidden = currentUser.role !== 'admin';
-      document.getElementById('admin-event-panel').hidden = currentUser.role !== 'admin';
+      document.getElementById('admin-event-panel').hidden = currentUser.role !== 'admin' || document.querySelector('.app-shell')?.classList.contains('admin-ticket-session');
       document.getElementById('add-event-top').hidden = currentUser.role !== 'admin';
       document.getElementById('manage-classes-button').hidden = currentUser.role !== 'admin';
       document.getElementById('duplicate-event-button').hidden = currentUser.role !== 'admin';
