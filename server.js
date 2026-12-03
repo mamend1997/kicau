@@ -265,6 +265,7 @@ addOrderColumn('refund_admin_note', "ALTER TABLE pesanan ADD COLUMN refund_admin
 addOrderColumn('refund_requested_at', 'ALTER TABLE pesanan ADD COLUMN refund_requested_at TEXT');
 addOrderColumn('refund_updated_at', 'ALTER TABLE pesanan ADD COLUMN refund_updated_at TEXT');
 addOrderColumn('kasera_transaction_id', "ALTER TABLE pesanan ADD COLUMN kasera_transaction_id TEXT NOT NULL DEFAULT ''");
+addOrderColumn('kasera_external_id', "ALTER TABLE pesanan ADD COLUMN kasera_external_id TEXT NOT NULL DEFAULT ''");
 addOrderColumn('kasera_payreq_id', "ALTER TABLE pesanan ADD COLUMN kasera_payreq_id TEXT NOT NULL DEFAULT ''");
 addOrderColumn('kasera_checkout_url', "ALTER TABLE pesanan ADD COLUMN kasera_checkout_url TEXT NOT NULL DEFAULT ''");
 addOrderColumn('kasera_payment_data', "ALTER TABLE pesanan ADD COLUMN kasera_payment_data TEXT NOT NULL DEFAULT '{}'");
@@ -315,6 +316,7 @@ if (!orderTableSql.includes("'PENDING'") || !orderTableSql.includes("'DITOLAK'")
 const migratedOrderColumns = new Set(db.prepare('PRAGMA table_info(pesanan)').all().map((column) => column.name));
 for (const [name, definition] of [
   ['kasera_transaction_id', "TEXT NOT NULL DEFAULT ''"],
+  ['kasera_external_id', "TEXT NOT NULL DEFAULT ''"],
   ['kasera_payreq_id', "TEXT NOT NULL DEFAULT ''"],
   ['kasera_checkout_url', "TEXT NOT NULL DEFAULT ''"],
   ['kasera_payment_data', "TEXT NOT NULL DEFAULT '{}'" ]
@@ -520,6 +522,82 @@ function safeKaseraPaymentData(data) {
   };
 }
 
+function findKaseraOrder(payload, eventData) {
+  const transaction = eventData?.transaction || payload?.transaction || {};
+  const transactionId = String(transaction?.id || eventData?.transaction_id || eventData?.transactionId || eventData?.id || '');
+  const externalId = String(eventData?.external_id || transaction?.external_id || payload?.external_id || '');
+  const payreqId = String(eventData?.payreq_id || eventData?.payment_request_id || transaction?.payreq_id || '');
+  const byTransactionId = db.prepare(`SELECT * FROM pesanan
+    WHERE (? <> '' AND kasera_transaction_id = ?) OR (? <> '' AND kasera_external_id = ?) LIMIT 1`)
+    .get(transactionId, transactionId, externalId, externalId);
+  if (byTransactionId) return byTransactionId;
+  if (payreqId) {
+    const byPayreqId = db.prepare('SELECT * FROM pesanan WHERE kasera_payreq_id = ?').get(payreqId);
+    if (byPayreqId) return byPayreqId;
+  }
+
+  const references = [
+    eventData?.order_code, eventData?.order_number, eventData?.order_no, eventData?.order_id, eventData?.reference,
+    eventData?.reference_id, eventData?.invoice_number, eventData?.external_id,
+    eventData?.transaction?.order_code, eventData?.transaction?.order_id, eventData?.transaction?.reference,
+    payload?.order_code, payload?.order_id, payload?.reference
+  ].filter((value) => typeof value === 'string' || typeof value === 'number').map(String);
+  for (const reference of references) {
+    const order = db.prepare('SELECT * FROM pesanan WHERE kode_urut = ?').get(reference.trim());
+    if (order) return order;
+  }
+  const referencedOrderId = Number(eventData?.order_id || eventData?.transaction?.order_id || payload?.order_id);
+  if (Number.isSafeInteger(referencedOrderId) && referencedOrderId > 0) {
+    const order = db.prepare('SELECT * FROM pesanan WHERE id = ?').get(referencedOrderId);
+    if (order) return order;
+  }
+
+  const descriptions = [eventData?.description, eventData?.keterangan, eventData?.transaction?.description, payload?.description, payload?.keterangan];
+  for (const value of descriptions) {
+    const orderCode = String(value || '').match(/\bRMC-\d+\b/i)?.[0]?.toUpperCase();
+    if (orderCode) {
+      const order = db.prepare('SELECT * FROM pesanan WHERE UPPER(kode_urut) = ?').get(orderCode);
+      if (order) return order;
+    }
+  }
+  return null;
+}
+
+function kaseraPaymentIsPaid(payload, eventType = '') {
+  if (String(eventType).toLowerCase() === 'payment.paid') return true;
+  const data = payload?.data && typeof payload.data === 'object' ? payload.data : payload;
+  const statuses = [data?.payment_status, data?.status, data?.transaction?.payment_status, data?.transaction?.status, data?.transaction?.payment?.status, data?.payment?.status];
+  return statuses.some((status) => ['dibayar', 'paid', 'settled', 'completed', 'complete', 'success', 'succeeded', 'successful', 'lunas'].includes(String(status || '').trim().toLowerCase()));
+}
+
+function kaseraPaymentAmount(payload) {
+  const data = payload?.data && typeof payload.data === 'object' ? payload.data : payload;
+  return data?.amount ?? data?.total_amount ?? data?.transaction?.amount ?? data?.transaction?.payment?.amount ?? data?.payment?.amount;
+}
+
+function confirmKaseraPaidOrder(orderId, amountValue, source) {
+  const order = db.prepare('SELECT * FROM pesanan WHERE id = ?').get(orderId);
+  if (!order) return { ignored: true, reason: 'order_not_found' };
+  if (order.status_bayar === 'LUNAS') return { alreadyPaid: true, orderId: order.id };
+  if (['BATAL', 'DITOLAK'].includes(order.status_bayar)) return { ignored: true, reason: 'order_closed' };
+  const receivedAmount = Number(amountValue);
+  if (!Number.isSafeInteger(receivedAmount) || receivedAmount !== Number(order.total_bayar)) return { ignored: true, reason: 'amount_mismatch' };
+
+  const detailItems = JSON.parse(order.detail_items || '[]');
+  const allocationItems = detailItems.map((item) => {
+    const eventClass = db.prepare('SELECT id, no_urut, jenis_burung, kelas, harga, gantangan FROM kelas_lomba WHERE id = ? AND event_id = ?').get(Number(item.id), order.event_id);
+    if (!eventClass || !Array.isArray(item.slots) || item.slots.length !== Number(item.quantity)) throw new Error('Data slot pesanan tidak valid.');
+    return { ...eventClass, quantity: Number(item.quantity), slots: item.slots };
+  });
+  const tickets = allocateOrderTickets(order.id, order.event_id, allocationItems);
+  db.prepare(`UPDATE pesanan SET status_bayar = 'LUNAS', payment_state = 'DISETUJUI', payment_rejection_reason = '', nomor_tiket = ?, nomor_gantangan = ? WHERE id = ? AND status_bayar <> 'LUNAS'`)
+    .run(JSON.stringify(tickets), [...new Set(tickets.map((ticket) => ticket.gantangan))].join(', '), order.id);
+  if (order.user_id) db.prepare(`INSERT INTO notifications (user_id, order_id, type, title, message) VALUES (?, ?, 'PAYMENT_CONFIRMED', ?, ?)`)
+    .run(order.user_id, order.id, 'Pembayaran berhasil dikonfirmasi', `Pesanan ${order.kode_urut} sudah LUNAS. Nomor tiket: ${tickets.map((ticket) => ticket.ticket_code).join(', ')}`);
+  writeAudit(null, 'order', order.id, 'ORDER_STATUS_CHANGED', { kode_urut: order.kode_urut, from: order.status_bayar, to: 'LUNAS', source, ticket_codes: tickets.map((ticket) => ticket.ticket_code) });
+  return { paidOrderId: order.id };
+}
+
 app.post('/api/kasera/webhook', (req, res) => {
   const secret = readPaymentMethods().kasera?.webhook_secret;
   const rawBody = req.rawBody;
@@ -539,43 +617,16 @@ app.post('/api/kasera/webhook', (req, res) => {
   const payload = req.body;
   const eventType = String(payload?.type || payload?.event || payload?.event_type || '').toLowerCase();
   const eventData = payload?.data && typeof payload.data === 'object' ? payload.data : payload;
-  const eventId = String(req.get('Kasera-Event-Id') || payload?.id || payload?.event_id || crypto.createHash('sha256').update(rawBody).digest('hex')).slice(0, 200);
-  const transactionId = String(eventData?.transaction_id || eventData?.id || eventData?.transaction?.id || '');
-  const payreqId = String(eventData?.payreq_id || eventData?.payment_request_id || eventData?.transaction?.payreq_id || '');
-  const description = String(eventData?.description || eventData?.transaction?.description || '');
-  const descriptionOrderCode = description.match(/^Pesanan\s+(.+)$/i)?.[1]?.trim() || '';
-  const orderCode = String(eventData?.metadata?.order_code || eventData?.metadata?.kode_pesanan || eventData?.order_code || eventData?.reference || descriptionOrderCode);
-  const orderId = Number(eventData?.metadata?.order_id || eventData?.order_id || 0);
-  const amountValue = eventData?.amount ?? eventData?.total_amount ?? eventData?.transaction?.amount ?? eventData?.payment?.amount;
+  const eventId = String(req.get('Kasera-Event-Id') || payload?.event_id || payload?.event?.id || crypto.createHash('sha256').update(rawBody).digest('hex')).slice(0, 200);
 
   try {
     const result = db.transaction(() => {
       if (db.prepare('SELECT event_id FROM kasera_webhook_events WHERE event_id = ?').get(eventId)) return { duplicate: true };
       db.prepare('INSERT INTO kasera_webhook_events (event_id, event_type) VALUES (?, ?)').run(eventId, eventType);
-      const order = db.prepare(`SELECT * FROM pesanan
-        WHERE (? <> '' AND kasera_transaction_id = ?) OR (? <> '' AND kasera_payreq_id = ?)
-          OR (? <> '' AND kode_urut = ?) OR (? > 0 AND id = ?) LIMIT 1`)
-        .get(transactionId, transactionId, payreqId, payreqId, orderCode, orderCode, orderId, orderId);
+      const order = findKaseraOrder(payload, eventData);
       if (!order) return { ignored: true };
-      if ((transactionId || payreqId) && (order.kasera_transaction_id || order.kasera_payreq_id)
-        && ![order.kasera_transaction_id, order.kasera_payreq_id].some((id) => id && [transactionId, payreqId].includes(id))) return { ignored: true, reason: 'transaction_mismatch' };
-      if (eventType === 'payment.paid' && order.status_bayar !== 'LUNAS') {
-        const receivedAmount = Number(amountValue);
-        if (!Number.isSafeInteger(receivedAmount) || receivedAmount !== Number(order.total_bayar)) return { ignored: true, reason: 'amount_mismatch' };
-        if (['BATAL', 'DITOLAK'].includes(order.status_bayar)) return { ignored: true, reason: 'order_closed' };
-        const detailItems = JSON.parse(order.detail_items || '[]');
-        const allocationItems = detailItems.map((item) => {
-          const eventClass = db.prepare('SELECT id, no_urut, jenis_burung, kelas, harga, gantangan FROM kelas_lomba WHERE id = ? AND event_id = ?').get(Number(item.id), order.event_id);
-          if (!eventClass || !Array.isArray(item.slots) || item.slots.length !== Number(item.quantity)) throw new Error('Data slot pesanan tidak valid.');
-          return { ...eventClass, quantity: Number(item.quantity), slots: item.slots };
-        });
-        const tickets = allocateOrderTickets(order.id, order.event_id, allocationItems);
-        db.prepare(`UPDATE pesanan SET status_bayar = 'LUNAS', payment_state = 'DISETUJUI', payment_rejection_reason = '', nomor_tiket = ?, nomor_gantangan = ? WHERE id = ? AND status_bayar <> 'LUNAS'`)
-          .run(JSON.stringify(tickets), [...new Set(tickets.map((ticket) => ticket.gantangan))].join(', '), order.id);
-        if (order.user_id) db.prepare(`INSERT INTO notifications (user_id, order_id, type, title, message) VALUES (?, ?, 'PAYMENT_CONFIRMED', ?, ?)`)
-          .run(order.user_id, order.id, 'Pembayaran berhasil dikonfirmasi', `Pesanan ${order.kode_urut} sudah LUNAS. Nomor tiket: ${tickets.map((ticket) => ticket.ticket_code).join(', ')}`);
-        writeAudit(null, 'order', order.id, 'ORDER_STATUS_CHANGED', { kode_urut: order.kode_urut, from: order.status_bayar, to: 'LUNAS', source: 'kasera_webhook', ticket_codes: tickets.map((ticket) => ticket.ticket_code) });
-        return { paidOrderId: order.id };
+      if (kaseraPaymentIsPaid(payload, eventType)) {
+        return confirmKaseraPaidOrder(order.id, kaseraPaymentAmount(payload), 'kasera_webhook');
       }
       if (['payment.expired', 'payment.failed'].includes(eventType) && order.status_bayar !== 'LUNAS') {
         db.prepare("UPDATE pesanan SET payment_state = ? WHERE id = ? AND status_bayar NOT IN ('LUNAS', 'BATAL', 'DITOLAK')")
@@ -778,6 +829,53 @@ app.post('/api/auth/logout', (req, res) => {
 });
 
 app.use('/api', requireAuth);
+app.post('/api/pesanan/:id/kasera-check', requireRole('admin'), async (req, res) => {
+  const orderId = Number(req.params.id);
+  if (!Number.isSafeInteger(orderId) || orderId < 1) return res.status(400).json({ error: 'ID pesanan tidak valid.' });
+  const order = db.prepare('SELECT id, kode_urut, total_bayar, status_bayar, metode_pembayaran, kasera_transaction_id, kasera_external_id FROM pesanan WHERE id = ?').get(orderId);
+  if (!order) return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
+  if (order.metode_pembayaran !== 'kasera') return res.status(409).json({ error: 'Pesanan ini tidak menggunakan Kasera Pay.' });
+  if (order.status_bayar === 'LUNAS') return res.json({ success: true, status_bayar: 'LUNAS', already_paid: true });
+  if (order.status_bayar !== 'PENDING') return res.status(409).json({ error: `Pengecekan hanya tersedia untuk pesanan PENDING. Status saat ini: ${order.status_bayar}.` });
+  const transactionId = order.kasera_transaction_id || order.kasera_external_id;
+  if (!transactionId) return res.status(409).json({ error: 'ID transaksi Kasera belum tersimpan untuk pesanan ini.' });
+  const apiKey = readPaymentMethods().kasera?.api_key;
+  if (!apiKey) return res.status(503).json({ error: 'API Key Kasera belum dikonfigurasi.' });
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(`https://pay.kasera.id/v1/transactions/${encodeURIComponent(transactionId)}`, {
+      headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
+      signal: controller.signal
+    });
+    const responseText = await response.text();
+    let responseBody;
+    try { responseBody = JSON.parse(responseText); }
+    catch (error) { responseBody = null; }
+    if (!response.ok) {
+      const detail = describeKaseraError(responseBody, responseText);
+      console.error(`Kasera status check HTTP ${response.status} untuk ${order.kode_urut}:`, detail || '(tanpa detail respons)');
+      return res.status(502).json({ error: `Kasera merespons HTTP ${response.status}.${detail ? ` Detail: ${detail}` : ''}` });
+    }
+    const transaction = responseBody?.data || responseBody?.result || responseBody;
+    if (kaseraPaymentIsPaid(transaction)) {
+      const result = db.transaction(() => confirmKaseraPaidOrder(order.id, kaseraPaymentAmount(transaction), 'kasera_status_check'))();
+      if (result.paidOrderId) notifyOrderWhatsApp(result.paidOrderId, 'paid');
+      if (result.ignored) return res.status(409).json({ error: 'Status pembayaran diterima, tetapi nominal respons Kasera tidak cocok dengan pesanan.', reason: result.reason });
+      return res.json({ success: true, status_bayar: 'LUNAS', synced: Boolean(result.paidOrderId), already_paid: Boolean(result.alreadyPaid) });
+    }
+    const status = String(transaction?.payment_status || transaction?.status || transaction?.transaction?.status || 'Belum dibayar');
+    return res.json({ success: true, status_bayar: order.status_bayar, kasera_status: status, synced: false });
+  } catch (error) {
+    const reason = error.name === 'AbortError' ? 'Waktu koneksi ke Kasera habis.' : error.message;
+    console.error(`Gagal mengecek status Kasera untuk ${order.kode_urut}:`, reason);
+    return res.status(502).json({ error: `Status Kasera gagal diperiksa: ${reason}` });
+  } finally {
+    clearTimeout(timeout);
+  }
+});
+
 
 const defaultWhatsAppSettings = {
   enabled: false,
@@ -2033,16 +2131,17 @@ async function createKaseraTransaction(order) {
     }
     const data = responseBody?.data || responseBody?.result || responseBody;
     const paymentData = safeKaseraPaymentData(data);
-    const transaction = data?.transaction && typeof data.transaction === 'object' ? data.transaction : {};
-    const transactionId = String(data?.transaction_id || transaction.transaction_id || transaction.id || data?.id || '');
-    const payreqId = String(data?.payreq_id || transaction.payreq_id || data?.payment_request_id || '');
+    const transaction = data?.transaction && typeof data.transaction === 'object' ? data.transaction : responseBody?.transaction || {};
+    const transactionId = String(data?.transaction_id || transaction.transaction_id || transaction.id || data?.id || responseBody?.transaction_id || responseBody?.id || '');
+    const payreqId = String(data?.payreq_id || transaction.payreq_id || data?.payment_request_id || responseBody?.payreq_id || '');
+    const externalId = String(data?.external_id || transaction.external_id || responseBody?.external_id || '');
     const checkoutUrl = String(data?.checkout_url || data?.payment_url || data?.redirect_url || paymentData.checkout_url || '');
     if (!transactionId && !payreqId && !checkoutUrl && !paymentData.qris_url && !paymentData.qris_string && !paymentData.payment_number) {
       throw new Error('Respons Kasera tidak berisi data pembayaran yang dapat digunakan.');
     }
-    db.prepare(`UPDATE pesanan SET kasera_transaction_id = ?, kasera_payreq_id = ?, kasera_checkout_url = ?, kasera_payment_data = ? WHERE id = ?`)
-      .run(transactionId, payreqId, checkoutUrl, JSON.stringify(paymentData), order.id);
-    return { ...order, kasera_transaction_id: transactionId, kasera_payreq_id: payreqId, kasera_checkout_url: checkoutUrl, kasera_payment_data: paymentData };
+    db.prepare(`UPDATE pesanan SET kasera_transaction_id = ?, kasera_external_id = ?, kasera_payreq_id = ?, kasera_checkout_url = ?, kasera_payment_data = ? WHERE id = ?`)
+      .run(transactionId, externalId, payreqId, checkoutUrl, JSON.stringify(paymentData), order.id);
+    return { ...order, kasera_transaction_id: transactionId, kasera_external_id: externalId, kasera_payreq_id: payreqId, kasera_checkout_url: checkoutUrl, kasera_payment_data: paymentData };
   } finally {
     clearTimeout(timeout);
   }

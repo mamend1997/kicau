@@ -3005,7 +3005,7 @@
           const ownerNames = [...new Set((order.ticket_numbers || []).map((ticket) => String(ticket.owner_name || '')).filter(Boolean))];
           const canCancel = ['BELUM LUNAS', 'PENDING', 'LUNAS'].includes(order.status_bayar);
           const canUploadProof = order.metode_pembayaran !== 'kasera' && !['BATAL', 'LUNAS'].includes(order.status_bayar);
-          const adminActions = currentUser.role === 'admin' ? `<div class="admin-status-actions">${paid ? `<button class="action-btn" type="button" data-print-invoice>Cetak Invoice</button>` : ''}${canConfirm ? `<button class="action-btn" data-approve-payment>Konfirmasi</button><button class="action-btn danger" data-reject-payment>Tolak</button>` : ''}${canCancel ? `<button class="action-btn danger" type="button" data-cancel-order>Batalkan Transaksi</button>` : ''}<button class="action-btn danger" data-delete>Hapus</button></div>` : '';
+          const adminActions = currentUser.role === 'admin' ? `<div class="admin-status-actions">${paid ? `<button class="action-btn" type="button" data-print-invoice>Cetak Invoice</button>` : ''}${order.metode_pembayaran === 'kasera' && order.status_bayar === 'PENDING' ? `<button class="action-btn" type="button" data-check-kasera>Cek Status Kasera</button>` : ''}${canConfirm ? `<button class="action-btn" data-approve-payment>Konfirmasi</button><button class="action-btn danger" data-reject-payment>Tolak</button>` : ''}${canCancel ? `<button class="action-btn danger" type="button" data-cancel-order>Batalkan Transaksi</button>` : ''}<button class="action-btn danger" data-delete>Hapus</button></div>` : '';
           const adminOwnerQr = currentUser.role === 'admin' && paid && ownerNames.length ? `<div class="owner-qr-options"><span>Cetak QR per Pemilik</span>${ownerNames.map((name) => `<button type="button" class="action-btn" data-print-owner="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}</div>` : '';
           const refundStatus = order.refund_status || 'NONE';
           const refundLabels = { NONE: 'Belum diajukan', PERLU_PENGEMBALIAN: 'Perlu pengembalian', DIAJUKAN: 'Diajukan', DIPROSES: 'Sedang diproses', DIBAYARKAN: 'Sudah dikembalikan', DITOLAK: 'Ditolak' };
@@ -3182,6 +3182,22 @@
         }
         if (event.target.closest('[data-print-receipt]')) {
           printReceipt(order);
+          return;
+        }
+        if (event.target.closest('[data-check-kasera]')) {
+          const button = event.target.closest('[data-check-kasera]');
+          button.disabled = true;
+          button.textContent = 'Mengecek...';
+          try {
+            const result = await api(`/api/pesanan/${card.dataset.orderId}/kasera-check`, { method: 'POST' });
+            await loadHistory();
+            await loadAdminDashboard().catch(() => {});
+            showToast(result.status_bayar === 'LUNAS' ? 'Pembayaran Kasera terverifikasi dan pesanan menjadi LUNAS.' : `Status Kasera: ${result.kasera_status || 'belum dibayar'}.`, result.status_bayar === 'LUNAS' ? 'success' : 'info');
+          } catch (error) {
+            button.disabled = false;
+            button.textContent = 'Cek Status Kasera';
+            showToast(error.message || 'Status Kasera gagal diperiksa.', 'error');
+          }
           return;
         }
         if (event.target.closest('[data-approve-payment]') || event.target.closest('[data-reject-payment]')) {
