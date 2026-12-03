@@ -2669,9 +2669,13 @@
     async function loadPaymentMethods() {
       try {
         paymentMethods = await api('/api/payment-methods');
+        try { localStorage.setItem('rmc_payment_methods_cache', JSON.stringify(paymentMethods)); } catch (error) {}
       } catch (error) {
-        paymentMethods = null;
-        showToast(error.message);
+        try {
+          const cached = JSON.parse(localStorage.getItem('rmc_payment_methods_cache') || 'null');
+          if (cached?.bank) paymentMethods = cached;
+        } catch (cacheError) {}
+        if (!paymentMethods) showToast(error.message);
       }
     }
 
@@ -3378,6 +3382,7 @@
     }
 
     async function loadHistory({ syncKasera = true } = {}) {
+      await loadPaymentMethods();
       setupRecapAutocomplete();
       const orders = await api('/api/pesanan');
       let visibleOrders = orders;
@@ -4096,9 +4101,9 @@
         return { name: 'Kasera Pay', number: '', accountName: 'RMC ARENA' };
       }
       if (bank.enabled || number || accountName) {
-        return { name: firstText(bank.name, bank.nama_bank, order?.nama_bank, 'BRI'), number, accountName: firstText(accountName, 'Belum diatur') };
+        return { name: firstText(bank.name, bank.nama_bank, order?.nama_bank, 'BRI'), number, accountName };
       }
-      return { name: firstText(order?.nama_bank, 'BRI'), number: number || 'Belum diatur', accountName: accountName || 'Belum diatur' };
+      return { name: firstText(order?.nama_bank, 'BRI'), number, accountName };
     }
 
     function printReceipt(order) {
@@ -4175,12 +4180,13 @@
       printWindow.document.close();
     }
 
-    function printFaktur(order) {
+    async function printFaktur(order) {
       if (!order || !['PENDING', 'BELUM LUNAS'].includes(order.status_bayar)) {
         return showToast('Faktur hanya tersedia untuk pesanan belum dibayar.', 'warning');
       }
       const printWindow = window.open('', '_blank');
       if (!printWindow) return showToast('Izinkan pop-up untuk membuka Faktur.', 'warning');
+      await loadPaymentMethods();
       const account = getConfiguredPaymentAccount(order);
       const confirmationWa = getConfiguredConfirmationWa();
       const eventDate = order.event_date
@@ -4191,9 +4197,9 @@
         const owners = (item.slots || []).map((slot) => slot.nama_pemilik || '-').join(', ');
         return `<tr><td>${escapeHtml(item.jenis_burung)} · ${escapeHtml(item.kelas)}<br><small>${escapeHtml(metadata || `Gantangan ${item.gantangan || '-'}`)}</small></td><td>${escapeHtml(owners || '-')}</td><td>${safeNumber(item.quantity)}</td><td>${formatRupiah(item.harga)}</td><td>${formatRupiah(item.subtotal)}</td></tr>`;
       }).join('');
-      const bankName = account.name || '-';
-      const accountNumber = account.number || 'Belum diatur';
-      const accountName = account.accountName || 'Belum diatur';
+      const bankName = account.name || 'Bank';
+      const accountNumber = account.number || '';
+      const accountName = account.accountName || '';
       const eventStartTime = formatEventStartTime(order.event_start || order.start_time);
       const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>FAKTUR ${escapeHtml(order.kode_urut)}</title><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script><style>
         *{box-sizing:border-box}.participant-registration{display:grid!important;gap:7px}.registration-label{font-size:12px;font-weight:800}.registration-highlight{display:inline-block;width:max-content;max-width:100%;padding:10px 16px;border-radius:8px;background:#b51217;color:#ffffff;font-size:24px;line-height:1.15;font-weight:900;letter-spacing:0}.participant-detail{font-size:13px;line-height:1.45}body{font:13px Arial,sans-serif;color:#202020;margin:0;padding:24px;background:#ecebe7}.toolbar{position:sticky;top:0;z-index:20;display:flex;justify-content:center;gap:8px;margin:0 auto 14px;padding:10px;max-width:760px}.toolbar button{height:40px;border:1px solid #a8a29e;border-radius:7px;background:#fff;color:#7d090d;padding:0 14px;font-size:13px;font-weight:900;cursor:pointer}.sheet{max-width:760px;margin:auto;border:1px solid #aaa;background:#fff}.brand-head{background:#7d090d;color:#fff;padding:14px 18px;text-align:center;border-bottom:5px solid #d6b54a}.brand-head strong{display:block;font-size:24px}.brand-head small{display:block;color:#ffe6a1;font-weight:700}.ribbon{background:#b51217;color:#fff;text-align:center;padding:9px;font-size:19px;font-weight:900}.body{padding:18px}.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.info-box{border:1px solid #ddd;padding:8px}.info-box.full{grid-column:1/-1}.event-highlight{margin-top:5px;padding:10px 12px;border:2px solid #c8a431;border-radius:8px;background:#fff4c7;color:#6f080b;font-size:23px;font-weight:900;line-height:1.25}.value-bold{font-weight:900}.pay-box{border:2px solid #c8a431;background:#fffdf3;padding:12px;margin:12px 0}.pay-box h3{margin:0 0 10px;color:#8d0b10}.pay-box p{margin:8px 0}.highlight-number{display:inline-block;margin-top:4px;padding:7px 12px;border:2px solid #c8a431;border-radius:8px;background:#fff4c7;color:#7d090d;font-size:18px;font-weight:900;line-height:1.2}.highlight-name{display:inline-block;margin-top:4px;padding:6px 10px;border:1px solid #d9b84b;border-radius:7px;background:#fff9df;color:#7d090d;font-size:16px;font-weight:900}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#8d0b10;color:#fff}.total{background:linear-gradient(90deg,#8d0b10,#d11b20);color:#fff;padding:12px;text-align:right;font-size:18px;font-weight:900}.footer{background:#3e0809;color:#fff;text-align:center;padding:10px;font-weight:900}@media(max-width:600px){body{padding:8px}.toolbar{padding:8px}.sheet{width:760px;transform-origin:top left}}
@@ -4430,6 +4436,7 @@
       }
       if (viewName === 'history') {
         reportMode = 'orders';
+        loadPaymentMethods().catch(() => {});
         document.querySelectorAll('#admin-report-tabs [data-report]').forEach((item) => item.classList.toggle('active', item.dataset.report === 'orders'));
         loadHistory().catch((error) => showToast(error.message));
       }
