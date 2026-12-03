@@ -2401,6 +2401,9 @@ app.post('/api/pesanan', requireRole('buyer', 'admin'), async (req, res) => {
         if (slots.length !== quantity || slots.some((slot) => !slot.nama_pemilik)) {
           throw Object.assign(new Error('Nama pemilik setiap slot tiket wajib diisi.'), { status: 400 });
         }
+        if (slots.some((slot) => !slot.keterangan)) {
+          throw Object.assign(new Error('Alamat / SF / BC setiap slot tiket wajib diisi.'), { status: 400 });
+        }
         const eventClass = classes.get(id, eventId);
         if (!eventClass) throw Object.assign(new Error('Kelas tidak tersedia pada event ini.'), { status: 400 });
         if (reserveQuota.run(quantity, id, eventId, quantity).changes === 0) {

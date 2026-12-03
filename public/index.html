@@ -811,6 +811,7 @@
     @media(max-width:360px){.scanner-page{padding:8px}.scanner-camera-actions{gap:6px}.scanner-camera-actions button{padding-inline:6px;font-size:11px}.scanner-result-grid{grid-template-columns:1fr;gap:2px}.scanner-result-grid dd{margin-bottom:5px}}
   .orders-bulk-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:10px;background:#fff;border:1px solid #e3dcda;border-radius:7px}.orders-selected-count{font-size:12px;font-weight:800;color:#554b4b}.orders-bulk-action{display:grid;gap:3px;margin-left:auto;font-size:10px;font-weight:800;color:#665b5d}.orders-bulk-action select{min-width:170px;height:36px;border:1px solid #c9c4c0;border-radius:6px;padding:0 8px;background:#fff;font-size:12px}.orders-bulk-toolbar button{min-height:36px}.order-select-control{display:flex;align-items:center;justify-content:center;flex:none;width:30px;min-height:34px}.order-select-control input{width:17px;height:17px;accent-color:#a80d14}.order-card.is-selected{border-color:#b51217;box-shadow:0 0 0 1px #b5121720}@media(max-width:600px){.orders-bulk-toolbar{align-items:stretch}.orders-bulk-action{flex:1;margin-left:0}.orders-bulk-action select{width:100%;min-width:0}.orders-bulk-toolbar button{flex:1}}
   .notification-item{cursor:pointer;transition:background .16s ease,color .16s ease}.notification-item:hover{background:#fff1f1!important;color:#7d090d}.notification-item:focus-visible{outline:2px solid #a80d12;outline-offset:-2px}
+    .recap-filter-toolbar{display:flex;justify-content:flex-end;margin:-4px 0 10px}.recap-filter-toggle{height:38px;display:inline-flex;align-items:center;gap:7px;padding:0 11px;border:1px solid #d8cfcc;border-radius:6px;background:#fff;color:#5f4d50;font-size:12px;font-weight:800}.recap-filter-toggle svg{width:16px;height:16px}.recap-filter-toggle b{display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#b51217;color:#fff;font-size:10px}.recap-filter-toolbar+.recap-filter-panel[hidden]{display:none}.report-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px}.report-toolbar .report-tabs{margin:0}.report-view-toggle{display:flex;gap:5px}.report-view-toggle button{height:36px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border:1px solid #d8cfcc;border-radius:6px;background:#fff;color:#665b5d;font-size:12px;font-weight:800}.report-view-toggle button.active{border-color:#a80d12;background:#a80d12;color:#fff}.report-view-toggle svg{width:15px;height:15px}.orders-list.table-mode{display:block}.order-table-wrap{overflow-x:auto;border:1px solid #e2dcda;border-radius:8px;background:#fff}.order-table{width:100%;min-width:1050px;border-collapse:collapse;font-size:12px}.order-table th{height:42px;padding:8px 10px;background:#99191d;color:#fff;text-align:left;white-space:nowrap}.order-table td{padding:9px 10px;border-bottom:1px solid #eee;vertical-align:middle}.order-table tbody tr:hover{background:#fff7f7}.order-table tbody tr:last-child td{border-bottom:0}.order-table .owner-name-cell{min-width:210px;white-space:nowrap}.order-table tr.is-selected{box-shadow:inset 3px 0 #b51217}.order-table-action{position:relative}.order-actions-button{height:34px;display:inline-flex;align-items:center;gap:5px;padding:0 9px;border:1px solid #d8cfcc;border-radius:6px;background:#fff;color:#5f4d50;font-size:11px;font-weight:800}.order-actions-button svg{width:14px;height:14px}.order-action-dropdown{position:absolute;right:0;top:38px;z-index:20;width:190px;padding:5px;border:1px solid #ddd5d2;border-radius:7px;background:#fff;box-shadow:0 8px 24px #0002}.order-action-dropdown button{width:100%;min-height:34px;border:0;border-radius:5px;background:#fff;color:#4d4244;text-align:left;padding:7px 9px;font-size:11px;font-weight:800}.order-action-dropdown button:hover{background:#fff1f1}.order-action-dropdown button.danger{color:#b51217}.admin-checkout-affiliation.is-invalid,.checkout-ticket-slot.is-invalid{border-color:#c91f26!important}.checkout-slot-validation-error{grid-column:1/-1;color:#b51217;font-size:11px;font-weight:700}
   </style>
   </style>
 </head>
@@ -939,7 +940,8 @@
       <section class="view" id="view-history">
         <section class="buyer-ticket-history" id="buyer-ticket-history" hidden><div class="ticket-period-tabs" role="tablist" aria-label="Periode tiket"><button class="active" type="button" role="tab" aria-selected="true" data-ticket-period="upcoming">Event Mendatang</button><button type="button" role="tab" aria-selected="false" data-ticket-period="past">Event Berlalu</button></div><div class="ticket-empty" id="buyer-ticket-empty" hidden><i data-lucide="ticket"></i><h2>Belum Ada Tiket</h2><p id="buyer-ticket-empty-message">Tiket Anda untuk acara mendatang akan ditampilkan di sini.</p></div></section>
         <div class="section-top"><h1 class="page-heading" id="history-heading">Rekap Pembayaran</h1><div style="display:flex;gap:6px"><button class="export-btn" id="print-recap" hidden><i data-lucide="printer" style="width:16px"></i> Cetak</button><button class="export-btn" id="export-csv"><i data-lucide="download" style="width:16px"></i> Ekspor Excel</button></div></div>
-        <div class="recap-filter-panel" id="recap-filter-panel">
+        <div class="recap-filter-toolbar"><button type="button" id="recap-filter-toggle" class="recap-filter-toggle"><i data-lucide="sliders-horizontal"></i><span>Filter</span><b id="recap-filter-count" hidden>0</b></button></div>
+        <div class="recap-filter-panel" id="recap-filter-panel" hidden>
           <label><span>Nama</span><input id="recap-filter-name" type="search" placeholder="Pemesan atau pemilik tiket"></label>
           <label><span>Jenis Burung</span><input id="recap-filter-bird" type="search" list="recap-bird-options" placeholder="Nama jenis burung"></label><datalist id="recap-bird-options"></datalist>
           <label><span>Kelas</span><input id="recap-filter-class" type="search" list="recap-class-options" placeholder="Nama kelas"></label><datalist id="recap-class-options"></datalist>
@@ -951,7 +953,7 @@
           <label class="recap-quick-status"><span>Status Cepat</span><select id="recap-filter-status"><option value="all">Semua</option><option value="BELUM LUNAS">Belum Lunas</option><option value="PENDING">Pending</option><option value="LUNAS">Lunas</option><option value="BATAL">Batal</option><option value="refund">Pengajuan Refund</option></select></label>
           <label class="recap-quick-search"><span>Cari Pesanan</span><input id="recap-filter-search" type="search" placeholder="Kode, peserta/pemilik, WA, gantangan"></label>
         </div>
-        <div class="report-tabs" id="admin-report-tabs" hidden><button class="active" data-report="orders">Pesanan</button><button data-report="participants">Per Peserta</button><button data-report="event">Per Event</button></div>
+        <div class="report-toolbar"><div class="report-tabs" id="admin-report-tabs" hidden><button class="active" data-report="orders">Pesanan</button><button data-report="participants">Per Peserta</button><button data-report="event">Per Event</button></div><div class="report-view-toggle" id="report-view-toggle" hidden><button type="button" class="active" data-order-view="cards"><i data-lucide="layout-grid"></i>Kartu</button><button type="button" data-order-view="table"><i data-lucide="table-2"></i>Tabel</button></div></div>
         <div class="stats-grid" id="admin-financial-stats">
           <div class="stat"><div class="stat-label">Total Transaksi</div><div class="stat-value" id="stat-orders">0</div></div>
           <div class="stat"><div class="stat-label">Total Tiket Terjual</div><div class="stat-value" id="stat-tickets">0</div></div>
@@ -1123,6 +1125,7 @@
     let eventFormMode = 'create';
     let eventFormEventId = null;
     let reportMode = 'orders';
+    let orderViewMode = 'cards';
     const recapFilterState = { name: '', bird: '', className: '', gantangan: '', from: '', to: '', sort: 'newest', status: 'all', search: '' };
     let buyerTicketPeriod = 'upcoming';
     let orderProofCountdownTimer = null;
@@ -1258,7 +1261,7 @@
         toast.classList.add('is-leaving');
         toast.classList.remove('show');
         setTimeout(() => { if (toast.open) toast.close(); toast.classList.remove('is-leaving'); }, 220);
-      }, 2600);
+      }, 1500);
     }
     document.getElementById('toast-close').addEventListener('click', () => {
       const toast = document.getElementById('toast');
@@ -2899,7 +2902,15 @@
     document.getElementById('checkout-form').addEventListener('submit', async (event) => {
       event.preventDefault();
       if (isSubmittingOrder) return;
-      const owner = checkoutOwner || { name: document.getElementById('customer-name').value.trim() || currentUser?.display_name || '', phone: currentUser?.no_wa || '', address: '' };
+      const topAddressInput = document.getElementById('admin-checkout-affiliation');
+      const topAddress = String(topAddressInput?.value || '').trim();
+      if (currentUser?.role === 'admin' && !topAddress) {
+        topAddressInput?.classList.add('is-invalid');
+        topAddressInput?.focus();
+        return showToast('Alamat / SF / BC wajib diisi pada rincian checkout.', 'warning');
+      }
+      const owner = checkoutOwner || { name: document.getElementById('customer-name').value.trim() || currentUser?.display_name || '', phone: currentUser?.no_wa || '', address: topAddress };
+      if (topAddress) owner.address = topAddress;
       const submit = document.getElementById('checkout-pay-button');
       submit.disabled = false;
       const fallbackName = String(owner.name || (currentUser?.role === 'buyer' ? currentUser?.display_name || '' : '')).trim();
@@ -2923,11 +2934,12 @@
         slots[index] = normalizeTicketSlot({ ...slots[index], nama_pemilik: name, nama: name, nomor_wa: existingPhone, keterangan: address }, fallbackName, owner.phone);
         ticketSlots.set(classId, slots);
         const missingName = !name || name === '-';
-        const invalid = missingName;
+        const missingAddress = !address;
+        const invalid = missingName || missingAddress;
         card.classList.toggle('is-invalid', invalid);
         let errorMessage = card.querySelector('[data-slot-validation-error]');
         if (invalid) {
-          const missing = missingName ? 'Nama Pemilik' : '';
+          const missing = missingName && missingAddress ? 'Nama Pemilik dan Alamat / SF / BC' : missingName ? 'Nama Pemilik' : 'Alamat / SF / BC';
           if (!errorMessage) {
             errorMessage = document.createElement('small');
             errorMessage.className = 'checkout-slot-validation-error';
@@ -2945,7 +2957,7 @@
           errorMessage?.remove();
         }
       }
-      if (invalidSlots.length) return showToast('Tidak bisa melanjutkan pembayaran. Lengkapi Nama Pemilik pada semua slot terlebih dahulu.', 'warning');
+      if (invalidSlots.length) return showToast('Tidak bisa melanjutkan pembayaran. Lengkapi Nama Pemilik dan Alamat / SF / BC pada semua slot terlebih dahulu.', 'warning');
       const bayarNanti = Boolean(event.submitter?.id === 'checkout-pay-later-button');
       const payment = document.querySelector('input[name="checkout-payment"]:checked');
       if (!bayarNanti && !payment) return showToast('Pilih metode pembayaran.', 'warning');
@@ -3351,6 +3363,24 @@
       }
     }
 
+    function renderOrderTable(orders) {
+      const rows = orders.map((order, index) => {
+        const ownerNames = order.detail_items?.flatMap((item) => (item.slots || []).map((slot) => `Slot ${safeNumber(slot.slot)}: ${slot.nama_pemilik || '-'}`)) || [];
+        if (!ownerNames.length) (order.ticket_numbers || []).forEach((ticket) => ownerNames.push(ticket.owner_name || '-'));
+        const status = String(order.status_bayar || 'BELUM LUNAS');
+        let actions = '';
+        if (status === 'LUNAS') {
+          actions = '<button type="button" data-print-invoice>Cetak Invoice</button><button type="button" data-cancel-order>Batalkan Transaksi</button><button type="button" class="danger" data-delete>Hapus</button>';
+        } else if (['BELUM LUNAS', 'PENDING'].includes(status)) {
+          actions = '<button type="button" data-approve-payment>Konfirmasi</button><button type="button" data-print-faktur>Unduh Faktur</button><button type="button" data-copy-wa-template>Template WA Faktur</button><button type="button" data-cancel-order>Batalkan Transaksi</button><button type="button" class="danger" data-delete>Hapus</button>';
+        } else {
+          actions = '<button type="button" class="danger" data-delete>Hapus</button>';
+        }
+        return `<tr data-order-id="${order.id}" class="${selectedOrderIds.has(Number(order.id)) ? 'is-selected' : ''}"><td>${index + 1}</td><td>${escapeHtml(order.event_title || '-')}</td><td>${escapeHtml(order.nama_pemesan || '-')}</td><td class="owner-name-cell">${escapeHtml(ownerNames.join(', ') || '-')}</td><td>${escapeHtml(order.kode_urut || '-')}</td><td>${escapeHtml(formatWibDateTime(order.created_at, false))}</td><td>${safeNumber(order.total_tiket)}</td><td><span class="status-badge ${status === 'LUNAS' ? 'status-paid' : ['BATAL', 'DITOLAK'].includes(status) ? 'status-cancelled' : 'status-unpaid'}">${escapeHtml(status)}</span></td><td><div class="order-table-action"><button type="button" class="order-actions-button" data-order-actions>Aksi <i data-lucide="chevron-down"></i></button><div class="order-action-dropdown" hidden>${actions}</div></div></td></tr>`;
+      }).join('');
+      return `<div class="order-table-wrap"><table class="order-table"><thead><tr><th>No</th><th>Nama Event</th><th>Nama Pemesan</th><th>Nama Pemilik Tiket</th><th>No. Pendaftaran</th><th>Tanggal</th><th>Jumlah Tiket</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    }
+
     async function loadHistory({ syncKasera = true } = {}) {
       setupRecapAutocomplete();
       const orders = await api('/api/pesanan');
@@ -3396,6 +3426,9 @@
         document.getElementById('class-report').hidden = true;
         document.getElementById('participant-report').hidden = true;
       }
+      const reportViewToggle = document.getElementById('report-view-toggle');
+      if (reportViewToggle) reportViewToggle.hidden = currentUser?.role !== 'admin' || reportMode !== 'orders';
+      document.querySelectorAll('#report-view-toggle [data-order-view]').forEach((button) => button.classList.toggle('active', button.dataset.orderView === orderViewMode));
       if (!visibleOrders.length) {
         list.innerHTML = currentUser.role === 'admin' ? '<div class="empty-state">Belum ada pesanan.</div>' : '';
       } else {
@@ -3460,6 +3493,12 @@
           const buyerActions = currentUser.role === 'buyer' ? `<div class="buyer-order-actions"><button class="action-btn" data-whatsapp>Konfirmasi WhatsApp</button>${buyerDocumentAction}${canCancel ? `<button class="action-btn danger" type="button" data-cancel-order>Batalkan Transaksi</button>` : ''}${canRequestRefund ? '<button class="action-btn" type="button" data-refund-request>Ajukan Pengembalian</button>' : ''}${canUploadProof ? `<button class="action-btn" type="button" data-open-proof>Upload Bukti Transfer</button>` : ''}</div>${paid && ownerNames.length ? `<div class="owner-qr-options"><span>Cetak QR per Pemilik</span>${ownerNames.map((name) => `<button type="button" class="action-btn" data-print-owner="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}</div>` : ''}` : '';
           return `<article class="order-card ${selectedOrderIds.has(Number(order.id)) ? 'is-selected' : ''}" data-order-id="${order.id}"><div class="order-top">${orderSelection}<div><div class="order-code">${escapeHtml(order.kode_urut)}</div><div class="order-date">${escapeHtml(order.event_title)} · ${escapeHtml(date)}</div></div><span class="status-badge ${statusClass}">${escapeHtml(order.status_bayar)}</span></div><div class="order-person">${escapeHtml(order.nama_pemesan)}${order.afiliasi ? ` · ${escapeHtml(order.afiliasi)}` : ''}${order.no_wa ? ` · ${escapeHtml(order.no_wa)}` : ''}</div><div class="order-lines">${details}<div style="font-weight:800;margin-top:4px">${order.total_tiket} tiket</div></div>${proofCountdown}<div class="order-bottom"><span class="order-total">${formatRupiah(order.total_bayar)}</span>${adminActions}</div>${kaseraPayment}${assignedTickets}${proofReview}${rejectionReview}${cancellationReview}${refundReview}${adminOwnerQr}${buyerActions}</article>`;
         }).join('');
+        if (currentUser.role === 'admin' && reportMode === 'orders' && orderViewMode === 'table') {
+          list.classList.add('table-mode');
+          list.innerHTML = renderOrderTable(visibleOrders);
+        } else {
+          list.classList.remove('table-mode');
+        }
       }
       startOrderProofCountdown();
       startKaseraCountdown();
@@ -3492,6 +3531,15 @@
       if (action) action.disabled = selectedCount === 0;
       if (apply) apply.disabled = selectedCount === 0 || !action?.value;
     }
+
+    document.getElementById('orders-list').addEventListener('click', (event) => {
+      const actionButton = event.target.closest('[data-order-actions]');
+      if (!actionButton) return;
+      event.stopPropagation();
+      const menu = actionButton.closest('.order-table-action').querySelector('.order-action-dropdown');
+      document.querySelectorAll('.order-action-dropdown').forEach((item) => { if (item !== menu) item.hidden = true; });
+      menu.hidden = !menu.hidden;
+    });
 
     document.getElementById('orders-list').addEventListener('change', (event) => {
       const checkbox = event.target.closest('[data-select-order]');
@@ -3591,6 +3639,7 @@
       if (!field) continue;
       field.addEventListener(id === 'recap-filter-sort' || id === 'recap-filter-status' || id.includes('from') || id.includes('to') ? 'change' : 'input', () => {
         syncRecapFilterState();
+        updateRecapFilterCount();
         if (currentUser?.role === 'admin') loadHistory().catch((error) => showToast(error.message));
       });
       field.addEventListener('keydown', (event) => {
@@ -3601,6 +3650,27 @@
         }
       });
     }
+    function updateRecapFilterCount() {
+      const active = [recapFilterState.name, recapFilterState.bird, recapFilterState.className, recapFilterState.gantangan, recapFilterState.from, recapFilterState.to, recapFilterState.search, recapFilterState.status !== 'all' ? recapFilterState.status : '', recapFilterState.sort !== 'newest' ? recapFilterState.sort : ''].filter(Boolean).length;
+      const badge = document.getElementById('recap-filter-count');
+      if (badge) { badge.hidden = active === 0; badge.textContent = String(active); }
+    }
+    document.getElementById('recap-filter-toggle')?.addEventListener('click', () => {
+      const panel = document.getElementById('recap-filter-panel');
+      if (!panel) return;
+      panel.hidden = !panel.hidden;
+    });
+    for (const id of ['recap-filter-name', 'recap-filter-bird', 'recap-filter-class', 'recap-filter-gantangan', 'recap-filter-from', 'recap-filter-to', 'recap-filter-sort', 'recap-filter-status', 'recap-filter-search']) {
+      const field = document.getElementById(id);
+      field?.addEventListener(field && (field.tagName === 'SELECT' || field.type === 'date') ? 'change' : 'input', updateRecapFilterCount);
+    }
+    document.getElementById('report-view-toggle')?.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-order-view]');
+      if (!button) return;
+      orderViewMode = button.dataset.orderView;
+      document.querySelectorAll('#report-view-toggle [data-order-view]').forEach((item) => item.classList.toggle('active', item === button));
+      loadHistory().catch((error) => showToast(error.message, 'error'));
+    });
     document.getElementById('recap-filter-reset')?.addEventListener('click', () => {
       for (const id of ['recap-filter-name', 'recap-filter-bird', 'recap-filter-class', 'recap-filter-gantangan', 'recap-filter-from', 'recap-filter-to', 'recap-filter-search']) {
         const field = document.getElementById(id); if (field) field.value = '';
@@ -3608,6 +3678,7 @@
       const sort = document.getElementById('recap-filter-sort'); if (sort) sort.value = 'newest';
       const status = document.getElementById('recap-filter-status'); if (status) status.value = 'all';
       syncRecapFilterState();
+      updateRecapFilterCount();
       if (currentUser?.role === 'admin') loadHistory().catch((error) => showToast(error.message));
     });
 
