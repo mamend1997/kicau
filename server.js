@@ -505,12 +505,6 @@ function readPaymentMethods() {
   catch (error) { console.error('Konfigurasi metode pembayaran tidak valid:', error); return {}; }
 }
 
-function kaseraWebhookUrl(req) {
-  const configuredUrl = String(process.env.PUBLIC_APP_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : '')).replace(/\/$/, '');
-  const protocol = process.env.NODE_ENV === 'production' ? 'https' : req.protocol;
-  return `${configuredUrl || `${protocol}://${req.get('host')}`}/api/kasera/webhook`;
-}
-
 function safeKaseraPaymentData(data) {
   const source = data && typeof data === 'object' ? data : {};
   const nested = source.payment && typeof source.payment === 'object' ? source.payment : {};
@@ -1978,31 +1972,60 @@ app.get('/api/pesanan', requireAuth, (req, res) => {
   }));
 });
 
-async function createKaseraTransaction(order, req) {
+function describeKaseraError(responseBody, responseText) {
+  const details = [
+    responseBody?.message,
+    responseBody?.error_description,
+    responseBody?.detail,
+    responseBody?.errors,
+    responseBody?.validation_errors,
+    responseBody?.error?.message,
+    responseBody?.error
+  ].find((value) => value !== undefined && value !== null && value !== '');
+  if (typeof details === 'string') return details.slice(0, 2000);
+  if (details !== undefined) {
+    try { return JSON.stringify(details).slice(0, 2000); }
+    catch (error) { return String(details).slice(0, 2000); }
+  }
+  return String(responseText || '').trim().slice(0, 2000);
+}
+
+async function createKaseraTransaction(order) {
   const kasera = readPaymentMethods().kasera;
+  const amount = Number(order.total_bayar);
+  const orderId = Number(order.id);
+  const orderCode = typeof order.kode_urut === 'string' ? order.kode_urut.trim() : '';
+  const description = orderCode ? `Pesanan ${orderCode}` : '';
+  if (!Number.isInteger(amount) || amount <= 0) throw new Error('Nominal transaksi Kasera harus berupa angka bulat positif.');
+  if (!Number.isSafeInteger(orderId) || orderId <= 0 || !orderCode || !description.trim()) {
+    throw new Error('ID, kode, dan deskripsi pesanan wajib valid sebelum dikirim ke Kasera.');
+  }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 20000);
   const payload = {
-    amount: order.total_bayar,
-    currency: 'IDR',
-    description: `Pesanan ${order.kode_urut}`,
-    order_id: order.id,
-    order_code: order.kode_urut,
-    metadata: { order_id: order.id, order_code: order.kode_urut, kode_pesanan: order.kode_urut },
-    webhook_url: kaseraWebhookUrl(req)
+    amount,
+    description,
+    metadata: { order_id: orderId, order_code: orderCode }
   };
+  const payloadJson = JSON.stringify(payload);
+  const payloadFingerprint = crypto.createHash('sha256').update(payloadJson).digest('hex').slice(0, 24);
+  const idempotencyKey = `${orderCode}-${payloadFingerprint}`;
   try {
     const response = await fetch('https://pay.kasera.id/v1/transactions', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${kasera.api_key}`, 'Idempotency-Key': order.kode_urut, 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      headers: { Authorization: `Bearer ${kasera.api_key}`, 'Idempotency-Key': idempotencyKey, 'Content-Type': 'application/json' },
+      body: payloadJson,
       signal: controller.signal
     });
     const responseText = await response.text();
     let responseBody;
     try { responseBody = JSON.parse(responseText); }
-    catch (error) { responseBody = {}; }
-    if (!response.ok) throw new Error(`Kasera merespons HTTP ${response.status}.`);
+    catch (error) { responseBody = null; }
+    if (!response.ok) {
+      const detail = describeKaseraError(responseBody, responseText);
+      console.error(`Kasera merespons HTTP ${response.status} untuk pesanan ${orderCode}:`, detail || '(tanpa detail respons)');
+      throw new Error(`Kasera merespons HTTP ${response.status}.${detail ? ` Detail: ${detail}` : ''}`);
+    }
     const data = responseBody?.data || responseBody?.result || responseBody;
     const paymentData = safeKaseraPaymentData(data);
     const transaction = data?.transaction && typeof data.transaction === 'object' ? data.transaction : {};
@@ -2099,7 +2122,7 @@ app.post('/api/pesanan', requireRole('buyer', 'admin'), async (req, res) => {
     let order = createOrder();
     if (metodePembayaran === 'kasera') {
       try {
-        order = await createKaseraTransaction(order, req);
+        order = await createKaseraTransaction(order);
       } catch (error) {
         console.error(`Gagal membuat transaksi Kasera ${order.kode_urut}:`, error);
         db.prepare("UPDATE pesanan SET payment_state = 'GAGAL' WHERE id = ? AND status_bayar <> 'LUNAS'").run(order.id);
