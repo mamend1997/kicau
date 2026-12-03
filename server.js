@@ -975,7 +975,19 @@ app.get('/api/wa-faktur-template', (_req, res) => {
   res.json({ template: row ? row.value : DEFAULT_WA_FAKTUR_TEMPLATE, default_template: DEFAULT_WA_FAKTUR_TEMPLATE });
 });
 
-app.use('/api', requireAuth);
+app.use('/api', (req, res, next) => {
+  const publicPaths = new Set([
+    '/payment-methods',
+    '/wa-faktur-template',
+    '/app-identity',
+    '/order-settings',
+    '/events',
+    '/kelas',
+    '/nomor-berikutnya'
+  ]);
+  if (publicPaths.has(req.path)) return next();
+  return requireAuth(req, res, next);
+});
 app.post('/api/pesanan/:id/kasera-check', requireRole('buyer', 'admin'), async (req, res) => {
   const orderId = Number(req.params.id);
   if (!Number.isSafeInteger(orderId) || orderId < 1) return res.status(400).json({ error: 'ID pesanan tidak valid.' });
