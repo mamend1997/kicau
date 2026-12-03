@@ -1008,7 +1008,7 @@
     <dialog class="event-dialog" id="admin-account-dialog"><form id="admin-account-form"><div class="dialog-head"><div class="dialog-title" id="admin-account-dialog-title">Tambah Akun</div><button class="dialog-close" id="close-admin-account-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><label class="dialog-field"><span>Nama Lengkap</span><input id="admin-account-name" maxlength="120" required></label><div id="admin-account-admin-fields"><label class="dialog-field"><span>Username</span><input id="admin-account-username" maxlength="120" autocomplete="off"></label><label class="dialog-field account-password-field"><span>Kata Sandi</span><div class="account-secret-input"><input id="admin-account-password" type="password" minlength="8" maxlength="128" autocomplete="new-password"><button type="button" data-toggle-account-secret="admin-account-password" aria-label="Tampilkan kata sandi"><i data-lucide="eye"></i></button></div></label></div><div id="admin-account-buyer-fields" hidden><label class="dialog-field"><span>Nomor WA (+62)</span><input id="admin-account-phone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="24"></label><label class="dialog-field account-address-field"><span>Alamat</span><textarea id="admin-account-address" maxlength="240"></textarea></label><label class="dialog-field account-pin-field" id="admin-account-pin-field"><span>PIN (4-6 angka)</span><div class="account-secret-input"><input id="admin-account-pin" inputmode="numeric" pattern="[0-9]*" type="password" minlength="4" maxlength="6"><button type="button" data-toggle-account-secret="admin-account-pin" aria-label="Tampilkan PIN"><i data-lucide="eye"></i></button></div></label></div><div class="auth-error" id="admin-account-error" aria-live="polite"></div><div class="dialog-actions"><button class="dialog-cancel" id="cancel-admin-account-dialog" type="button">Batal</button><button class="dialog-save" id="save-admin-account" type="submit">Simpan</button></div></form></dialog>
   </div>
 
-  <div class="auth-screen" id="auth-screen" hidden>
+  <div class="auth-screen" id="auth-screen">
     <section class="auth-panel">
       <div class="auth-brand"><img class="auth-brand-logo" src="/rmc-arena-logo.png" alt="RMC ARENA"></div>
       <section id="buyer-login-view">
@@ -1024,6 +1024,18 @@
   </div>
 
   <script>
+    (() => {
+      const authScreen = document.getElementById('auth-screen');
+      const appShell = document.querySelector('.app-shell');
+      const token = localStorage.getItem('rmc_auth_token') || '';
+      if (!token) {
+        appShell?.classList.add('auth-locked');
+        appShell?.classList.remove('route-loading');
+        if (authScreen) authScreen.hidden = false;
+        document.body.classList.remove('app-bootstrap');
+      }
+    })();
+
     const ADMIN_WA = '6282221234574';
     document.getElementById('owner-phone')?.setAttribute('inputmode', 'numeric');
     document.addEventListener('input', (event) => {
@@ -5848,7 +5860,10 @@
     }
 
     function initializeApp() {
-      document.querySelector('.app-shell').classList.add('auth-locked');
+      const appShell = document.querySelector('.app-shell');
+      appShell.classList.add('auth-locked');
+      const authScreen = document.getElementById('auth-screen');
+      authScreen.hidden = false;
       const storedSession = loadLoginSession();
       const token = localStorage.getItem('rmc_auth_token') || storedSession?.token;
 
