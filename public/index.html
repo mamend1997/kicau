@@ -735,6 +735,7 @@
     .kasera-qr-help{max-width:310px;margin:0;color:#536168;font-size:12px;line-height:1.45}
     .kasera-qr-download{min-height:40px;padding:8px 14px;border:0;border-radius:6px;background:#08734e;color:#fff;font-size:13px;font-weight:800;cursor:pointer}
     .kasera-qr-download:disabled{opacity:.6;cursor:wait}
+    .kasera-checkout-link{display:inline-block;margin-top:12px;color:#08734e;font-size:13px;font-weight:800;text-decoration:underline;text-underline-offset:3px}
     .proof-dialog-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:12px}
     .proof-dialog-actions button{flex:0 1 auto;min-height:42px;height:auto;max-width:100%;padding:10px 16px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
     .checkout-dialog .dialog-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:12px}
@@ -2766,8 +2767,8 @@
           const paymentData = order.kasera_payment_data || {};
           const checkoutUrl = order.kasera_checkout_url || paymentData.checkout_url || '';
           const paymentNumber = paymentData.payment_number || '';
-          const qrPanel = renderKaseraQrPanel(order, paymentData);
-          document.getElementById('pending-order-message').innerHTML = `Pesanan <strong>${escapeHtml(order.kode_urut)}</strong> · Total <strong>${formatRupiah(order.total_bayar)}</strong><br>Bayar sebelum batas waktu transaksi. Status akan diperbarui otomatis setelah pembayaran diterima.${checkoutUrl ? `<p><a class="admin-primary-button" href="${escapeHtml(checkoutUrl)}" target="_blank" rel="noopener">Buka Halaman Pembayaran</a></p>` : ''}${qrPanel}${paymentNumber ? `<p>Nomor pembayaran: <strong>${escapeHtml(paymentNumber)}</strong></p>` : ''}`;
+          const qrPanel = renderKaseraQrPanel(order, paymentData, checkoutUrl);
+          document.getElementById('pending-order-message').innerHTML = `Pesanan <strong>${escapeHtml(order.kode_urut)}</strong> · Total <strong>${formatRupiah(order.total_bayar)}</strong><br>Bayar sebelum batas waktu transaksi. Status akan diperbarui otomatis setelah pembayaran diterima.${qrPanel}${paymentNumber ? `<p>Nomor pembayaran: <strong>${escapeHtml(paymentNumber)}</strong></p>` : ''}`;
           startKaseraCountdown();
           document.getElementById('pending-dialog').showModal();
         } else if (payment.value === 'gateway') {
@@ -2964,12 +2965,14 @@
       return `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(qrValue)}`;
     }
 
-    function renderKaseraQrPanel(order, paymentData = {}) {
+    function renderKaseraQrPanel(order, paymentData = {}, checkoutUrl = '') {
       const source = kaseraQrSource(paymentData);
       if (!source) return '';
       const deadline = getKaseraExpiry(order, paymentData);
       const filename = `QRIS-${String(order.kode_urut || 'KASERA').replace(/[^a-z\d_-]/gi, '-')}.png`;
-      return `<section class="kasera-qr-panel" data-kasera-qr-panel><div class="kasera-qr-heading"><div class="kasera-qr-label"><span class="kasera-qris-badge">QRIS</span><span>Scan QRIS</span></div><span class="kasera-expiry-badge" data-kasera-expiry="${deadline}">Berlaku <strong data-kasera-countdown-value>60:00</strong></span></div><div class="kasera-qr-frame"><img data-kasera-qr-image src="${escapeHtml(source)}" alt="QRIS untuk pesanan ${escapeHtml(order.kode_urut || '')}" crossorigin="anonymous"></div><p class="kasera-qr-help">Scan pakai aplikasi bank/e-wallet apa pun yang mendukung QRIS, atau download lalu upload gambar QR Code-nya di aplikasi kamu.</p><button class="kasera-qr-download" type="button" data-download-kasera-qr data-download-name="${escapeHtml(filename)}">Download QR Code</button></section>`;
+      const providerCheckoutUrl = String(checkoutUrl || paymentData.checkout_url || '').trim();
+      const safeCheckoutUrl = /^https:\/\//i.test(providerCheckoutUrl) ? providerCheckoutUrl : '';
+      return `<section class="kasera-qr-panel" data-kasera-qr-panel><div class="kasera-qr-heading"><div class="kasera-qr-label"><span class="kasera-qris-badge">QRIS</span><span>Scan QRIS</span></div><span class="kasera-expiry-badge" data-kasera-expiry="${deadline}">Berlaku <strong data-kasera-countdown-value>60:00</strong></span></div><div class="kasera-qr-frame"><img data-kasera-qr-image src="${escapeHtml(source)}" alt="QRIS untuk pesanan ${escapeHtml(order.kode_urut || '')}" crossorigin="anonymous"></div><p class="kasera-qr-help">Scan pakai aplikasi bank/e-wallet apa pun yang mendukung QRIS, atau download lalu upload gambar QR Code-nya di aplikasi kamu.</p><button class="kasera-qr-download" type="button" data-download-kasera-qr data-download-name="${escapeHtml(filename)}">Download QR Code</button>${safeCheckoutUrl ? `<a class="kasera-checkout-link" href="${escapeHtml(safeCheckoutUrl)}" target="_blank" rel="noopener">Buka Halaman Pembayaran</a>` : ''}</section>`;
     }
 
     function startKaseraCountdown() {
@@ -3153,7 +3156,7 @@
           const proofReview = order.catatan_transfer || order.bukti_transfer ? `<div class="proof-review"><b>Konfirmasi transfer</b>${order.catatan_transfer ? `<p>${escapeHtml(order.catatan_transfer)}</p>` : ''}${order.bukti_transfer ? `<a href="${escapeHtml(order.bukti_transfer)}" data-proof-preview><img src="${escapeHtml(order.bukti_transfer)}" alt="Bukti transfer ${escapeHtml(order.kode_urut)}"></a>` : ''}</div>` : '';
           const kaseraData = order.kasera_payment_data || {};
           const kaseraUrl = order.metode_pembayaran === 'kasera' && /^https:\/\//i.test(order.kasera_checkout_url || kaseraData.checkout_url || '') ? (order.kasera_checkout_url || kaseraData.checkout_url) : '';
-          const kaseraPayment = order.metode_pembayaran === 'kasera' && ['PENDING', 'BELUM LUNAS'].includes(order.status_bayar) ? `<div class="proof-review"><b>Kasera Pay · ${escapeHtml(order.payment_state === 'GAGAL' ? 'Perlu diperiksa' : 'Menunggu pembayaran')}</b>${kaseraUrl ? `<p><a class="action-btn" href="${escapeHtml(kaseraUrl)}" target="_blank" rel="noopener">Buka Halaman Pembayaran</a></p>` : ''}${renderKaseraQrPanel(order, kaseraData)}${kaseraData.payment_number ? `<p>Nomor pembayaran: <strong>${escapeHtml(kaseraData.payment_number)}</strong></p>` : ''}<small>Status berubah otomatis setelah pembayaran diterima.</small></div>` : '';
+          const kaseraPayment = order.metode_pembayaran === 'kasera' && ['PENDING', 'BELUM LUNAS'].includes(order.status_bayar) ? `<div class="proof-review"><b>Kasera Pay · ${escapeHtml(order.payment_state === 'GAGAL' ? 'Perlu diperiksa' : 'Menunggu pembayaran')}</b>${renderKaseraQrPanel(order, kaseraData, kaseraUrl)}${kaseraData.payment_number ? `<p>Nomor pembayaran: <strong>${escapeHtml(kaseraData.payment_number)}</strong></p>` : ''}<small>Status berubah otomatis setelah pembayaran diterima.</small></div>` : '';
           const cancellationReview = order.status_bayar === 'BATAL' ? `<div class="proof-review"><b>Alasan pembatalan</b><p>${escapeHtml(order.catatan_pembatalan || 'Dibatalkan oleh pemesan')}</p></div>` : '';
           const rejectionReview = order.status_bayar === 'DITOLAK' && order.payment_rejection_reason ? `<div class="proof-review"><b>Alasan Penolakan</b><p>${escapeHtml(order.payment_rejection_reason)}</p></div>` : '';
           const canConfirm = ['BELUM LUNAS', 'PENDING'].includes(order.status_bayar);
