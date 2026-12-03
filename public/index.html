@@ -810,6 +810,7 @@
     @media(max-width:700px){.scanner-page{padding:16px;gap:10px}.scanner-head{padding:16px;flex-direction:column;gap:12px}.scanner-head h1{font-size:21px}.scanner-camera-status{max-width:100%}.scanner-layout{grid-template-columns:minmax(0,1fr);gap:10px}.scanner-camera-panel,.scanner-manual-panel{padding:16px;border-radius:16px}.scanner-camera-frame{min-height:190px;max-height:none}.scanner-manual-panel form{grid-template-columns:minmax(0,1fr)}.scanner-manual-panel form>button{width:100%}.scanner-history-panel{padding:14px}.scanner-history-row{grid-template-columns:minmax(0,1fr) auto;gap:5px 10px}.scanner-history-meta{grid-column:1/-1}.scanner-history-datetime{grid-column:2;grid-row:1/3}}
     @media(max-width:360px){.scanner-page{padding:8px}.scanner-camera-actions{gap:6px}.scanner-camera-actions button{padding-inline:6px;font-size:11px}.scanner-result-grid{grid-template-columns:1fr;gap:2px}.scanner-result-grid dd{margin-bottom:5px}}
   .orders-bulk-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:10px;background:#fff;border:1px solid #e3dcda;border-radius:7px}.orders-selected-count{font-size:12px;font-weight:800;color:#554b4b}.orders-bulk-action{display:grid;gap:3px;margin-left:auto;font-size:10px;font-weight:800;color:#665b5d}.orders-bulk-action select{min-width:170px;height:36px;border:1px solid #c9c4c0;border-radius:6px;padding:0 8px;background:#fff;font-size:12px}.orders-bulk-toolbar button{min-height:36px}.order-select-control{display:flex;align-items:center;justify-content:center;flex:none;width:30px;min-height:34px}.order-select-control input{width:17px;height:17px;accent-color:#a80d14}.order-card.is-selected{border-color:#b51217;box-shadow:0 0 0 1px #b5121720}@media(max-width:600px){.orders-bulk-toolbar{align-items:stretch}.orders-bulk-action{flex:1;margin-left:0}.orders-bulk-action select{width:100%;min-width:0}.orders-bulk-toolbar button{flex:1}}
+  .notification-item{cursor:pointer;transition:background .16s ease,color .16s ease}.notification-item:hover{background:#fff1f1!important;color:#7d090d}.notification-item:focus-visible{outline:2px solid #a80d12;outline-offset:-2px}
   </style>
   </style>
 </head>
@@ -924,8 +925,8 @@
           <div class="admin-page-heading"><div><h1>Tambah Event</h1><p>Isi informasi kegiatan dan daftar kelas beserta kuotanya.</p></div><button class="admin-text-button" type="button" data-back-events><i data-lucide="arrow-left"></i>Kembali ke Event</button></div>
           <form id="new-event-page-form">
             <label id="event-page-status-field" hidden><span>Status Event</span><select name="status"><option value="ACTIVE">Aktif</option><option value="INACTIVE">Belum aktif</option></select></label>
-            <section class="content-panel admin-event-details-form"><h2>Informasi Kegiatan</h2><label><span>Nama Kegiatan</span><input name="title" maxlength="140" required></label><div class="event-input-grid"><label><span>Tanggal Pelaksanaan</span><input name="event_date" type="date" required></label><label><span>Jam Mulai</span><input name="start_time" maxlength="40" placeholder="Contoh: 07.00 WIB"></label><label><span>Lokasi Kegiatan</span><input name="location" maxlength="220" required></label></div><label class="event-full-field"><span>Catatan Event / Info Jadwal (opsional)</span><textarea name="catatan_event" maxlength="2000" placeholder="Contoh: istirahat 12.00-13.00, pendaftaran ulang pukul 08.00, aturan lomba..."></textarea></label><label class="event-banner-field"><span>Upload Banner Event</span><input id="event-page-banner-input" type="file" accept="image/jpeg,image/png,image/webp"></label><div class="event-banner-preview"><img id="event-page-banner-preview" alt="Pratinjau banner event" hidden></div><div class="event-supporting-section"><div class="event-supporting-head"><h3>Upload Gambar Pendukung</h3><button type="button" class="admin-primary-button" id="event-page-add-supporting"><i data-lucide="plus"></i>Tambah Gambar</button></div><div class="event-supporting-grid" id="event-page-supporting-grid"></div></div></section>
-            <section class="content-panel admin-event-classes-form"><div class="event-classes-head"><h2>Daftar Kelas dan Kuota</h2><button class="admin-primary-button" id="event-page-add-class" type="button"><i data-lucide="plus"></i>Tambah Kelas</button></div><div id="event-page-class-rows"></div><p class="master-data-hint" id="event-master-data-hint" hidden><span>Tambahkan pilihan terlebih dahulu di menu Master Data.</span><button class="admin-text-button" data-go-master-data type="button">Buka Master Data</button></p></section>
+            <section class="content-panel admin-event-details-form"><h2>Informasi Kegiatan</h2><label><span>Nama Kegiatan</span><input name="title" maxlength="140" required></label><div class="event-input-grid"><label><span>Tanggal Pelaksanaan</span><input name="event_date" type="date" required></label><label><span>Jam Mulai</span><input name="start_time" type="time" step="60"></label><label><span>Lokasi Kegiatan</span><input name="location" maxlength="220" required></label></div><label class="event-full-field"><span>Catatan Event / Info Jadwal (opsional)</span><textarea name="catatan_event" maxlength="2000" placeholder="Contoh: istirahat 12.00-13.00, pendaftaran ulang pukul 08.00, aturan lomba..."></textarea></label><label class="event-banner-field"><span>Upload Banner Event</span><input id="event-page-banner-input" type="file" accept="image/jpeg,image/png,image/webp"></label><div class="event-banner-preview"><img id="event-page-banner-preview" alt="Pratinjau banner event" hidden></div><div class="event-supporting-section"><div class="event-supporting-head"><h3>Upload Gambar Pendukung</h3><button type="button" class="admin-primary-button" id="event-page-add-supporting"><i data-lucide="plus"></i>Tambah Gambar</button></div><div class="event-supporting-grid" id="event-page-supporting-grid"></div></div></section>
+            <section class="content-panel admin-event-classes-form"><div class="event-classes-head"><h2>Daftar Kelas dan Kuota</h2><button class="admin-primary-button" id="event-page-add-class" type="button"><i data-lucide="plus"></i>Tambah Kelas</button></div><datalist id="event-page-bird-options"></datalist><datalist id="event-page-class-options"></datalist><datalist id="event-page-gantangan-options"></datalist><div id="event-page-class-rows"></div><p class="master-data-hint" id="event-master-data-hint" hidden><span>Tambahkan pilihan terlebih dahulu di menu Master Data.</span><button class="admin-text-button" data-go-master-data type="button">Buka Master Data</button></p></section>
             <div class="event-page-actions"><button class="admin-primary-button" type="submit"><i data-lucide="save"></i>Simpan Event</button></div>
           </form>
         </div>
@@ -1471,21 +1472,33 @@
       const { notifications } = await api('/api/admin/notifikasi');
       const badge = document.getElementById('notification-badge');
       const readKey = `rmc-admin-notifications-seen-${currentUser.id}`;
-      const lastSeen = Number(localStorage.getItem(readKey) || 0);
+      const readIdsKey = `rmc-admin-notifications-read-${currentUser.id}`;
+      let readIds = new Set();
+      try { readIds = new Set(JSON.parse(localStorage.getItem(readIdsKey) || '[]').map(Number)); } catch (error) {}
+      let lastSeen = Number(localStorage.getItem(readKey) || 0);
       const latestId = notifications.length ? Math.max(...notifications.map((item) => item.id)) : 0;
-      const unreadCount = notifications.filter((item) => item.id > lastSeen).length;
+      const unreadCount = notifications.filter((item) => item.id > lastSeen && !readIds.has(Number(item.id))).length;
       badge.hidden = unreadCount === 0 || markAsRead;
       const clearedId = Number(localStorage.getItem(`rmc-admin-notifications-cleared-${currentUser.id}`) || 0);
       const visible = notifications.filter((item) => item.id > clearedId);
-      badge.textContent = visible.filter((item) => item.id > lastSeen).length > 99 ? '99+' : String(visible.filter((item) => item.id > lastSeen).length);
-      badge.hidden = visible.filter((item) => item.id > lastSeen).length === 0 || markAsRead;
+      const visibleUnreadCount = visible.filter((item) => item.id > lastSeen && !readIds.has(Number(item.id))).length;
+      badge.textContent = visibleUnreadCount > 99 ? '99+' : String(visibleUnreadCount);
+      badge.hidden = visibleUnreadCount === 0 || markAsRead;
       let backupStatus = []; try { backupStatus = JSON.parse(localStorage.getItem('rmcBackupStatus') || '[]'); } catch (error) {}
       const backupItems = backupStatus.slice(0, 5).map((item, index) => ({ id: 1000000000 + index, type: 'BACKUP_STATUS', title: item.success ? 'Backup berhasil' : 'Backup gagal', message: item.message || 'Status auto-backup Telegram.', created_at: item.created_at }));
       const combined = [...backupItems, ...visible].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      const unreadBackupCount = backupItems.filter((item) => !readIds.has(Number(item.id))).length;
+      badge.textContent = visibleUnreadCount + unreadBackupCount > 99 ? '99+' : String(visibleUnreadCount + unreadBackupCount);
+      badge.hidden = visibleUnreadCount + unreadBackupCount === 0 || markAsRead;
+      if (markAsRead) {
+        lastSeen = Math.max(lastSeen, latestId);
+        for (const item of combined) readIds.add(Number(item.id));
+        localStorage.setItem(readKey, String(lastSeen));
+        localStorage.setItem(readIdsKey, JSON.stringify([...readIds].slice(-100)));
+      }
       document.getElementById('notification-list').innerHTML = combined.length
-        ? combined.map((item) => `<article class="notification-item ${item.id > lastSeen ? 'unread' : ''}"><span class="notification-item-icon"><i data-lucide="${notificationIcon(item.type)}"></i></span><span class="notification-item-copy"><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.message)}</span><small>${escapeHtml(formatWibDateTime(item.created_at))}</small></span></article>`).join('')
+        ? combined.map((item) => `<button class="notification-item ${item.id > lastSeen && !readIds.has(Number(item.id)) ? 'unread' : ''}" type="button" data-admin-notification-id="${Number(item.id)}" data-notification-type="${escapeHtml(item.type || '')}" data-entity-type="${escapeHtml(item.entity_type || '')}" data-entity-id="${Number(item.entity_id) || ''}" data-order-code="${escapeHtml(item.order_code || '')}" data-event-title="${escapeHtml(item.event_title || '')}"><span class="notification-item-icon"><i data-lucide="${notificationIcon(item.type)}"></i></span><span class="notification-item-copy"><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.message)}</span><small>${escapeHtml(formatWibDateTime(item.created_at))}</small></span></button>`).join('')
         : '<div class="notification-empty">Belum ada notifikasi.</div>';
-      if (markAsRead && latestId) localStorage.setItem(readKey, String(latestId));
       if (window.lucide) lucide.createIcons();
     }
 
@@ -1629,6 +1642,18 @@
     function formatEventDate(value) {
       return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${value}T00:00:00`));
     }
+    function normalizeEventStartTime(value) {
+      const match = String(value ?? '').trim().match(/^(\d{1,2})[:.](\d{2})/);
+      if (!match) return '';
+      const hour = Number(match[1]);
+      const minute = Number(match[2]);
+      if (hour > 23 || minute > 59) return '';
+      return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+    }
+    function formatEventStartTime(value, fallback = '-') {
+      const normalized = normalizeEventStartTime(value);
+      return normalized ? `${normalized.replace(':', '.')} WIB` : fallback;
+    }
     function localDateString() {
       const today = new Date();
       return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -1660,8 +1685,22 @@
       return `<option value="" ${selectedValue ? '' : 'selected'} disabled>Pilih ${config.placeholder.toLowerCase()}</option>${retainedOption}${options}`;
     }
 
+    function renderEventPageMasterDatalists() {
+      const lists = { bird: 'event-page-bird-options', class: 'event-page-class-options', gantangan: 'event-page-gantangan-options' };
+      for (const [category, id] of Object.entries(lists)) {
+        let datalist = document.getElementById(id);
+        if (!datalist) {
+          datalist = document.createElement('datalist');
+          datalist.id = id;
+          document.getElementById('event-page-class-rows')?.before(datalist);
+        }
+        datalist.innerHTML = (masterData[category] || []).map((item) => `<option value="${escapeHtml(item.name)}"></option>`).join('');
+      }
+    }
+
     async function fetchMasterData() {
       masterData = await api('/api/admin/master-data');
+      renderEventPageMasterDatalists();
       return masterData;
     }
 
@@ -1743,6 +1782,10 @@
     async function loadNewEventPage() {
       await fetchMasterData();
       const form = document.getElementById('new-event-page-form');
+      form.elements.start_time.type = 'time';
+      form.elements.start_time.step = '60';
+      form.elements.start_time.removeAttribute('maxlength');
+      form.elements.start_time.removeAttribute('placeholder');
       form.reset();
       const rows = document.getElementById('event-page-class-rows');
       rows.replaceChildren();
@@ -1757,7 +1800,7 @@
         form.elements.title.value = eventItem.title;
         form.elements.event_date.value = eventItem.event_date;
         form.elements.location.value = eventItem.location;
-        form.elements.start_time.value = eventItem.start_time || '';
+        form.elements.start_time.value = normalizeEventStartTime(eventItem.start_time);
         form.elements.status.value = eventItem.is_active ? 'ACTIVE' : 'INACTIVE';
         form.elements.status.querySelector('[value="ACTIVE"]').disabled = Boolean(eventItem.is_archived) || eventItem.event_date < localDateString();
         pendingEventBanner = eventItem.banner_data || '';
@@ -1823,12 +1866,33 @@
       row.dataset.sold = Number(values.sold || 0);
       row.dataset.isHighlight = values.is_highlight ? '1' : '0';
       row.innerHTML = `<label><span>Jenis Burung</span><select data-event-field="jenis_burung" required>${masterDataOptions('bird', values.jenis_burung || '')}</select></label><label><span>Nama Kelas</span><select data-event-field="kelas" required>${masterDataOptions('class', values.kelas || '')}</select></label><label><span>Gantangan</span><select data-event-field="gantangan" required>${masterDataOptions('gantangan', values.gantangan || '')}</select></label><label><span>Harga</span><input class="price-input" data-price-input data-event-field="harga" type="text" inputmode="numeric" maxlength="15" value="${formatPriceInput(values.harga ?? 55000)}" required></label><label><span>Kuota</span><input data-event-field="kuota" type="number" min="${row.dataset.sold}" max="1000000" value="${Number(values.kuota ?? 50)}" required></label><label><span>Sesi (opsional)</span><input data-event-field="sesi" maxlength="40" placeholder="Contoh: 1" value="${escapeHtml(values.sesi || '')}"></label><label><span>Waktu / Jam (opsional)</span><input data-event-field="waktu" maxlength="60" placeholder="10.00 - 10.20" value="${escapeHtml(values.waktu || '')}"></label><label class="event-class-wide-field"><span>Keterangan / Hadiah (opsional)</span><input data-event-field="keterangan" maxlength="500" placeholder="Info hadiah atau penyesuaian kuota" value="${escapeHtml(values.keterangan || '')}"></label><div class="event-page-row-actions"><button class="admin-icon-button" type="button" data-duplicate-event-class title="Duplikat Kelas" aria-label="Duplikat kelas"><i data-lucide="copy"></i><span>Duplikat Kelas</span></button><button class="admin-icon-button danger" type="button" data-remove-event-class title="Hapus kelas" aria-label="Hapus kelas"><i data-lucide="trash-2"></i></button></div>`;
+      row.innerHTML = `<label><span>Jenis Burung</span><select data-event-field="jenis_burung" required>${masterDataOptions('bird', values.jenis_burung || '')}</select></label><label><span>Nama Kelas</span><select data-event-field="kelas" required>${masterDataOptions('class', values.kelas || '')}</select></label><label><span>Gantangan</span><select data-event-field="gantangan" required>${masterDataOptions('gantangan', values.gantangan || '')}</select></label><label><span>Harga</span><input class="price-input" data-price-input data-event-field="harga" type="text" inputmode="numeric" maxlength="15" value="${formatPriceInput(values.harga ?? 55000)}" required></label><label><span>Kuota</span><input data-event-field="kuota" type="number" min="${row.dataset.sold}" max="1000000" value="${Number(values.kuota ?? 50)}" required></label><label><span>Sesi (opsional)</span><input data-event-field="sesi" maxlength="40" placeholder="Contoh: 1" value="${escapeHtml(values.sesi || '')}"></label><label><span>Waktu / Jam (opsional)</span><input data-event-field="waktu" maxlength="60" placeholder="10.00 - 10.20" value="${escapeHtml(values.waktu || '')}"></label><label class="event-class-wide-field"><span>Keterangan / Hadiah (opsional)</span><input data-event-field="keterangan" maxlength="500" placeholder="Info hadiah atau penyesuaian kuota" value="${escapeHtml(values.keterangan || '')}"></label><div class="event-page-row-actions"><button class="admin-icon-button" type="button" data-duplicate-event-class title="Duplikat Kelas" aria-label="Duplikat kelas"><i data-lucide="copy"></i><span>Duplikat Kelas</span></button><button class="admin-icon-button danger" type="button" data-remove-event-class title="Hapus kelas" aria-label="Hapus kelas"><i data-lucide="trash-2"></i></button></div>`;
+      for (const [field, category, listId, maxLength] of [['jenis_burung', 'bird', 'event-page-bird-options', 80], ['kelas', 'class', 'event-page-class-options', 80], ['gantangan', 'gantangan', 'event-page-gantangan-options', 30]]) {
+        const select = row.querySelector(`[data-event-field="${field}"]`);
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.dataset.eventField = field;
+        input.setAttribute('list', listId);
+        input.autocomplete = 'off';
+        input.maxLength = maxLength;
+        input.required = true;
+        input.value = values[field] || select.value || '';
+        select.replaceWith(input);
+      }
       document.getElementById('event-page-class-rows').append(row);
       row.classList.add('is-new');
       setTimeout(() => row.classList.remove('is-new'), 400);
       lucide.createIcons();
       return row;
     }
+
+    function openEventPageSuggestions(event) {
+      const input = event.target.closest('input[list^="event-page-"]');
+      if (!input) return;
+      try { input.showPicker?.(); } catch (error) {}
+    }
+    document.getElementById('event-page-class-rows').addEventListener('focusin', openEventPageSuggestions);
+    document.getElementById('event-page-class-rows').addEventListener('click', openEventPageSuggestions);
 
     function openNewEventPage() {
       eventFormMode = 'create';
@@ -1963,6 +2027,7 @@
         const result = eventFormMode === 'edit'
           ? await api(`/api/events/${eventFormEventId}`, { method: 'PATCH', body: JSON.stringify(eventDetails) })
           : await api('/api/events', { method: 'POST', body: JSON.stringify(eventDetails) });
+        await fetchMasterData();
         await loadActiveEventData();
         await Promise.all([loadAdminEvents(), loadAdminDashboard()]);
         activateView('order');
@@ -3844,7 +3909,7 @@
         return `${item.jenis_burung} | ${description}${ownerNames ? `\nPeserta: ${ownerNames}` : ''}\n${formatRupiah(item.subtotal || (item.harga * item.quantity))}`;
       });
       const rawStartTime = String(order.event_start || order.start_time || order.event_time || order.waktu_mulai || '').trim();
-      const startTime = rawStartTime || '07.00 WIB';
+      const startTime = formatEventStartTime(rawStartTime, '07.00 WIB');
       const confirmationWa = getConfiguredConfirmationWa();
       const variables = {
         '{EVENT}': String(order.event_title || 'RMC ARENA').toUpperCase(),
@@ -3992,13 +4057,14 @@
       const bankName = account.name || '-';
       const accountNumber = account.number || '-';
       const accountName = account.accountName || '-';
+      const eventStartTime = formatEventStartTime(order.event_start || order.start_time);
       const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>FAKTUR ${escapeHtml(order.kode_urut)}</title><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script><style>
         *{box-sizing:border-box}body{font:13px Arial,sans-serif;color:#202020;margin:0;padding:24px;background:#ecebe7}.toolbar{position:sticky;top:0;z-index:20;display:flex;justify-content:center;gap:8px;margin:0 auto 14px;padding:10px;max-width:760px}.toolbar button{height:40px;border:1px solid #a8a29e;border-radius:7px;background:#fff;color:#7d090d;padding:0 14px;font-size:13px;font-weight:900;cursor:pointer}.sheet{max-width:760px;margin:auto;border:1px solid #aaa;background:#fff}.brand-head{background:#7d090d;color:#fff;padding:14px 18px;text-align:center;border-bottom:5px solid #d6b54a}.brand-head strong{display:block;font-size:24px}.brand-head small{display:block;color:#ffe6a1;font-weight:700}.ribbon{background:#b51217;color:#fff;text-align:center;padding:9px;font-size:19px;font-weight:900}.body{padding:18px}.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.info-box{border:1px solid #ddd;padding:8px}.info-box.full{grid-column:1/-1}.event-highlight{margin-top:5px;padding:10px 12px;border:2px solid #c8a431;border-radius:8px;background:#fff4c7;color:#6f080b;font-size:23px;font-weight:900;line-height:1.25}.value-bold{font-weight:900}.pay-box{border:2px solid #c8a431;background:#fffdf3;padding:12px;margin:12px 0}.pay-box h3{margin:0 0 10px;color:#8d0b10}.pay-box p{margin:8px 0}.highlight-number{display:inline-block;margin-top:4px;padding:7px 12px;border:2px solid #c8a431;border-radius:8px;background:#fff4c7;color:#7d090d;font-size:18px;font-weight:900;line-height:1.2}.highlight-name{display:inline-block;margin-top:4px;padding:6px 10px;border:1px solid #d9b84b;border-radius:7px;background:#fff9df;color:#7d090d;font-size:16px;font-weight:900}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#8d0b10;color:#fff}.total{background:linear-gradient(90deg,#8d0b10,#d11b20);color:#fff;padding:12px;text-align:right;font-size:18px;font-weight:900}.footer{background:#3e0809;color:#fff;text-align:center;padding:10px;font-weight:900}@media(max-width:600px){body{padding:8px}.toolbar{padding:8px}.sheet{width:760px;transform-origin:top left}}
       </style></head><body><div class="toolbar"><button type="button" data-export="jpg">Unduh Faktur (JPG)</button><button type="button" data-export="png">Unduh Faktur (PNG)</button></div><main class="sheet" id="faktur-sheet"><header class="brand-head"><strong>RMC ARENA</strong><small>LOMBA KICAU BURUNG</small></header><div class="ribbon">FAKTUR PEMESANAN TIKET</div><div class="body"><div class="info-grid"><div class="info-box full"><b>Event:</b><div class="event-highlight">${escapeHtml(order.event_title || '-')}</div></div><div class="info-box"><b>Tanggal Event:</b><br><span class="value-bold">${escapeHtml(eventDate)}</span></div><div class="info-box"><b>Lokasi:</b><br><span class="value-bold">${escapeHtml(order.event_location || order.location || '-')}</span></div><div class="info-box full"><b>No. Pendaftaran:</b> ${escapeHtml(order.kode_urut)}<br><b>Nama Peserta:</b> ${escapeHtml(order.nama_pemesan || '-')}<br><b>Alamat / SF / BC:</b> ${escapeHtml(order.afiliasi || '-')}</div></div><h3>Rincian Pesanan</h3><table><thead><tr><th>Kelas / Deskripsi</th><th>Peserta</th><th>Jumlah</th><th>Harga</th><th>Subtotal</th></tr></thead><tbody>${rows}</tbody></table><div class="total">TOTAL: ${formatRupiah(order.total_bayar)}</div><section class="pay-box"><h3>Silahkan Lakukan Pembayaran</h3><p><b>Metode:</b> ${escapeHtml(order.metode_pembayaran === 'kasera' ? 'Kasera Pay' : `Transfer ${bankName}`)}</p><p><b>Nomor rekening:</b><br><span class="highlight-number">${escapeHtml(accountNumber)}</span></p><p><b>a/n (Nama Pemilik):</b><br><span class="highlight-name">${escapeHtml(accountName)}</span></p><p><b>Konfirmasi bukti transfer:</b><br><span class="highlight-number">WhatsApp ${escapeHtml(confirmationWa)}</span></p><p>Transfer sesuai nominal yang tertera dan konfirmasi bukti pembayaran melalui WhatsApp.</p><p>Pesanan yang tidak dikonfirmasi dalam 1 x 24 jam akan dianggap batal/hangus.</p><p>Tiket yang sudah dibeli tidak dapat ditukar atau dikembalikan dengan alasan apapun.</p><p>Harap konfirmasi terlebih dahulu jika pembayaran melewati batas transfer.</p></section></div><div class="footer">NO GANTANGAN DI KOCOK 1 SESI SEBELUM NAIK</div></main><script>
         async function downloadFaktur(format){const sheet=document.getElementById('faktur-sheet');if(!window.html2canvas){alert('Library ekspor gambar belum siap. Muat ulang jendela lalu coba lagi.');return;}try{const canvas=await html2canvas(sheet,{scale:2,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:-window.scrollY});canvas.toBlob((blob)=>{if(!blob)return alert('Gagal membuat gambar faktur.');const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='Faktur-${escapeHtml(order.kode_urut)}.'+format;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);},format==='jpg'?'image/jpeg':'image/png',0.95);}catch(error){alert('Gagal mengunduh Faktur: '+error.message)}}document.querySelectorAll('[data-export]').forEach(button=>button.addEventListener('click',()=>downloadFaktur(button.dataset.export)));
       <\/script></body></html>`;
       printWindow.document.open();
-      printWindow.document.write(html);
+      printWindow.document.write(html.replace('<div class="info-box"><b>Lokasi:</b>', `<div class="info-box"><b>Jam Mulai:</b><br><span class="value-bold">${escapeHtml(eventStartTime)}</span></div><div class="info-box"><b>Lokasi:</b>`));
       printWindow.document.close();
     }
 
@@ -4372,7 +4438,7 @@
       closeHeaderPopovers();
       dropdown.hidden = !opening;
       if (!opening) return;
-      try { await loadNotifications(currentUser.role === 'admin'); }
+      try { await loadNotifications(false); }
       catch (error) { document.getElementById('notification-list').textContent = error.message; }
     });
     document.getElementById('mark-notifications-read')?.addEventListener('click', async () => {
@@ -4403,6 +4469,46 @@
       } catch (error) { showToast(error.message); }
     });
     document.getElementById('notification-list').addEventListener('click', async (event) => {
+      const adminItem = event.target.closest('[data-admin-notification-id]');
+      if (adminItem && currentUser?.role === 'admin') {
+        const notificationId = Number(adminItem.dataset.adminNotificationId);
+        const entityType = adminItem.dataset.entityType;
+        const entityId = Number(adminItem.dataset.entityId || 0);
+        const orderCode = adminItem.dataset.orderCode.trim();
+        const eventTitle = adminItem.dataset.eventTitle.trim();
+        const readIdsKey = `rmc-admin-notifications-read-${currentUser.id}`;
+        let readIds = [];
+        try { readIds = JSON.parse(localStorage.getItem(readIdsKey) || '[]'); } catch (error) {}
+        if (Number.isSafeInteger(notificationId) && notificationId > 0) {
+          readIds = [...new Set([...readIds.map(Number), notificationId])].slice(-100);
+          localStorage.setItem(readIdsKey, JSON.stringify(readIds));
+        }
+        closeHeaderPopovers();
+        try { await loadAdminNotifications(false); } catch (error) { showToast(error.message, 'error'); }
+        if (entityType === 'order') {
+          reportMode = 'orders';
+          const search = document.getElementById('recap-filter-search');
+          if (search) search.value = orderCode;
+          syncRecapFilterState();
+          await activateView('history');
+          await loadHistory();
+          return;
+        }
+        if (entityType === 'event') {
+          const events = await api('/api/events');
+          const eventItem = events.find((item) => Number(item.id) === entityId || (eventTitle && item.title === eventTitle));
+          if (eventItem) openEventEditPage(eventItem);
+          else await activateView('order');
+          return;
+        }
+        if (adminItem.dataset.notificationType === 'BACKUP_STATUS') {
+          await activateView('settings');
+          document.querySelector('[data-settings-tab="telegram"]')?.click();
+          return;
+        }
+        await activateView('history');
+        return;
+      }
       const item = event.target.closest('[data-notification-id]');
       if (!item || !item.classList.contains('unread')) return;
       try {
@@ -4514,6 +4620,18 @@
       const classEditor = document.getElementById('new-event-class-editor');
       const titleInput = form.querySelector('[name="title"]');
       const dateInput = form.querySelector('[name="event_date"]');
+      let startTimeInput = form.querySelector('[name="start_time"]');
+      if (!startTimeInput) {
+        const timeLabel = document.createElement('label');
+        timeLabel.className = 'dialog-field';
+        timeLabel.innerHTML = '<span>Jam Mulai</span>';
+        startTimeInput = document.createElement('input');
+        startTimeInput.name = 'start_time';
+        startTimeInput.type = 'time';
+        startTimeInput.step = '60';
+        timeLabel.append(startTimeInput);
+        dateInput.closest('label')?.after(timeLabel);
+      }
       const locationInput = form.querySelector('[name="location"]');
       const maxTicketsInput = form.querySelector('[name="max_tickets_per_order"]');
       const holdMinutesInput = form.querySelector('[name="hold_minutes"]');
@@ -4542,6 +4660,7 @@
       } else {
         titleInput.value = mode === 'duplicate' ? `${sourceEvent.title} - Salinan` : sourceEvent.title;
         dateInput.value = sourceEvent.event_date;
+        startTimeInput.value = normalizeEventStartTime(sourceEvent.start_time);
         locationInput.value = sourceEvent.location;
         maxTicketsInput.value = sourceEvent.max_tickets_per_order;
         holdMinutesInput.value = sourceEvent.hold_minutes;

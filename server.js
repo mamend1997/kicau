@@ -1456,7 +1456,7 @@ app.get('/api/admin/notifikasi', requireRole('admin'), (_req, res) => {
       title = 'Aktivitas event';
       message = `${details.title || 'Event'} ${row.action === 'EVENT_CREATED' ? 'ditambahkan' : row.action === 'EVENT_UPDATED' ? 'diperbarui' : 'diduplikasi'}.`;
     }
-    return { id: row.id, type: row.action, title, message, created_at: row.created_at };
+    return { id: row.id, type: row.action, title, message, created_at: row.created_at, entity_type: row.entity_type, entity_id: row.entity_id, order_code: details.kode_urut || '', event_title: details.title || details.after?.title || '' };
   });
   res.json({ notifications });
 });
@@ -1851,6 +1851,12 @@ app.post('/api/events', requireRole('admin'), (req, res) => {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
       normalizedClasses.forEach((item, index) => insertClass.run(eventResult.lastInsertRowid, index + 1, item.bird, item.className, item.price, item.gantangan, item.quota, item.quota, item.highlight, item.sesi, item.waktu, item.keterangan));
+      const insertMasterData = db.prepare('INSERT OR IGNORE INTO master_data (category, name) VALUES (?, ?)');
+      for (const item of normalizedClasses) {
+        insertMasterData.run('bird', item.bird);
+        insertMasterData.run('class', item.className);
+        insertMasterData.run('gantangan', item.gantangan);
+      }
       const created = db.prepare('SELECT * FROM events WHERE id = ?').get(eventResult.lastInsertRowid);
       writeAudit(req, 'event', created.id, 'EVENT_CREATED', { title, class_count: normalizedClasses.length, max_tickets_per_order: maxTickets, hold_minutes: holdMinutes });
       return created;
@@ -2007,6 +2013,12 @@ app.patch('/api/events/:id', requireRole('admin'), (req, res) => {
           db.prepare(`INSERT INTO kelas_lomba (event_id, no_urut, jenis_burung, kelas, harga, gantangan, kuota_total, kuota_tersisa, is_highlight, sesi, waktu, keterangan) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
             .run(eventId, noUrut, item.bird, item.className, item.price, item.gantangan, item.quota, item.quota, item.highlight, item.sesi, item.waktu, item.keterangan);
         }
+      }
+      const insertMasterData = db.prepare('INSERT OR IGNORE INTO master_data (category, name) VALUES (?, ?)');
+      for (const item of normalizedClasses) {
+        insertMasterData.run('bird', item.bird);
+        insertMasterData.run('class', item.className);
+        insertMasterData.run('gantangan', item.gantangan);
       }
     }
     const after = { title, event_date: eventDate, location, start_time: startTime, is_active: eventStatus === null ? currentEvent.is_active : eventStatus === 'ACTIVE' ? 1 : 0, max_tickets_per_order: maxTickets, hold_minutes: holdMinutes };
