@@ -2354,7 +2354,7 @@ app.post('/api/pesanan', requireRole('buyer', 'admin'), async (req, res) => {
   if (!bayarNanti && !allowedPaymentMethods.includes(metodePembayaran)) return res.status(400).json({ error: 'Metode pembayaran tidak valid.' });
   if (bayarNanti && metodePembayaran && !allowedPaymentMethods.includes(metodePembayaran)) return res.status(400).json({ error: 'Metode pembayaran tidak valid.' });
   const kaseraSettings = readPaymentMethods().kasera;
-  if (metodePembayaran === 'kasera' && (!kaseraSettings?.enabled || !kaseraSettings.api_key)) return res.status(400).json({ error: 'Kasera Pay belum aktif atau API Key belum dikonfigurasi.' });
+  if (metodePembayaran === 'kasera' && !bayarNanti && (!kaseraSettings?.enabled || !kaseraSettings.api_key)) return res.status(400).json({ error: 'Kasera Pay belum aktif atau API Key belum dikonfigurasi.' });
 
   const quantities = Array.isArray(req.body.items)
     ? req.body.items.map((item) => [Number(item?.id), Number(item?.quantity)])
@@ -2419,7 +2419,7 @@ app.post('/api/pesanan', requireRole('buyer', 'admin'), async (req, res) => {
     });
 
     let order = createOrder();
-    if (metodePembayaran === 'kasera') {
+    if (metodePembayaran === 'kasera' && !bayarNanti) {
       try {
         order = await createKaseraTransaction(order);
       } catch (error) {

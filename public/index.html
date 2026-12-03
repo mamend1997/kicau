@@ -241,6 +241,7 @@
     #checkout-details h3{margin:2px 0 8px;font-size:14px;font-weight:700}
     #checkout-dialog{z-index:1000}.checkout-modal-footer{position:sticky;bottom:0;z-index:50!important;margin:0;padding:10px 14px max(10px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e8e3e1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr);gap:8px;pointer-events:auto!important}.checkout-modal-footer button{position:relative;z-index:51!important;pointer-events:auto!important}
     .checkout-modal-footer button{min-height:44px}
+      .admin-checkout-all-slots{display:flex!important;align-items:center;gap:9px!important;min-height:40px;padding:4px 0}.admin-checkout-all-slots input{position:absolute;width:1px;height:1px;opacity:0}.admin-checkout-switch{position:relative;width:42px;height:24px;flex:none;border-radius:20px;background:#a7a7a7;transition:background .16s}.admin-checkout-switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .16s}.admin-checkout-all-slots input:checked+.admin-checkout-switch{background:#18834a}.admin-checkout-all-slots input:checked+.admin-checkout-switch::after{transform:translateX(18px)}.admin-checkout-all-slots input:focus-visible+.admin-checkout-switch{outline:2px solid #8e0b10;outline-offset:2px}.admin-checkout-toggle-state{margin-left:auto;color:#777;font-size:11px;font-weight:800}.admin-checkout-all-slots input:checked~.admin-checkout-toggle-state{color:#137442}
     .wa-template-dialog{width:min(94vw,760px)}
     .wa-template-dialog form{max-height:92dvh}.wa-template-dialog .dialog-field{margin:14px}.wa-template-dialog textarea{width:100%;min-height:min(58dvh,520px);resize:vertical;border:1px solid #c9c4c0;border-radius:8px;padding:12px;font:12px/1.55 Consolas,"Courier New",monospace}
     .wa-template-toolbar{display:flex;gap:6px;margin:0 14px 8px}.wa-template-toolbar button{width:38px;height:34px;border:1px solid #c9c4c0;border-radius:6px;background:#fff;color:#5a292b;display:grid;place-items:center;font-size:14px}.wa-template-toolbar button:hover{background:#fff3f3;border-color:#a80d12}.wa-template-toolbar button i{width:16px;height:16px}.wa-template-variable-note{margin:0 14px;color:#777;font-size:11px;line-height:1.45}.wa-template-settings-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.template-textarea{width:100%;min-height:420px;resize:vertical;border:1px solid #c9c4c0;border-radius:8px;padding:12px;font:12px/1.55 Consolas,"Courier New",monospace}
@@ -808,6 +809,8 @@
     .scanner-history-empty{padding:18px 4px;color:#6b6263;font-size:13px}
     @media(max-width:700px){.scanner-page{padding:16px;gap:10px}.scanner-head{padding:16px;flex-direction:column;gap:12px}.scanner-head h1{font-size:21px}.scanner-camera-status{max-width:100%}.scanner-layout{grid-template-columns:minmax(0,1fr);gap:10px}.scanner-camera-panel,.scanner-manual-panel{padding:16px;border-radius:16px}.scanner-camera-frame{min-height:190px;max-height:none}.scanner-manual-panel form{grid-template-columns:minmax(0,1fr)}.scanner-manual-panel form>button{width:100%}.scanner-history-panel{padding:14px}.scanner-history-row{grid-template-columns:minmax(0,1fr) auto;gap:5px 10px}.scanner-history-meta{grid-column:1/-1}.scanner-history-datetime{grid-column:2;grid-row:1/3}}
     @media(max-width:360px){.scanner-page{padding:8px}.scanner-camera-actions{gap:6px}.scanner-camera-actions button{padding-inline:6px;font-size:11px}.scanner-result-grid{grid-template-columns:1fr;gap:2px}.scanner-result-grid dd{margin-bottom:5px}}
+  .orders-bulk-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:10px;background:#fff;border:1px solid #e3dcda;border-radius:7px}.orders-selected-count{font-size:12px;font-weight:800;color:#554b4b}.orders-bulk-action{display:grid;gap:3px;margin-left:auto;font-size:10px;font-weight:800;color:#665b5d}.orders-bulk-action select{min-width:170px;height:36px;border:1px solid #c9c4c0;border-radius:6px;padding:0 8px;background:#fff;font-size:12px}.orders-bulk-toolbar button{min-height:36px}.order-select-control{display:flex;align-items:center;justify-content:center;flex:none;width:30px;min-height:34px}.order-select-control input{width:17px;height:17px;accent-color:#a80d14}.order-card.is-selected{border-color:#b51217;box-shadow:0 0 0 1px #b5121720}@media(max-width:600px){.orders-bulk-toolbar{align-items:stretch}.orders-bulk-action{flex:1;margin-left:0}.orders-bulk-action select{width:100%;min-width:0}.orders-bulk-toolbar button{flex:1}}
+  </style>
   </style>
 </head>
 <body>
@@ -954,6 +957,7 @@
           <div class="stat"><div class="stat-label">Total Dana Lunas</div><div class="stat-value" id="stat-paid">Rp0</div></div>
           <div class="stat"><div class="stat-label">Total Dana Belum Lunas</div><div class="stat-value" id="stat-unpaid">Rp0</div></div>
         </div>
+        <div class="orders-bulk-toolbar" id="orders-bulk-toolbar" hidden><button class="action-btn" type="button" id="select-all-orders" aria-pressed="false">Pilih Semua</button><span class="orders-selected-count" id="orders-selected-count">0 dipilih</span><label class="orders-bulk-action"><span>Edit Masal</span><select id="bulk-order-action" disabled><option value="">Pilih aksi</option><option value="confirm">Konfirmasi</option><option value="reject">Tolak</option><option value="cancel">Batalkan Transaksi</option><option value="delete">Hapus</option></select></label><button class="admin-primary-button" type="button" id="apply-bulk-order-action" disabled>Terapkan</button></div>
         <div class="orders-list" id="orders-list"></div>
         <div id="class-report" hidden></div><div id="participant-report" hidden></div><div id="event-report" hidden></div><div id="audit-report" hidden></div>
       </section>
@@ -1107,6 +1111,7 @@
     let eventSelectionQueue = Promise.resolve();
     let currentUser = null;
     let displayedOrders = [];
+    const selectedOrderIds = new Set();
     let activeFilteredRecapRows = [];
     let adminEvents = [];
     let masterData = { bird: [], class: [], gantangan: [] };
@@ -2617,7 +2622,7 @@
       const isAdminCheckout = currentUser?.role === 'admin';
       const activeOwner = checkoutOwner || { name: isAdminCheckout ? '' : (document.getElementById('customer-name')?.value.trim() || currentUser?.display_name || ''), phone: isAdminCheckout ? '' : (currentUser?.no_wa || ''), address: '' };
       const enabledOptions = [];
-      const adminOwnerFields = isAdminCheckout ? `<div class="admin-checkout-owner-fields"><label>Nama<input id="admin-checkout-name" type="text" maxlength="120" value="${escapeHtml(activeOwner.name || '')}"></label><label>Alamat / SF / BC<input id="admin-checkout-affiliation" type="text" maxlength="160" value="${escapeHtml(activeOwner.address || '')}"></label><label class="admin-checkout-all-slots"><input id="checkout-use-for-all-slots" type="checkbox" ${checkoutUseForAllSlots ? 'checked' : ''}>Pakai untuk semua slot</label></div>` : '';
+      const adminOwnerFields = isAdminCheckout ? `<div class="admin-checkout-owner-fields"><label>Nama<input id="admin-checkout-name" type="text" maxlength="120" value="${escapeHtml(activeOwner.name || '')}"></label><label>Alamat / SF / BC<input id="admin-checkout-affiliation" type="text" maxlength="160" value="${escapeHtml(activeOwner.address || '')}"></label><label class="admin-checkout-all-slots"><input id="checkout-use-for-all-slots" type="checkbox" role="switch" aria-label="Pakai untuk semua slot" aria-checked="${checkoutUseForAllSlots}" ${checkoutUseForAllSlots ? 'checked' : ''}><span class="admin-checkout-switch" aria-hidden="true"></span><span>Pakai untuk semua slot</span><span class="admin-checkout-toggle-state" data-toggle-state>${checkoutUseForAllSlots ? 'ON' : 'OFF'}</span></label></div>` : '';
       if (paymentMethods?.qris?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="qris"><div><strong>QRIS${paymentMethods.qris.name ? ` - ${escapeHtml(paymentMethods.qris.name)}` : ''}</strong>${paymentMethods.qris.image ? `<img src="${paymentMethods.qris.image}" alt="QRIS" style="display:block;max-width:220px;max-height:220px;margin-top:8px">` : ''}</div></label>`);
       if (paymentMethods?.bank?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="bank"><div><strong>${escapeHtml(formatBankName(paymentMethods.bank.name, 'BRI'))}</strong><div class="checkout-bank-copy"><small style="display:block;color:#777"><span data-bank-account>${escapeHtml(paymentMethods.bank.account_number)}</span> - ${escapeHtml(paymentMethods.bank.account_name)}</small><button class="checkout-copy-account" type="button" data-copy-bank="${escapeHtml(paymentMethods.bank.account_number)}">Salin rekening</button></div></div></label>`);
       if (isAdminCheckout) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="cash"><div><strong>Cash (Tunai)</strong><small style="display:block;color:#777">Pembayaran lunas langsung</small></div></label>`);
@@ -2640,6 +2645,8 @@
         }).join('')}</div></section>`;
       }).join('');
       document.getElementById('checkout-details').innerHTML = `${adminOwnerFields}<h3>Rincian Pemilik Tiket</h3>${ticketRows}<div class="checkout-detail-row"><strong>Total Keseluruhan</strong><strong>${formatRupiah(total)}</strong></div><h3 style="margin-top:14px">Pilih Metode Pembayaran</h3><div class="checkout-payment-options">${enabledOptions.join('') || '<div class="admin-account-empty">Belum ada metode pembayaran aktif.</div>'}</div>`;
+        const payLaterButton = document.getElementById('checkout-pay-later-button');
+        if (payLaterButton) payLaterButton.hidden = !isAdminCheckout;
       const syncAdminHeaderToSlots = () => {
         const name = document.getElementById('admin-checkout-name')?.value.trim() || '';
         const address = document.getElementById('admin-checkout-affiliation')?.value.trim() || '';
@@ -2649,7 +2656,7 @@
           const slots = ticketSlots.get(Number(classId)) || [];
           ticketSlots.set(Number(classId), Array.from({ length: safeNumber(quantity) }, (_, index) => {
             const slot = normalizeTicketSlot(slots[index], name, checkoutOwner.phone);
-            return { ...slot, nama_pemilik: name, nama, keterangan: address };
+            return { ...slot, nama_pemilik: name, nama: name, keterangan: address };
           }));
         }
         document.querySelectorAll('#checkout-details [data-slot-card]').forEach((card) => {
@@ -2674,6 +2681,9 @@
       [adminNameInput, adminAffiliationInput].filter(Boolean).forEach((input) => input.addEventListener('input', syncAdminHeaderToSlots));
       allSlotsToggle?.addEventListener('change', () => {
         checkoutUseForAllSlots = allSlotsToggle.checked;
+        allSlotsToggle.setAttribute('aria-checked', String(checkoutUseForAllSlots));
+        const stateLabel = allSlotsToggle.closest('.admin-checkout-all-slots')?.querySelector('[data-toggle-state]');
+        if (stateLabel) stateLabel.textContent = checkoutUseForAllSlots ? 'ON' : 'OFF';
         syncAdminHeaderToSlots();
       });
       document.querySelectorAll('#checkout-details [data-slot-name], #checkout-details [data-slot-note]').forEach((input) => {
@@ -2704,6 +2714,9 @@
           ticketSlots.set(classId, slots);
           allSlotsToggle.checked = false;
           checkoutUseForAllSlots = false;
+          allSlotsToggle.setAttribute('aria-checked', 'false');
+          const stateLabel = allSlotsToggle.closest('.admin-checkout-all-slots')?.querySelector('[data-toggle-state]');
+          if (stateLabel) stateLabel.textContent = 'OFF';
         });
       });
       document.querySelectorAll('[data-ticket-owner]').forEach((input) => {
@@ -2890,7 +2903,7 @@
       submit.disabled = true;
       submit.textContent = 'MEMPROSES...';
       try {
-        const order = await api('/api/pesanan', { method: 'POST', body: JSON.stringify({ event_id: activeEvent.id, nama_pemesan: orderName, no_wa: owner.phone, afiliasi: owner.address, alamat: owner.address, metode_pembayaran: payment?.value || '', bayar_nanti: bayarNanti, items }) });
+        const order = await api('/api/pesanan', { method: 'POST', body: JSON.stringify({ event_id: activeEvent.id, nama_pemesan: orderName, no_wa: owner.phone, afiliasi: owner.address, alamat: owner.address, metode_pembayaran: bayarNanti ? '' : payment?.value || '', bayar_nanti: bayarNanti, items }) });
         closeCheckoutDialog(document.getElementById('checkout-dialog'));
         selectedQuantities.clear();
         ticketSlots.clear();
@@ -2900,7 +2913,7 @@
         await loadActiveEventData();
         await loadAdminDashboard().catch(() => {});
         if (bayarNanti) {
-          document.getElementById('admin-faktur-summary-detail').innerHTML = `<h2>Pesanan berhasil dibuat - Bayar Nanti</h2><p><b>Kode pesanan:</b> ${escapeHtml(order.kode_urut)}</p><p><b>Status:</b> PENDING</p><p><b>Total:</b> ${formatRupiah(order.total_bayar)}</p>${payment?.value ? `<p><b>Metode pilihan:</b> ${escapeHtml(payment.value === 'bank' ? 'Transfer Bank' : payment.value === 'cash' ? 'Cash / Tunai' : payment.value)}</p>` : '<p><b>Metode pembayaran:</b> Akan dipilih saat konfirmasi / hari pelaksanaan.</p>'}`;
+          document.getElementById('admin-faktur-summary-detail').innerHTML = `<h2>Pesanan berhasil dibuat - Bayar Nanti</h2><p><b>Kode pesanan:</b> ${escapeHtml(order.kode_urut)}</p><p><b>Status:</b> PENDING</p><p><b>Total:</b> ${formatRupiah(order.total_bayar)}</p><p><b>Metode pembayaran:</b> Akan dikonfirmasi saat pembayaran di lokasi / hari pelaksanaan.</p>`;
           document.getElementById('admin-faktur-summary-dialog').dataset.orderId = String(order.id);
           document.getElementById('admin-faktur-summary-dialog').showModal();
           showToast(`Pesanan Bayar Nanti berhasil dibuat: ${order.kode_urut}`, 'success');
@@ -3017,11 +3030,7 @@
     document.getElementById('close-pending-dialog').addEventListener('click', () => document.getElementById('pending-dialog').close());
     document.getElementById('pending-open-history').addEventListener('click', () => { document.getElementById('pending-dialog').close(); activateView('history'); });
     function activateTicketPage() {
-      document.querySelectorAll('.view').forEach((view) => view.classList.toggle('active', view.id === 'view-order'));
-      document.querySelectorAll('[data-view]').forEach((button) => {
-        button.classList.toggle('active', button.dataset.view === 'order' || button.dataset.view === 'admin-ticket');
-      });
-      activateView('order', false);
+      activateView(currentUser?.role === 'admin' ? 'admin-ticket' : 'order');
     }
 
     async function getAdminSummaryOrder() {
@@ -3308,6 +3317,10 @@
       displayedOrders = visibleOrders;
       activeFilteredRecapRows = visibleOrders;
       if (currentUser.role === 'admin') {
+        const visibleIds = new Set(visibleOrders.map((order) => Number(order.id)));
+        for (const id of selectedOrderIds) if (!visibleIds.has(id)) selectedOrderIds.delete(id);
+      }
+      if (currentUser.role === 'admin') {
         const summary = await api('/api/rekap');
         document.getElementById('stat-orders').textContent = new Intl.NumberFormat('id-ID').format(summary.total_transaksi);
         document.getElementById('stat-tickets').textContent = new Intl.NumberFormat('id-ID').format(summary.total_tiket);
@@ -3358,6 +3371,7 @@
               ? '<button class="action-btn" type="button" data-print-faktur>Unduh Gambar Faktur (JPG/PNG)</button>'
               : '';
           const waTemplateLabel = pendingDocument ? 'Template WA Faktur' : 'Template WA Invoice';
+          const orderSelection = currentUser.role === 'admin' ? `<label class="order-select-control" aria-label="Pilih pesanan ${escapeHtml(order.kode_urut)}"><input type="checkbox" data-select-order="${order.id}" ${selectedOrderIds.has(Number(order.id)) ? 'checked' : ''}><span class="sr-only">Pilih pesanan ${escapeHtml(order.kode_urut)}</span></label>` : '';
           const adminActions = currentUser.role === 'admin' ? `<div class="admin-status-actions">${documentAction}${order.metode_pembayaran === 'kasera' && order.status_bayar === 'PENDING' ? `<button class="action-btn" type="button" data-check-kasera>Cek Status Kasera</button>` : ''}${canConfirm ? `<button class="action-btn" type="button" data-copy-wa-template>${waTemplateLabel}</button><button class="action-btn" data-approve-payment>Konfirmasi</button><button class="action-btn danger" data-reject-payment>Tolak</button>` : ''}${canCancel ? `<button class="action-btn danger" type="button" data-cancel-order>Batalkan Transaksi</button>` : ''}<button class="action-btn danger" data-delete>Hapus</button></div>` : '';
           const adminOwnerQr = currentUser.role === 'admin' && paid && ownerNames.length ? `<div class="owner-qr-options"><span>Cetak QR per Pemilik</span>${ownerNames.map((name) => `<button type="button" class="action-btn" data-print-owner="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}</div>` : '';
           const refundStatus = order.refund_status || 'NONE';
@@ -3379,18 +3393,109 @@
               ? '<button class="action-btn" type="button" data-print-faktur>Unduh Gambar Faktur (JPG/PNG)</button>'
               : '';
           const buyerActions = currentUser.role === 'buyer' ? `<div class="buyer-order-actions"><button class="action-btn" data-whatsapp>Konfirmasi WhatsApp</button>${buyerDocumentAction}${canCancel ? `<button class="action-btn danger" type="button" data-cancel-order>Batalkan Transaksi</button>` : ''}${canRequestRefund ? '<button class="action-btn" type="button" data-refund-request>Ajukan Pengembalian</button>' : ''}${canUploadProof ? `<button class="action-btn" type="button" data-open-proof>Upload Bukti Transfer</button>` : ''}</div>${paid && ownerNames.length ? `<div class="owner-qr-options"><span>Cetak QR per Pemilik</span>${ownerNames.map((name) => `<button type="button" class="action-btn" data-print-owner="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}</div>` : ''}` : '';
-          return `<article class="order-card" data-order-id="${order.id}"><div class="order-top"><div><div class="order-code">${escapeHtml(order.kode_urut)}</div><div class="order-date">${escapeHtml(order.event_title)} · ${escapeHtml(date)}</div></div><span class="status-badge ${statusClass}">${escapeHtml(order.status_bayar)}</span></div><div class="order-person">${escapeHtml(order.nama_pemesan)}${order.afiliasi ? ` · ${escapeHtml(order.afiliasi)}` : ''}${order.no_wa ? ` · ${escapeHtml(order.no_wa)}` : ''}</div><div class="order-lines">${details}<div style="font-weight:800;margin-top:4px">${order.total_tiket} tiket</div></div>${proofCountdown}<div class="order-bottom"><span class="order-total">${formatRupiah(order.total_bayar)}</span>${adminActions}</div>${kaseraPayment}${assignedTickets}${proofReview}${rejectionReview}${cancellationReview}${refundReview}${adminOwnerQr}${buyerActions}</article>`;
+          return `<article class="order-card ${selectedOrderIds.has(Number(order.id)) ? 'is-selected' : ''}" data-order-id="${order.id}"><div class="order-top">${orderSelection}<div><div class="order-code">${escapeHtml(order.kode_urut)}</div><div class="order-date">${escapeHtml(order.event_title)} · ${escapeHtml(date)}</div></div><span class="status-badge ${statusClass}">${escapeHtml(order.status_bayar)}</span></div><div class="order-person">${escapeHtml(order.nama_pemesan)}${order.afiliasi ? ` · ${escapeHtml(order.afiliasi)}` : ''}${order.no_wa ? ` · ${escapeHtml(order.no_wa)}` : ''}</div><div class="order-lines">${details}<div style="font-weight:800;margin-top:4px">${order.total_tiket} tiket</div></div>${proofCountdown}<div class="order-bottom"><span class="order-total">${formatRupiah(order.total_bayar)}</span>${adminActions}</div>${kaseraPayment}${assignedTickets}${proofReview}${rejectionReview}${cancellationReview}${refundReview}${adminOwnerQr}${buyerActions}</article>`;
         }).join('');
       }
       startOrderProofCountdown();
       startKaseraCountdown();
       if (currentUser.role === 'admin') await loadAdminReport(reportMode);
+      updateOrderBulkControls();
       if (syncKasera) {
         syncKaseraPendingOrders(orders)
           .then((changed) => changed ? loadHistory({ syncKasera: false }) : null)
           .catch((error) => console.warn('Sinkronisasi status Kasera otomatis gagal:', error));
       }
     }
+
+    function updateOrderBulkControls() {
+      const toolbar = document.getElementById('orders-bulk-toolbar');
+      if (!toolbar) return;
+      const visibleIds = displayedOrders.map((order) => Number(order.id));
+      const selectedCount = visibleIds.filter((id) => selectedOrderIds.has(id)).length;
+      const allSelected = visibleIds.length > 0 && selectedCount === visibleIds.length;
+      toolbar.hidden = currentUser?.role !== 'admin' || reportMode !== 'orders';
+      const selectAllButton = document.getElementById('select-all-orders');
+      if (selectAllButton) {
+        selectAllButton.textContent = allSelected ? 'Batal Pilih Semua' : 'Pilih Semua';
+        selectAllButton.setAttribute('aria-pressed', String(allSelected));
+        selectAllButton.disabled = visibleIds.length === 0;
+      }
+      const count = document.getElementById('orders-selected-count');
+      if (count) count.textContent = `${selectedCount} dipilih`;
+      const action = document.getElementById('bulk-order-action');
+      const apply = document.getElementById('apply-bulk-order-action');
+      if (action) action.disabled = selectedCount === 0;
+      if (apply) apply.disabled = selectedCount === 0 || !action?.value;
+    }
+
+    document.getElementById('orders-list').addEventListener('change', (event) => {
+      const checkbox = event.target.closest('[data-select-order]');
+      if (!checkbox) return;
+      const orderId = Number(checkbox.dataset.selectOrder);
+      if (checkbox.checked) selectedOrderIds.add(orderId);
+      else selectedOrderIds.delete(orderId);
+      checkbox.closest('[data-order-id]')?.classList.toggle('is-selected', checkbox.checked);
+      updateOrderBulkControls();
+    });
+
+    document.getElementById('select-all-orders')?.addEventListener('click', () => {
+      const ids = displayedOrders.map((order) => Number(order.id));
+      const shouldSelect = !ids.length || !ids.every((id) => selectedOrderIds.has(id));
+      ids.forEach((id) => shouldSelect ? selectedOrderIds.add(id) : selectedOrderIds.delete(id));
+      document.querySelectorAll('#orders-list [data-select-order]').forEach((checkbox) => {
+        checkbox.checked = shouldSelect;
+        checkbox.closest('[data-order-id]')?.classList.toggle('is-selected', shouldSelect);
+      });
+      updateOrderBulkControls();
+    });
+
+    document.getElementById('bulk-order-action')?.addEventListener('change', updateOrderBulkControls);
+    document.getElementById('apply-bulk-order-action')?.addEventListener('click', async () => {
+      const action = document.getElementById('bulk-order-action')?.value;
+      const orders = displayedOrders.filter((order) => selectedOrderIds.has(Number(order.id)));
+      if (!action || !orders.length) return updateOrderBulkControls();
+      const codes = orders.map((order) => order.kode_urut).join(', ');
+      let rejectionReason = '';
+      const cancellationNotes = new Map();
+      if (action === 'confirm' && !await confirmAction('Konfirmasi Pembayaran?', `Tandai ${orders.length} pesanan sebagai LUNAS: ${codes}`, 'Konfirmasi')) return;
+      if (action === 'reject') {
+        rejectionReason = await requestPaymentRejectionReason(`${orders.length} pesanan akan ditolak: ${codes}`);
+        if (rejectionReason === null) return;
+      }
+      if (action === 'cancel') {
+        if (!await confirmAction('Batalkan Transaksi?', `Batalkan ${orders.length} pesanan dan kembalikan kuotanya: ${codes}`, 'Batalkan')) return;
+        for (const order of orders) {
+          if (order.status_bayar !== 'LUNAS') { cancellationNotes.set(Number(order.id), ''); continue; }
+          const cancellation = await requestCancellationNote(order);
+          if (!cancellation.confirmed) return;
+          cancellationNotes.set(Number(order.id), cancellation.note);
+        }
+      }
+      if (action === 'delete' && !await confirmAction('Hapus Pesanan Terpilih?', `Hapus permanen ${orders.length} pesanan: ${codes}`, 'Hapus')) return;
+      const applyButton = document.getElementById('apply-bulk-order-action');
+      applyButton.disabled = true;
+      applyButton.textContent = 'Memproses...';
+      const requests = orders.map(async (order) => {
+        const id = Number(order.id);
+        if (action === 'confirm') return api(`/api/pesanan/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status_bayar: 'LUNAS' }) });
+        if (action === 'reject') return api(`/api/pesanan/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status_bayar: 'DITOLAK', payment_rejection_reason: rejectionReason }) });
+        if (action === 'cancel') return api(`/api/pesanan/${id}/cancel`, { method: 'POST', body: JSON.stringify({ catatan_pembatalan: cancellationNotes.get(id) || '' }) });
+        return api(`/api/pesanan/${id}`, { method: 'DELETE' });
+      });
+      const results = await Promise.allSettled(requests);
+      const succeeded = results.filter((result) => result.status === 'fulfilled').length;
+      const failed = results.length - succeeded;
+      selectedOrderIds.clear();
+      document.getElementById('bulk-order-action').value = '';
+      try {
+        await loadHistory();
+        await loadAdminDashboard().catch(() => {});
+      } catch (error) { showToast(error.message, 'error'); }
+      applyButton.textContent = 'Terapkan';
+      updateOrderBulkControls();
+      if (failed) showToast(`${succeeded} berhasil, ${failed} gagal. Periksa status pesanan dan coba lagi untuk sisanya.`, 'warning');
+      else showToast(`${succeeded} pesanan berhasil diperbarui.`, 'success');
+    });
 
     function refreshKaseraHistoryOnFocus() {
       if (document.visibilityState !== 'visible' || currentUser?.role !== 'buyer'
@@ -3474,6 +3579,7 @@
 
     async function loadAdminReport(mode) {
       const orders = document.getElementById('orders-list');
+      const bulkToolbar = document.getElementById('orders-bulk-toolbar');
       const classReport = document.getElementById('class-report');
       const participantReport = document.getElementById('participant-report');
       const auditReport = document.getElementById('audit-report');
@@ -3483,6 +3589,7 @@
       participantReport.hidden = mode !== 'participants';
       auditReport.hidden = mode !== 'logs';
       if (eventReport) eventReport.hidden = mode !== 'event';
+      if (bulkToolbar) bulkToolbar.hidden = currentUser?.role !== 'admin' || mode !== 'orders';
       if (mode === 'orders') return;
       if (mode === 'classes') {
         const rows = await api('/api/rekap/kelas');
