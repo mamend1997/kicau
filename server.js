@@ -2336,9 +2336,11 @@ app.post('/api/pesanan', requireRole('buyer', 'admin'), async (req, res) => {
   const noWa = typeof req.body.no_wa === 'string' ? req.body.no_wa.trim() : '';
   const afiliasi = typeof req.body.afiliasi === 'string' ? req.body.afiliasi.trim() : typeof req.body.alamat === 'string' ? req.body.alamat.trim() : '';
   const metodePembayaran = typeof req.body.metode_pembayaran === 'string' ? req.body.metode_pembayaran.trim() : '';
+  const bayarNanti = req.body.bayar_nanti === true;
   if (!namaPemesan) return res.status(400).json({ error: 'Nama pemesan wajib diisi manual.' });
   const allowedPaymentMethods = req.user.role === 'admin' ? ['cash', 'qris', 'bank', 'gateway', 'kasera'] : ['qris', 'bank', 'gateway', 'kasera'];
-  if (!allowedPaymentMethods.includes(metodePembayaran)) return res.status(400).json({ error: 'Metode pembayaran tidak valid.' });
+  if (!bayarNanti && !allowedPaymentMethods.includes(metodePembayaran)) return res.status(400).json({ error: 'Metode pembayaran tidak valid.' });
+  if (bayarNanti && metodePembayaran && !allowedPaymentMethods.includes(metodePembayaran)) return res.status(400).json({ error: 'Metode pembayaran tidak valid.' });
   const kaseraSettings = readPaymentMethods().kasera;
   if (metodePembayaran === 'kasera' && (!kaseraSettings?.enabled || !kaseraSettings.api_key)) return res.status(400).json({ error: 'Kasera Pay belum aktif atau API Key belum dikonfigurasi.' });
 
@@ -2390,17 +2392,18 @@ app.post('/api/pesanan', requireRole('buyer', 'admin'), async (req, res) => {
         SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'pesanan'), 0) + 1 AS next
       `).get().next;
       const kodeUrut = `RMC-${String(next).padStart(3, '0')}`;
-      const isAdminCash = req.user.role === 'admin' && metodePembayaran === 'cash';
+      const isAdminCash = req.user.role === 'admin' && metodePembayaran === 'cash' && !bayarNanti;
+      const isBayarNanti = bayarNanti === true;
       const result = db.prepare(`
         INSERT INTO pesanan (event_id, user_id, kode_urut, nama_pemesan, no_wa, afiliasi, total_tiket, total_bayar, detail_items, expires_at, metode_pembayaran, payment_state, status_bayar)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(eventId, req.user.id, kodeUrut, namaPemesan, noWa, afiliasi, totalTiket, totalBayar, JSON.stringify(detailItems), expiresAt, metodePembayaran, isAdminCash ? 'DISETUJUI' : metodePembayaran === 'kasera' ? 'MENUNGGU_PEMBAYARAN' : 'BELUM_BAYAR', isAdminCash ? 'LUNAS' : metodePembayaran === 'kasera' ? 'PENDING' : 'BELUM LUNAS');
+      `).run(eventId, req.user.id, kodeUrut, namaPemesan, noWa, afiliasi, totalTiket, totalBayar, JSON.stringify(detailItems), expiresAt, metodePembayaran, isBayarNanti ? 'MENUNGGU_BAYAR_NANTI' : isAdminCash ? 'DISETUJUI' : metodePembayaran === 'kasera' ? 'MENUNGGU_PEMBAYARAN' : 'BELUM_BAYAR', isBayarNanti ? 'PENDING' : isAdminCash ? 'LUNAS' : metodePembayaran === 'kasera' ? 'PENDING' : 'BELUM LUNAS');
       if (req.user.role === 'buyer') db.prepare('UPDATE users SET display_name = ?, no_wa = ? WHERE id = ?').run(namaPemesan, noWa, req.user.id);
       let ticketNumbers = [];
       if (isAdminCash) ticketNumbers = allocateOrderTickets(Number(result.lastInsertRowid), eventId, detailItems);
       if (ticketNumbers.length) db.prepare('UPDATE pesanan SET nomor_tiket = ?, nomor_gantangan = ? WHERE id = ?').run(JSON.stringify(ticketNumbers), [...new Set(ticketNumbers.map((ticket) => ticket.gantangan))].join(', '), Number(result.lastInsertRowid));
-      writeAudit(req, 'order', result.lastInsertRowid, 'ORDER_CREATED', { event_id: eventId, kode_urut: kodeUrut, total_tiket: totalTiket, total_bayar: totalBayar, expires_at: expiresAt, status_bayar: isAdminCash ? 'LUNAS' : 'BELUM LUNAS', metode_pembayaran: metodePembayaran });
-      return { id: Number(result.lastInsertRowid), event_id: eventId, event_title: event.title, kode_urut: kodeUrut, nama_pemesan: namaPemesan, no_wa: noWa, afiliasi, total_tiket: totalTiket, total_bayar: totalBayar, status_bayar: isAdminCash ? 'LUNAS' : metodePembayaran === 'kasera' ? 'PENDING' : 'BELUM LUNAS', expires_at: expiresAt, metode_pembayaran: metodePembayaran, detail_items: detailItems, ticket_numbers: ticketNumbers };
+      writeAudit(req, 'order', result.lastInsertRowid, 'ORDER_CREATED', { event_id: eventId, kode_urut: kodeUrut, total_tiket: totalTiket, total_bayar: totalBayar, expires_at: expiresAt, status_bayar: isBayarNanti ? 'PENDING' : isAdminCash ? 'LUNAS' : 'BELUM LUNAS', metode_pembayaran: metodePembayaran, bayar_nanti: isBayarNanti });
+      return { id: Number(result.lastInsertRowid), event_id: eventId, event_title: event.title, kode_urut: kodeUrut, nama_pemesan: namaPemesan, no_wa: noWa, afiliasi, total_tiket: totalTiket, total_bayar: totalBayar, status_bayar: isBayarNanti ? 'PENDING' : isAdminCash ? 'LUNAS' : metodePembayaran === 'kasera' ? 'PENDING' : 'BELUM LUNAS', expires_at: expiresAt, metode_pembayaran: metodePembayaran, detail_items: detailItems, ticket_numbers: ticketNumbers };
     });
 
     let order = createOrder();

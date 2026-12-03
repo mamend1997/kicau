@@ -239,7 +239,7 @@
     #checkout-dialog .dialog-title{font-weight:800;font-size:17px}
     #checkout-details{max-height:calc(92dvh - 118px);overflow-y:auto;padding:10px 14px 12px}
     #checkout-details h3{margin:2px 0 8px;font-size:14px;font-weight:700}
-    #checkout-dialog{z-index:1000}.checkout-modal-footer{position:sticky;bottom:0;z-index:50!important;margin:0;padding:10px 14px max(10px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e8e3e1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px;pointer-events:auto!important}.checkout-modal-footer button{position:relative;z-index:51!important;pointer-events:auto!important}
+    #checkout-dialog{z-index:1000}.checkout-modal-footer{position:sticky;bottom:0;z-index:50!important;margin:0;padding:10px 14px max(10px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e8e3e1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr);gap:8px;pointer-events:auto!important}.checkout-modal-footer button{position:relative;z-index:51!important;pointer-events:auto!important}
     .checkout-modal-footer button{min-height:44px}
     .wa-template-dialog{width:min(94vw,760px)}
     .wa-template-dialog form{max-height:92dvh}.wa-template-dialog .dialog-field{margin:14px}.wa-template-dialog textarea{width:100%;min-height:min(58dvh,520px);resize:vertical;border:1px solid #c9c4c0;border-radius:8px;padding:12px;font:12px/1.55 Consolas,"Courier New",monospace}
@@ -248,7 +248,7 @@
     .checkout-ticket-class-head{padding:8px 9px!important}.checkout-ticket-class-head strong{font-size:13px;font-weight:700}.checkout-ticket-class-head small{margin-top:2px;font-size:11px;font-weight:400;color:#777}
     .checkout-ticket-slots{gap:5px!important;padding:6px!important}.checkout-ticket-slot{grid-template-columns:58px minmax(0,1fr) auto!important;gap:7px!important;padding:7px!important}.checkout-slot-number{font-size:11px;font-weight:700}.checkout-slot-main{min-width:0}.checkout-slot-name{font-size:13px;font-weight:500;line-height:1.25}.checkout-slot-meta{margin-top:2px;color:#777;font-size:10px;font-weight:400;line-height:1.25}.checkout-slot-price{font-size:12px;font-weight:700!important}.checkout-slot-edit-button{min-height:32px;border:1px solid #dabfc1;border-radius:5px;background:#fff;color:#8e0b10;padding:0 8px;font-size:11px;font-weight:700}.checkout-slot-editor{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px;padding-top:6px;border-top:1px solid #eee}.checkout-slot-editor label{display:grid;gap:3px;color:#665d5f;font-size:10px;font-weight:500}.checkout-slot-editor input{width:100%;height:36px;border:1px solid #c9c4c0;border-radius:5px;padding:6px 8px;font-size:12px;font-weight:400}.checkout-slot-editor button{height:36px;border:0;border-radius:5px;background:#8e0b10;color:#fff;font-size:11px;font-weight:700}
     .checkout-detail-row{padding:6px 0!important}.checkout-detail-row strong{font-size:13px;font-weight:700}.checkout-detail-row small{font-size:11px;font-weight:400}.checkout-payment-options{gap:5px}.checkout-payment-option{padding:7px!important;font-size:12px}.checkout-payment-option strong{font-weight:700}.checkout-payment-option small{font-weight:400}
-    @media(max-width:600px){.checkout-slot-slot{grid-template-columns:54px minmax(0,1fr) auto!important}.checkout-slot-editor{grid-template-columns:1fr}.checkout-ticket-slot{grid-template-columns:52px minmax(0,1fr) auto!important}.checkout-modal-footer{grid-template-columns:1fr 1.25fr}.checkout-ticket-class-head{gap:6px!important}}
+    .checkout-pay-later{background:#fff6de!important;border:1px solid #d4b46d!important;color:#74520e!important}@media(max-width:600px){.checkout-modal-footer{grid-template-columns:1fr 1fr 1fr!important}.checkout-modal-footer button{min-width:0;padding-inline:5px!important;font-size:11px}.checkout-slot-slot{grid-template-columns:54px minmax(0,1fr) auto!important}.checkout-slot-editor{grid-template-columns:1fr}.checkout-ticket-slot{grid-template-columns:52px minmax(0,1fr) auto!important}.checkout-modal-footer{grid-template-columns:1fr 1.25fr}.checkout-ticket-class-head{gap:6px!important}}
     @media(min-width:900px){.buyer-session .brand-head{height:206px}}
     @media(max-width:600px){.buyer-session .brand-head{height:164px}}
     .profile-popover{display:grid;gap:8px;padding:12px}
@@ -983,7 +983,7 @@
       <button class="nav-item" data-view="scanner"><i data-lucide="scan-line"></i><span>Scanner</span></button>
     </nav>
     <dialog class="toast" id="toast" aria-live="polite"><div class="toast-card"><span class="toast-icon info" id="toast-icon"><i data-lucide="info"></i></span><div class="toast-message" id="toast-message"></div><button class="toast-close" id="toast-close" type="button" aria-label="Tutup"><i data-lucide="x"></i></button></div></dialog>
-    <dialog class="checkout-dialog" id="checkout-dialog"><form id="checkout-form"><div class="dialog-head"><div class="dialog-title">Rincian Checkout</div><button class="dialog-close" id="close-checkout-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div id="checkout-details"></div><div class="dialog-actions checkout-modal-footer"><button class="dialog-cancel" id="cancel-checkout-button" type="button">Batal</button><button class="dialog-save" id="checkout-pay-button" type="submit">Bayar Sekarang</button></div></form></dialog>
+    <dialog class="checkout-dialog" id="checkout-dialog"><form id="checkout-form"><div class="dialog-head"><div class="dialog-title">Rincian Checkout</div><button class="dialog-close" id="close-checkout-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div id="checkout-details"></div><div class="dialog-actions checkout-modal-footer"><button class="dialog-cancel" id="cancel-checkout-button" type="button">Batal</button><button class="dialog-save checkout-pay-later" id="checkout-pay-later-button" type="button">Bayar Nanti</button><button class="dialog-save" id="checkout-pay-button" type="submit">Bayar Sekarang</button></div></form></dialog>
     <dialog class="event-dialog" id="owner-dialog"><form id="owner-form"><div class="dialog-head"><div class="dialog-title">Data Pemilik Tiket</div><button class="dialog-close" id="close-owner-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div class="checkout-owner-grid"><label><span>Nama</span><input id="owner-name" maxlength="120" required></label><label><span>Nomor WA (opsional)</span><input id="owner-phone" inputmode="numeric" maxlength="30"></label><label><span>Alamat (opsional)</span><textarea id="owner-address" maxlength="240"></textarea></label></div><div class="dialog-actions"><button class="dialog-cancel" id="cancel-owner-dialog" type="button">Batal</button><button class="dialog-save" type="submit">Simpan Pemilik</button></div></form></dialog>
     <dialog class="checkout-dialog" id="proof-dialog"><form id="proof-payment-form"><div class="dialog-head"><div class="dialog-title">Upload Bukti Transfer</div><button class="dialog-close" id="close-proof-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div id="proof-payment-detail"></div><label class="dialog-field"><span>Catatan (opsional)</span><textarea id="proof-payment-note" maxlength="2000"></textarea></label><label class="dialog-field"><span>Bukti transfer</span><input id="proof-payment-file" type="file" accept="image/jpeg,image/png,image/webp" required></label><div class="dialog-actions proof-dialog-actions"><button class="dialog-cancel" id="proof-cancel-order" type="button">Batalkan Transaksi</button><button class="dialog-save" type="submit">Kirim Bukti Transfer</button></div></form></dialog>
     <dialog class="checkout-dialog" id="pending-dialog"><form><div class="dialog-head"><div class="dialog-title">Menunggu Konfirmasi</div><button class="dialog-close" id="close-pending-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div class="pending-status-content"><i data-lucide="clock-3"></i><h2>Pembayaran Sedang Diproses</h2><div id="pending-order-message">Pesanan menunggu konfirmasi manual oleh panitia.</div></div><div class="dialog-actions"><button class="dialog-save" id="pending-open-history" type="button">Lihat Riwayat</button></div></form></dialog>
@@ -2778,6 +2778,11 @@
       document.getElementById('checkout-dialog').showModal();
     });
 
+    document.getElementById('checkout-pay-later-button')?.addEventListener('click', () => {
+      if (isSubmittingOrder) return;
+      const form = document.getElementById('checkout-form');
+      form.requestSubmit(document.getElementById('checkout-pay-later-button'));
+    });
     document.getElementById('checkout-pay-button').addEventListener('click', (event) => {
       if (isSubmittingOrder) {
         event.preventDefault();
@@ -2851,8 +2856,9 @@
         }
       }
       if (invalidSlots.length) return showToast('Tidak bisa melanjutkan pembayaran. Lengkapi Nama Pemilik pada semua slot terlebih dahulu.', 'warning');
+      const bayarNanti = Boolean(event.submitter?.id === 'checkout-pay-later-button');
       const payment = document.querySelector('input[name="checkout-payment"]:checked');
-      if (!payment) return showToast('Pilih metode pembayaran.', 'warning');
+      if (!bayarNanti && !payment) return showToast('Pilih metode pembayaran.', 'warning');
       const items = [...selectedQuantities.entries()].map(([id, quantity]) => {
         const safeQuantity = safeNumber(quantity);
         const slots = (ticketSlots.get(id) || []).slice(0, safeQuantity).map((slot, index) => {
@@ -2872,7 +2878,7 @@
       submit.disabled = true;
       submit.textContent = 'MEMPROSES...';
       try {
-        const order = await api('/api/pesanan', { method: 'POST', body: JSON.stringify({ event_id: activeEvent.id, nama_pemesan: orderName, no_wa: owner.phone, afiliasi: owner.address, alamat: owner.address, metode_pembayaran: payment.value, items }) });
+        const order = await api('/api/pesanan', { method: 'POST', body: JSON.stringify({ event_id: activeEvent.id, nama_pemesan: orderName, no_wa: owner.phone, afiliasi: owner.address, alamat: owner.address, metode_pembayaran: payment?.value || '', bayar_nanti: bayarNanti, items }) });
         closeCheckoutDialog(document.getElementById('checkout-dialog'));
         selectedQuantities.clear();
         ticketSlots.clear();
@@ -2881,6 +2887,13 @@
         updateTotals();
         await loadActiveEventData();
         await loadAdminDashboard().catch(() => {});
+        if (bayarNanti) {
+          document.getElementById('admin-faktur-summary-detail').innerHTML = `<h2>Pesanan berhasil dibuat - Bayar Nanti</h2><p><b>Kode pesanan:</b> ${escapeHtml(order.kode_urut)}</p><p><b>Status:</b> PENDING</p><p><b>Total:</b> ${formatRupiah(order.total_bayar)}</p>${payment?.value ? `<p><b>Metode pilihan:</b> ${escapeHtml(payment.value === 'bank' ? 'Transfer Bank' : payment.value === 'cash' ? 'Cash / Tunai' : payment.value)}</p>` : '<p><b>Metode pembayaran:</b> Akan dipilih saat konfirmasi / hari pelaksanaan.</p>'}`;
+          document.getElementById('admin-faktur-summary-dialog').dataset.orderId = String(order.id);
+          document.getElementById('admin-faktur-summary-dialog').showModal();
+          showToast(`Pesanan Bayar Nanti berhasil dibuat: ${order.kode_urut}`, 'success');
+          return;
+        }
         if (currentUser.role === 'admin' && payment.value === 'cash') {
           showToast(`Pembelian Cash lunas: ${order.kode_urut}`, 'success');
           printTicket(order);
@@ -2991,6 +3004,14 @@
     });
     document.getElementById('close-pending-dialog').addEventListener('click', () => document.getElementById('pending-dialog').close());
     document.getElementById('pending-open-history').addEventListener('click', () => { document.getElementById('pending-dialog').close(); activateView('history'); });
+    function activateTicketPage() {
+      document.querySelectorAll('.view').forEach((view) => view.classList.toggle('active', view.id === 'view-order'));
+      document.querySelectorAll('[data-view]').forEach((button) => {
+        button.classList.toggle('active', button.dataset.view === 'order' || button.dataset.view === 'admin-ticket');
+      });
+      activateView('order', false);
+    }
+
     async function getAdminSummaryOrder() {
       const dialog = document.getElementById('admin-faktur-summary-dialog');
       const orderId = Number(dialog?.dataset.orderId || 0);
@@ -3015,7 +3036,7 @@
     });
     document.getElementById('admin-summary-back')?.addEventListener('click', () => {
       document.getElementById('admin-faktur-summary-dialog').close();
-      activateView('order');
+      activateTicketPage();
     });
 
     function normalizeRecapDate(value) {
