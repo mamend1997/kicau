@@ -1126,7 +1126,7 @@
     let eventFormEventId = null;
     let reportMode = 'orders';
     let orderViewMode = 'cards';
-    let openActionRowId = null;
+    let openMenuOrderId = null;
     const recapFilterState = { name: '', bird: '', className: '', gantangan: '', from: '', to: '', sort: 'newest', status: 'all', search: '' };
     let buyerTicketPeriod = 'upcoming';
     let orderProofCountdownTimer = null;
@@ -3371,7 +3371,7 @@
         } else {
           actions = '<button type="button" class="danger" data-delete>Hapus</button>';
         }
-        return `<tr data-order-id="${order.id}" class="${selectedOrderIds.has(Number(order.id)) ? 'is-selected' : ''}"><td class="order-table-select"><input type="checkbox" data-select-order="${order.id}" ${selectedOrderIds.has(Number(order.id)) ? 'checked' : ''} aria-label="Pilih pesanan ${escapeHtml(order.kode_urut)}"></td><td>${index + 1}</td><td>${escapeHtml(order.event_title || '-')}</td><td>${escapeHtml(order.nama_pemesan || '-')}</td><td class="owner-name-cell">${escapeHtml(ownerNames.join(', ') || '-')}</td><td>${escapeHtml(order.kode_urut || '-')}</td><td>${escapeHtml(formatWibDateTime(order.created_at, false))}</td><td>${safeNumber(order.total_tiket)}</td><td><span class="status-badge ${status === 'LUNAS' ? 'status-paid' : ['BATAL', 'DITOLAK'].includes(status) ? 'status-cancelled' : 'status-unpaid'}">${escapeHtml(status)}</span></td><td><div class="order-table-action"><button type="button" class="order-actions-button" data-order-actions="${order.id}" aria-expanded="${openActionRowId === String(order.id)}">Aksi <i data-lucide="chevron-down"></i></button><div class="order-action-dropdown" ${openActionRowId === String(order.id) ? '' : 'hidden'} data-order-action-menu="${order.id}">${actions}</div></div></td></tr>`;
+        return `<tr data-order-id="${order.id}" class="${selectedOrderIds.has(Number(order.id)) ? 'is-selected' : ''}"><td class="order-table-select"><input type="checkbox" data-select-order="${order.id}" ${selectedOrderIds.has(Number(order.id)) ? 'checked' : ''} aria-label="Pilih pesanan ${escapeHtml(order.kode_urut)}"></td><td>${index + 1}</td><td>${escapeHtml(order.event_title || '-')}</td><td>${escapeHtml(order.nama_pemesan || '-')}</td><td class="owner-name-cell">${escapeHtml(ownerNames.join(', ') || '-')}</td><td>${escapeHtml(order.kode_urut || '-')}</td><td>${escapeHtml(formatWibDateTime(order.created_at, false))}</td><td>${safeNumber(order.total_tiket)}</td><td><span class="status-badge ${status === 'LUNAS' ? 'status-paid' : ['BATAL', 'DITOLAK'].includes(status) ? 'status-cancelled' : 'status-unpaid'}">${escapeHtml(status)}</span></td><td><div class="order-table-action"><button type="button" class="order-actions-button" data-order-actions="${order.id}" aria-expanded="${openMenuOrderId === String(order.id)}">Aksi <i data-lucide="chevron-down"></i></button><div class="order-action-dropdown" ${openMenuOrderId === String(order.id) ? '' : 'hidden'} data-order-action-menu="${order.id}">${actions}</div></div></td></tr>`;
       }).join('');
       const allSelected = orders.length > 0 && orders.every((order) => selectedOrderIds.has(Number(order.id)));
       return `<div class="order-table-wrap"><table class="order-table"><thead><tr><th class="order-table-select"><input type="checkbox" data-select-all-table aria-label="Pilih semua pesanan" ${allSelected ? 'checked' : ''}></th><th>No</th><th>Nama Event</th><th>Nama Pemesan</th><th>Nama Pemilik Tiket</th><th>No. Pendaftaran</th><th>Tanggal</th><th>Jumlah Tiket</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -3538,13 +3538,15 @@
       if (!actionButton) return;
       event.stopPropagation();
       const rowId = String(actionButton.dataset.orderActions);
-      if (openActionRowId === rowId) {
-        openActionRowId = null;
+      event.preventDefault();
+      event.stopPropagation();
+      if (openMenuOrderId === rowId) {
+        openMenuOrderId = null;
         document.querySelectorAll('.order-action-dropdown').forEach((menu) => { menu.hidden = true; });
         actionButton.setAttribute('aria-expanded', 'false');
         return;
       }
-      openActionRowId = rowId;
+      openMenuOrderId = rowId;
       document.querySelectorAll('.order-action-dropdown').forEach((menu) => { menu.hidden = menu.dataset.orderActionMenu !== rowId; });
       document.querySelectorAll('[data-order-actions]').forEach((button) => button.setAttribute('aria-expanded', String(button.dataset.orderActions === rowId)));
       const menu = actionButton.closest('.order-table-action').querySelector('.order-action-dropdown');
@@ -3552,14 +3554,26 @@
       const menuHeight = Math.min(260, menu.scrollHeight || 190);
       const menuWidth = 190;
       menu.style.position = 'fixed';
-      menu.style.zIndex = '99999';
+            menu.style.zIndex = '99999';
+      menu.style.pointerEvents = 'auto';
       menu.style.top = `${rect.bottom + menuHeight + 4 > window.innerHeight ? Math.max(8, rect.top - menuHeight - 4) : rect.bottom + 4}px`;
       menu.style.left = `${Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8))}px`;
     });
 
+    document.addEventListener('mousedown', (event) => {
+      if (openMenuOrderId === null) return;
+      const target = event.target;
+      const trigger = document.querySelector(`[data-order-actions="${openMenuOrderId}"]`);
+      const menu = document.querySelector(`[data-order-action-menu="${openMenuOrderId}"]`);
+      if (trigger?.contains(target) || menu?.contains(target)) return;
+      openMenuOrderId = null;
+      document.querySelectorAll('.order-action-dropdown').forEach((item) => { item.hidden = true; });
+      document.querySelectorAll('[data-order-actions]').forEach((button) => button.setAttribute('aria-expanded', 'false'));
+    });
+
     document.addEventListener('click', (event) => {
       if (event.target.closest('[data-order-actions]') || event.target.closest('.order-action-dropdown')) return;
-      openActionRowId = null;
+      openMenuOrderId = null;
       document.querySelectorAll('.order-action-dropdown').forEach((menu) => { menu.hidden = true; });
       document.querySelectorAll('[data-order-actions]').forEach((button) => button.setAttribute('aria-expanded', 'false'));
     });
@@ -3805,8 +3819,9 @@
 
     document.getElementById('orders-list').addEventListener('click', async (event) => {
       if (event.target.closest('.order-action-dropdown')) {
+        event.preventDefault();
         event.stopPropagation();
-        openActionRowId = null;
+        openMenuOrderId = null;
         document.querySelectorAll('.order-action-dropdown').forEach((menu) => { menu.hidden = true; });
         document.querySelectorAll('[data-order-actions]').forEach((button) => button.setAttribute('aria-expanded', 'false'));
       }
@@ -4064,16 +4079,26 @@
 
     function getConfiguredPaymentAccount(order) {
       const bank = paymentMethods?.bank || {};
+      const firstText = (...values) => {
+        for (const value of values) {
+          const text = String(value ?? '').trim();
+          if (text && text !== '-') return text;
+        }
+        return '';
+      };
+      const sources = [order?.payment_account, order?.payment_data, order?.bank, order?.rekening, bank];
+      const number = firstText(...sources.map((source) => source?.account_number ?? source?.accountNumber ?? source?.nomor_rekening ?? source?.no_rekening ?? source?.rekening), bank?.number, order?.nomor_rekening, order?.no_rekening, order?.rekening);
+      const accountName = firstText(...sources.map((source) => source?.account_name ?? source?.accountName ?? source?.nama_pemilik ?? source?.atas_nama ?? source?.holderName), bank?.holderName, order?.nama_pemilik, order?.atas_nama, order?.accountName);
       if (order?.metode_pembayaran === 'qris') {
         return { name: 'QRIS', number: '', accountName: paymentMethods?.qris?.name || 'RMC ARENA' };
       }
       if (order?.metode_pembayaran === 'kasera') {
         return { name: 'Kasera Pay', number: '', accountName: 'RMC ARENA' };
       }
-      if (bank.enabled) {
-        return { name: String(bank.name || 'BRI').trim(), number: String(bank.account_number || '').trim(), accountName: String(bank.account_name || '').trim() };
+      if (bank.enabled || number || accountName) {
+        return { name: firstText(bank.name, bank.nama_bank, order?.nama_bank, 'BRI'), number, accountName: firstText(accountName, 'Belum diatur') };
       }
-      return { name: 'BRI', number: '', accountName: '' };
+      return { name: firstText(order?.nama_bank, 'BRI'), number: number || 'Belum diatur', accountName: accountName || 'Belum diatur' };
     }
 
     function printReceipt(order) {
@@ -4167,8 +4192,8 @@
         return `<tr><td>${escapeHtml(item.jenis_burung)} · ${escapeHtml(item.kelas)}<br><small>${escapeHtml(metadata || `Gantangan ${item.gantangan || '-'}`)}</small></td><td>${escapeHtml(owners || '-')}</td><td>${safeNumber(item.quantity)}</td><td>${formatRupiah(item.harga)}</td><td>${formatRupiah(item.subtotal)}</td></tr>`;
       }).join('');
       const bankName = account.name || '-';
-      const accountNumber = account.number || '-';
-      const accountName = account.accountName || '-';
+      const accountNumber = account.number || 'Belum diatur';
+      const accountName = account.accountName || 'Belum diatur';
       const eventStartTime = formatEventStartTime(order.event_start || order.start_time);
       const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>FAKTUR ${escapeHtml(order.kode_urut)}</title><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script><style>
         *{box-sizing:border-box}.participant-registration{display:grid!important;gap:7px}.registration-label{font-size:12px;font-weight:800}.registration-highlight{display:inline-block;width:max-content;max-width:100%;padding:10px 16px;border-radius:8px;background:#b51217;color:#ffffff;font-size:24px;line-height:1.15;font-weight:900;letter-spacing:0}.participant-detail{font-size:13px;line-height:1.45}body{font:13px Arial,sans-serif;color:#202020;margin:0;padding:24px;background:#ecebe7}.toolbar{position:sticky;top:0;z-index:20;display:flex;justify-content:center;gap:8px;margin:0 auto 14px;padding:10px;max-width:760px}.toolbar button{height:40px;border:1px solid #a8a29e;border-radius:7px;background:#fff;color:#7d090d;padding:0 14px;font-size:13px;font-weight:900;cursor:pointer}.sheet{max-width:760px;margin:auto;border:1px solid #aaa;background:#fff}.brand-head{background:#7d090d;color:#fff;padding:14px 18px;text-align:center;border-bottom:5px solid #d6b54a}.brand-head strong{display:block;font-size:24px}.brand-head small{display:block;color:#ffe6a1;font-weight:700}.ribbon{background:#b51217;color:#fff;text-align:center;padding:9px;font-size:19px;font-weight:900}.body{padding:18px}.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.info-box{border:1px solid #ddd;padding:8px}.info-box.full{grid-column:1/-1}.event-highlight{margin-top:5px;padding:10px 12px;border:2px solid #c8a431;border-radius:8px;background:#fff4c7;color:#6f080b;font-size:23px;font-weight:900;line-height:1.25}.value-bold{font-weight:900}.pay-box{border:2px solid #c8a431;background:#fffdf3;padding:12px;margin:12px 0}.pay-box h3{margin:0 0 10px;color:#8d0b10}.pay-box p{margin:8px 0}.highlight-number{display:inline-block;margin-top:4px;padding:7px 12px;border:2px solid #c8a431;border-radius:8px;background:#fff4c7;color:#7d090d;font-size:18px;font-weight:900;line-height:1.2}.highlight-name{display:inline-block;margin-top:4px;padding:6px 10px;border:1px solid #d9b84b;border-radius:7px;background:#fff9df;color:#7d090d;font-size:16px;font-weight:900}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#8d0b10;color:#fff}.total{background:linear-gradient(90deg,#8d0b10,#d11b20);color:#fff;padding:12px;text-align:right;font-size:18px;font-weight:900}.footer{background:#3e0809;color:#fff;text-align:center;padding:10px;font-weight:900}@media(max-width:600px){body{padding:8px}.toolbar{padding:8px}.sheet{width:760px;transform-origin:top left}}
