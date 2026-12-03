@@ -508,18 +508,65 @@ function readPaymentMethods() {
 }
 
 function safeKaseraPaymentData(data) {
-  const source = data && typeof data === 'object' ? data : {};
-  const nested = source.payment && typeof source.payment === 'object' ? source.payment : {};
-  const transaction = source.transaction && typeof source.transaction === 'object' ? source.transaction : {};
-  const result = { ...source, ...transaction, ...nested };
+  const queue = [{ value: data, path: '', depth: 0 }];
+  const visited = new Set();
+  const paymentData = { checkout_url: '', qris_url: '', qris_string: '', payment_number: '', payment_method: '', expires_at: '' };
+  const urlKeys = new Set(['checkout_url', 'payment_url', 'redirect_url']);
+  const qrUrlKeys = new Set(['qris_url', 'qr_url', 'qr_code_url', 'qr_image_url', 'payment_qr_url', 'qrcode_url', 'qrcode_image']);
+  const qrStringKeys = new Set(['qris', 'qr', 'qris_string', 'qr_string', 'qris_content', 'qr_content', 'qr_payload', 'qr_code', 'qrcode', 'qr_data', 'qrdata', 'payment_qr']);
+  const isImageOrUrl = (value) => /^(https?:\/\/|data:image\/)/i.test(value.trim());
+
+  while (queue.length && visited.size < 100) {
+    const current = queue.shift();
+    if (!current.value || typeof current.value !== 'object' || current.depth > 5 || visited.has(current.value)) continue;
+    visited.add(current.value);
+    for (const [rawKey, value] of Object.entries(current.value)) {
+      const key = String(rawKey).toLowerCase().replace(/[^a-z0-9_]/g, '');
+      const fieldPath = current.path ? `${current.path}.${key}` : key;
+      if (value && typeof value === 'object') {
+        queue.push({ value, path: fieldPath, depth: current.depth + 1 });
+        continue;
+      }
+      if (typeof value !== 'string' && typeof value !== 'number') continue;
+      const text = String(value).trim();
+      if (!text) continue;
+      const qrContext = /(?:qr|qris)/i.test(fieldPath);
+      if (!paymentData.checkout_url && urlKeys.has(key) && isImageOrUrl(text)) paymentData.checkout_url = text;
+      if (!paymentData.qris_url && (qrUrlKeys.has(key) || (qrStringKeys.has(key) && isImageOrUrl(text)) || (qrContext && ['url', 'image', 'image_url'].includes(key))) && isImageOrUrl(text)) paymentData.qris_url = text;
+      if (!paymentData.qris_string && (qrStringKeys.has(key) || (qrContext && ['data', 'content', 'payload', 'value'].includes(key))) && !isImageOrUrl(text)) paymentData.qris_string = text;
+      if (!paymentData.payment_number && ['payment_number', 'va_number', 'account_number'].includes(key)) paymentData.payment_number = text;
+      if (!paymentData.payment_method && ['payment_method', 'channel'].includes(key)) paymentData.payment_method = text;
+      if (!paymentData.expires_at && ['expires_at', 'expiry_at', 'expired_at'].includes(key)) paymentData.expires_at = text;
+    }
+  }
   return {
-    checkout_url: result.checkout_url || result.payment_url || result.redirect_url || '',
-    qris_url: result.qris_url || result.qr_url || result.qr_code_url || '',
-    qris_string: result.qris_string || result.qr_string || result.qr_code || '',
-    payment_number: result.payment_number || result.va_number || result.account_number || '',
-    payment_method: result.payment_method || result.channel || '',
-    expires_at: result.expires_at || ''
+    ...paymentData,
+    qris_url: paymentData.qris_url || (isImageOrUrl(paymentData.qris_string) ? paymentData.qris_string : ''),
+    qris_string: isImageOrUrl(paymentData.qris_string) ? '' : paymentData.qris_string
   };
+}
+
+function summarizeKaseraResponseFields(value) {
+  const fields = [];
+  const queue = [{ value, path: 'response', depth: 0 }];
+  const visited = new Set();
+  while (queue.length && fields.length < 80) {
+    const current = queue.shift();
+    if (!current.value || typeof current.value !== 'object' || current.depth > 5 || visited.has(current.value)) continue;
+    visited.add(current.value);
+    for (const [rawKey, child] of Object.entries(current.value)) {
+      const key = String(rawKey).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'field';
+      const fieldPath = `${current.path}.${key}`;
+      if (child && typeof child === 'object') {
+        fields.push(`${fieldPath}:${Array.isArray(child) ? 'array' : 'object'}`);
+        queue.push({ value: child, path: fieldPath, depth: current.depth + 1 });
+      } else {
+        fields.push(`${fieldPath}:${child === null ? 'null' : typeof child}`);
+      }
+      if (fields.length >= 80) break;
+    }
+  }
+  return fields;
 }
 
 function parseKaseraExpiryTimestamp(value) {
@@ -909,6 +956,7 @@ app.post('/api/pesanan/:id/kasera-check', requireRole('buyer', 'admin'), async (
     let responseBody;
     try { responseBody = JSON.parse(responseText); }
     catch (error) { responseBody = null; }
+    console.info(`Field respons Kasera untuk pesanan ${orderCode}:`, summarizeKaseraResponseFields(responseBody).join(', ') || (responseBody === null ? 'response:text' : 'response:empty'));
     if (!response.ok) {
       const detail = describeKaseraError(responseBody, responseText);
       console.error(`Kasera status check HTTP ${response.status} untuk ${order.kode_urut}:`, detail || '(tanpa detail respons)');
@@ -2198,7 +2246,7 @@ async function createKaseraTransaction(order) {
       throw new Error(`Kasera merespons HTTP ${response.status}.${detail ? ` Detail: ${detail}` : ''}`);
     }
     const data = responseBody?.data || responseBody?.result || responseBody;
-    const paymentData = safeKaseraPaymentData(data);
+    const paymentData = safeKaseraPaymentData(responseBody);
     const transaction = data?.transaction && typeof data.transaction === 'object' ? data.transaction : responseBody?.transaction || {};
     const transactionId = String(data?.transaction_id || transaction.transaction_id || transaction.id || data?.id || responseBody?.transaction_id || responseBody?.id || '');
     const payreqId = String(data?.payreq_id || transaction.payreq_id || data?.payment_request_id || responseBody?.payreq_id || '');

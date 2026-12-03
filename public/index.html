@@ -2958,10 +2958,10 @@
 
     function kaseraQrSource(paymentData = {}) {
       const providerUrl = String(paymentData.qris_url || '').trim();
-      if (/^https:\/\//i.test(providerUrl) || /^data:image\/(png|jpeg|webp);base64,/i.test(providerUrl)) return providerUrl;
+      if (/^https:\/\//i.test(providerUrl) || /^data:image\/(png|jpeg|webp|svg\+xml);base64,/i.test(providerUrl)) return providerUrl;
       const qrValue = String(paymentData.qris_string || '').trim();
       if (!qrValue) return '';
-      if (/^https:\/\//i.test(qrValue) || /^data:image\/(png|jpeg|webp);base64,/i.test(qrValue)) return qrValue;
+      if (/^https:\/\//i.test(qrValue) || /^data:image\/(png|jpeg|webp|svg\+xml);base64,/i.test(qrValue)) return qrValue;
       return `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(qrValue)}`;
     }
 
