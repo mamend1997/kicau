@@ -3376,9 +3376,10 @@
         } else {
           actions = '<button type="button" class="danger" data-delete>Hapus</button>';
         }
-        return `<tr data-order-id="${order.id}" class="${selectedOrderIds.has(Number(order.id)) ? 'is-selected' : ''}"><td>${index + 1}</td><td>${escapeHtml(order.event_title || '-')}</td><td>${escapeHtml(order.nama_pemesan || '-')}</td><td class="owner-name-cell">${escapeHtml(ownerNames.join(', ') || '-')}</td><td>${escapeHtml(order.kode_urut || '-')}</td><td>${escapeHtml(formatWibDateTime(order.created_at, false))}</td><td>${safeNumber(order.total_tiket)}</td><td><span class="status-badge ${status === 'LUNAS' ? 'status-paid' : ['BATAL', 'DITOLAK'].includes(status) ? 'status-cancelled' : 'status-unpaid'}">${escapeHtml(status)}</span></td><td><div class="order-table-action"><button type="button" class="order-actions-button" data-order-actions>Aksi <i data-lucide="chevron-down"></i></button><div class="order-action-dropdown" hidden>${actions}</div></div></td></tr>`;
+        return `<tr data-order-id="${order.id}" class="${selectedOrderIds.has(Number(order.id)) ? 'is-selected' : ''}"><td class="order-table-select"><input type="checkbox" data-select-order="${order.id}" ${selectedOrderIds.has(Number(order.id)) ? 'checked' : ''} aria-label="Pilih pesanan ${escapeHtml(order.kode_urut)}"></td><td>${index + 1}</td><td>${escapeHtml(order.event_title || '-')}</td><td>${escapeHtml(order.nama_pemesan || '-')}</td><td class="owner-name-cell">${escapeHtml(ownerNames.join(', ') || '-')}</td><td>${escapeHtml(order.kode_urut || '-')}</td><td>${escapeHtml(formatWibDateTime(order.created_at, false))}</td><td>${safeNumber(order.total_tiket)}</td><td><span class="status-badge ${status === 'LUNAS' ? 'status-paid' : ['BATAL', 'DITOLAK'].includes(status) ? 'status-cancelled' : 'status-unpaid'}">${escapeHtml(status)}</span></td><td><div class="order-table-action"><button type="button" class="order-actions-button" data-order-actions>Aksi <i data-lucide="chevron-down"></i></button><div class="order-action-dropdown" hidden data-order-action-menu="${order.id}">${actions}</div></div></td></tr>`;
       }).join('');
-      return `<div class="order-table-wrap"><table class="order-table"><thead><tr><th>No</th><th>Nama Event</th><th>Nama Pemesan</th><th>Nama Pemilik Tiket</th><th>No. Pendaftaran</th><th>Tanggal</th><th>Jumlah Tiket</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      const allSelected = orders.length > 0 && orders.every((order) => selectedOrderIds.has(Number(order.id)));
+      return `<div class="order-table-wrap"><table class="order-table"><thead><tr><th class="order-table-select"><input type="checkbox" data-select-all-table aria-label="Pilih semua pesanan" ${allSelected ? 'checked' : ''}></th><th>No</th><th>Nama Event</th><th>Nama Pemesan</th><th>Nama Pemilik Tiket</th><th>No. Pendaftaran</th><th>Tanggal</th><th>Jumlah Tiket</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     }
 
     async function loadHistory({ syncKasera = true } = {}) {
@@ -3526,6 +3527,11 @@
       }
       const count = document.getElementById('orders-selected-count');
       if (count) count.textContent = `${selectedCount} dipilih`;
+      const tableSelectAll = document.querySelector('#orders-list [data-select-all-table]');
+      if (tableSelectAll) {
+        tableSelectAll.checked = allSelected;
+        tableSelectAll.indeterminate = selectedCount > 0 && !allSelected;
+      }
       const action = document.getElementById('bulk-order-action');
       const apply = document.getElementById('apply-bulk-order-action');
       if (action) action.disabled = selectedCount === 0;
@@ -3538,7 +3544,20 @@
       event.stopPropagation();
       const menu = actionButton.closest('.order-table-action').querySelector('.order-action-dropdown');
       document.querySelectorAll('.order-action-dropdown').forEach((item) => { if (item !== menu) item.hidden = true; });
-      menu.hidden = !menu.hidden;
+      if (!menu.hidden) { menu.hidden = true; return; }
+      menu.hidden = false;
+      const rect = actionButton.getBoundingClientRect();
+      const menuHeight = 190;
+      const top = rect.bottom + menuHeight > window.innerHeight ? Math.max(8, rect.top - menuHeight) : rect.bottom + 4;
+      menu.style.position = 'fixed';
+      menu.style.zIndex = '99999';
+      menu.style.top = `${top}px`;
+      menu.style.left = `${Math.max(8, Math.min(rect.right - 190, window.innerWidth - 198))}px`;
+    });
+
+    document.addEventListener('click', (event) => {
+      if (event.target.closest('[data-order-actions]') || event.target.closest('.order-action-dropdown')) return;
+      document.querySelectorAll('.order-action-dropdown').forEach((menu) => { menu.hidden = true; });
     });
 
     document.getElementById('orders-list').addEventListener('change', (event) => {
@@ -3548,6 +3567,18 @@
       if (checkbox.checked) selectedOrderIds.add(orderId);
       else selectedOrderIds.delete(orderId);
       checkbox.closest('[data-order-id]')?.classList.toggle('is-selected', checkbox.checked);
+      updateOrderBulkControls();
+    });
+
+    document.getElementById('orders-list').addEventListener('change', (event) => {
+      const tableSelectAll = event.target.closest('[data-select-all-table]');
+      if (!tableSelectAll) return;
+      const ids = displayedOrders.map((order) => Number(order.id));
+      ids.forEach((id) => tableSelectAll.checked ? selectedOrderIds.add(id) : selectedOrderIds.delete(id));
+      document.querySelectorAll('#orders-list [data-select-order]').forEach((checkbox) => {
+        checkbox.checked = tableSelectAll.checked;
+        checkbox.closest('[data-order-id]')?.classList.toggle('is-selected', tableSelectAll.checked);
+      });
       updateOrderBulkControls();
     });
 
@@ -3890,7 +3921,7 @@
           printOwnerQR(order, event.target.closest('[data-print-owner]').dataset.printOwner);
         }
         if (event.target.closest('[data-print-ticket]')) {
-          printTicket(order);
+          printOwnerQRMenu(order);
         }
       } catch (error) { showToast(error.message); }
     });
@@ -4069,8 +4100,8 @@
       if (!tickets.length) return showToast(`Tiket untuk ${ownerName} tidak ditemukan.`, 'warning');
       const printWindow = window.open('', '_blank');
       if (!printWindow) return showToast('Izinkan pop-up untuk mencetak QR.', 'warning');
-      const cards = tickets.map((ticket) => `<article class="qr-card"><div class="qr-owner">${escapeHtml(ownerName)}</div><img src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(ticket.ticket_code)}" alt="QR ${escapeHtml(ticket.ticket_code)}"><strong>${escapeHtml(ticket.ticket_code)}</strong><small>${escapeHtml(order.event_title || '-')}</small></article>`).join('');
-      printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>QR ${escapeHtml(ownerName)}</title><style>body{font:14px Arial,sans-serif;padding:24px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.qr-card{border:1px solid #bbb;border-radius:10px;padding:14px;text-align:center;break-inside:avoid}.qr-owner{font-size:18px;font-weight:bold;margin-bottom:10px}.qr-card img{width:220px;height:220px}.qr-card strong,.qr-card small{display:block;margin-top:6px}@media(max-width:600px){.grid{grid-template-columns:1fr}.qr-card img{width:180px;height:180px}}@media print{body{padding:0}}</style></head><body><h2>RMC ARENA - QR Pemilik Tiket</h2><p><b>Pesanan:</b> ${escapeHtml(order.kode_urut)} · <b>Pemilik:</b> ${escapeHtml(ownerName)}</p><div class="grid">${cards}</div><script>window.onload=()=>window.print()<\/script></body></html>`);
+      const cards = tickets.map((ticket) => `<article class="qr-card" data-barcode-sheet><div class="qr-owner">${escapeHtml(ownerName)}</div><img crossorigin="anonymous" src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(ticket.ticket_code)}" alt="QR ${escapeHtml(ticket.ticket_code)}"><strong>${escapeHtml(ticket.ticket_code)}</strong><small>${escapeHtml(order.event_title || '-')}</small></article>`).join('');
+      printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Barcode ${escapeHtml(ownerName)}</title><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script><style>body{font:14px Arial,sans-serif;padding:24px;background:#ffffff}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.qr-card{border:1px solid #bbb;border-radius:10px;padding:14px;text-align:center;break-inside:avoid;background:#ffffff}.qr-owner{font-size:18px;font-weight:bold;margin-bottom:10px}.qr-card img{width:220px;height:220px}.qr-card strong,.qr-card small{display:block;margin-top:6px}@media(max-width:600px){.grid{grid-template-columns:1fr}.qr-card img{width:180px;height:180px}}</style></head><body><h2>RMC ARENA - QR Pemilik Tiket</h2><p><b>Pesanan:</b> ${escapeHtml(order.kode_urut)} · <b>Pemilik:</b> ${escapeHtml(ownerName)}</p><div class="grid">${cards}</div><script>window.onload=async()=>{await document.fonts?.ready;await Promise.all([...document.images].map((img)=>img.decode().catch(()=>{})));if(!window.html2canvas)return;for(const sheet of document.querySelectorAll('[data-barcode-sheet]')){const code=sheet.querySelector('strong')?.textContent?.trim()||'TIKET';const canvas=await html2canvas(sheet,{scale:3,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0});await new Promise((resolve)=>canvas.toBlob((blob)=>{if(blob){const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='Barcode-'+code.replace(/[^a-z0-9_-]+/gi,'-').replace(/^-|-$/g,'')+'.jpg';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}resolve();},'image/jpeg',0.94));}setTimeout(()=>window.close(),500);};<\/script></body></html>`);
       printWindow.document.close();
     }
 
@@ -4085,7 +4116,7 @@
       const account = getConfiguredPaymentAccount(order);
       const ticketCodes = (order.ticket_numbers || []).map((ticket) => ticket.ticket_code).join(', ');
       const barcodeValue = encodeURIComponent(ticketCodes || order.kode_urut);
-      printWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>INVOICE ${escapeHtml(order.kode_urut)}</title><style>body{font:15px Arial,sans-serif;color:#171717}.ticket{max-width:700px;margin:32px auto;border:2px solid #85090d;padding:24px}.brand{color:#85090d;font-size:26px;font-weight:900}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{text-align:left;padding:9px;border-bottom:1px solid #ddd}.total{font-size:21px;font-weight:bold}.status{border:1px solid #bbb;padding:6px 10px;display:inline-block}.barcode{text-align:center;margin:18px 0}.barcode img{width:220px;height:220px}@media print{.ticket{margin:0 auto}}</style></head><body><main class="ticket"><div class="brand">RMC ARENA</div><p>FORM / INVOICE PESANAN</p><hr><h2>${escapeHtml(order.kode_urut)}</h2><p><b>${escapeHtml(order.nama_pemesan)}</b>${order.afiliasi ? ` · ${escapeHtml(order.afiliasi)}` : ''}</p><p>${escapeHtml(order.event_title)}</p><p>${escapeHtml(order.event_location || '')}</p><div class="barcode"><img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${barcodeValue}" alt="QR tiket"><p><b>${escapeHtml(ticketCodes || order.kode_urut)}</b></p></div>${ticketCodes ? `<p><b>Nomor gantangan/tiket:</b> ${escapeHtml(ticketCodes)}</p>` : ''}<table><thead><tr><th>Kelas</th><th>G</th><th>Jumlah</th><th>Harga / Total</th></tr></thead><tbody>${itemRows}</tbody></table><p>Jumlah tiket: ${order.total_tiket}</p><p class="total">Total: ${formatRupiah(order.total_bayar)}</p><p><b>Metode:</b> ${escapeHtml(order.metode_pembayaran === 'kasera' ? 'Kasera Pay' : order.metode_pembayaran === 'qris' ? 'QRIS' : `Transfer ${account.name}`)}</p>${account.number ? `<p><b>${escapeHtml(account.name)}:</b> ${escapeHtml(account.number)}<br><b>a/n:</b> ${escapeHtml(account.accountName)}</p>` : ''}<span class="status">${escapeHtml(order.status_bayar)}</span></main><script>window.onload=()=>window.print()<\/script></body></html>`);
+      printWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>INVOICE ${escapeHtml(order.kode_urut)}</title><script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"><\/script><style>body{font:15px Arial,sans-serif;color:#171717;background:#ffffff;margin:0;padding:24px}.ticket{max-width:700px;margin:32px auto;border:2px solid #85090d;padding:24px;background:#ffffff}*{box-sizing:border-box}.brand{color:#85090d;font-size:26px;font-weight:900}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{text-align:left;padding:9px;border-bottom:1px solid #ddd}.total{font-size:21px;font-weight:bold}.status{border:1px solid #bbb;padding:6px 10px;display:inline-block}.barcode{text-align:center;margin:18px 0}.barcode img{width:220px;height:220px}</style></head><body><main class="ticket" id="invoice-sheet"><div class="brand">RMC ARENA</div><p>FORM / INVOICE PESANAN</p><hr><h2>${escapeHtml(order.kode_urut)}</h2><p><b>${escapeHtml(order.nama_pemesan)}</b>${order.afiliasi ? ` · ${escapeHtml(order.afiliasi)}` : ''}</p><p>${escapeHtml(order.event_title)}</p><p>${escapeHtml(order.event_location || '')}</p><div class="barcode"><img crossorigin="anonymous" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${barcodeValue}" alt="QR tiket"><p><b>${escapeHtml(ticketCodes || order.kode_urut)}</b></p></div>${ticketCodes ? `<p><b>Nomor gantangan/tiket:</b> ${escapeHtml(ticketCodes)}</p>` : ''}<table><thead><tr><th>Kelas</th><th>G</th><th>Jumlah</th><th>Harga / Total</th></tr></thead><tbody>${itemRows}</tbody></table><p>Jumlah tiket: ${order.total_tiket}</p><p class="total">Total: ${formatRupiah(order.total_bayar)}</p><p><b>Metode:</b> ${escapeHtml(order.metode_pembayaran === 'kasera' ? 'Kasera Pay' : order.metode_pembayaran === 'qris' ? 'QRIS' : `Transfer ${account.name}`)}</p>${account.number ? `<p><b>${escapeHtml(account.name)}:</b> ${escapeHtml(account.number)}<br><b>a/n:</b> ${escapeHtml(account.accountName)}</p>` : ''}<span class="status">${escapeHtml(order.status_bayar)}</span></main><script>window.onload=async()=>{await document.fonts?.ready;await Promise.all([...document.images].map((img)=>img.decode().catch(()=>{})));if(!window.html2canvas)return;const sheet=document.getElementById('invoice-sheet');const canvas=await html2canvas(sheet,{scale:3,useCORS:true,backgroundColor:'#ffffff',scrollX:0,scrollY:0});canvas.toBlob((blob)=>{if(blob){const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='Invoice-${escapeHtml(order.kode_urut)}.jpg';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}setTimeout(()=>window.close(),500);},'image/jpeg',0.94);};<\/script></body></html>`);
       printWindow.document.close();
     }
 
@@ -4172,6 +4203,8 @@
       if (!tab) return;
       reportMode = tab.dataset.report;
       document.querySelectorAll('#admin-report-tabs [data-report]').forEach((item) => item.classList.toggle('active', item === tab));
+      const reportViewToggle = document.getElementById('report-view-toggle');
+      if (reportViewToggle) reportViewToggle.hidden = reportMode !== 'orders';
       try { await loadAdminReport(reportMode); }
       catch (error) { showToast(error.message); }
     });
