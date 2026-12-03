@@ -101,12 +101,11 @@
     .table-wrap.is-event-changing,.summary-bar.is-event-changing{opacity:.38;transform:translateY(8px);transition:opacity 180ms ease,transform 180ms ease}
     .table-wrap.is-event-entering,.summary-bar.is-event-entering{animation:checkoutContentEnter 400ms cubic-bezier(.22,1,.36,1) both}
     @keyframes checkoutContentEnter{from{opacity:.35;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-    #classes-body tr{animation:checkoutRowEnter 380ms cubic-bezier(.22,1,.36,1) both}
-    #classes-body tr:nth-child(2){animation-delay:35ms}#classes-body tr:nth-child(3){animation-delay:70ms}#classes-body tr:nth-child(4){animation-delay:105ms}#classes-body tr:nth-child(5){animation-delay:140ms}
-    @keyframes checkoutRowEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-    .qty-value.qty-pulse,.total-cell.qty-pulse,.summary-piece strong.qty-pulse{animation:qtyPulse 300ms cubic-bezier(.22,1,.36,1)}
+    #classes-body>tr>td{background:#fff!important;color:inherit}
+    #classes-body>tr:nth-child(even)>td{background:#f5f5f5!important}
+    .total-cell .rupiah-number.qty-pulse{display:inline-block;transform-origin:right center;animation:qtyPulse 300ms cubic-bezier(.22,1,.36,1)}
     @keyframes qtyPulse{0%{transform:scale(1)}45%{transform:scale(1.16);color:#b51217}100%{transform:scale(1)}}
-    @media(prefers-reduced-motion:reduce){.checkout-event-card>img,.checkout-event-details,.table-wrap,.summary-bar,#classes-body tr,.qty-pulse{animation:none!important;transition:none!important}}
+    @media(prefers-reduced-motion:reduce){.checkout-event-card>img,.checkout-event-details,.table-wrap,.summary-bar,.qty-pulse{animation:none!important;transition:none!important}}
     .checkout-event-arrow-prev{left:12px}
     .checkout-event-arrow-next{left:auto;right:12px}
     .checkout-event-details{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:20px 28px}
@@ -1454,7 +1453,7 @@
         const soldOut = liveRemaining === 0;
         const lowStock = !soldOut && liveRemaining <= Math.max(2, Math.ceil(item.kuota_total * 0.1));
         const flag = soldOut ? '<span class="quota-flag sold-out">SOLD OUT</span>' : lowStock ? '<span class="quota-flag">HAMPIR HABIS</span>' : '';
-        return `<tr data-id="${item.id}" class="${item.is_highlight ? 'highlight' : ''}">
+        return `<tr data-id="${item.id}">
           <td class="col-no">${item.no_urut}</td><td class="col-bird" title="${escapeHtml(item.jenis_burung)}">${escapeHtml(item.jenis_burung)}</td><td class="col-class" title="${escapeHtml([item.sesi ? `Sesi ${item.sesi}` : '', item.waktu, item.keterangan].filter(Boolean).join(' · '))}">${escapeHtml(item.kelas)}${item.sesi || item.waktu ? `<small style="display:block;color:#777">${escapeHtml([item.sesi ? `Sesi ${item.sesi}` : '', item.waktu].filter(Boolean).join(' · '))}</small>` : ''}</td><td class="col-price price-cell">${rupiahTableCell(item.harga)}</td><td class="col-g">${escapeHtml(item.gantangan)}</td><td class="col-quota">${liveRemaining}/${safeNumber(item.kuota_total)}${flag}</td>
           <td class="col-qty"><div class="qty-control"><button type="button" class="qty-btn qty-minus" aria-label="Kurangi ${escapeHtml(item.jenis_burung)}" data-change="-1" ${quantity === 0 ? 'disabled' : ''}>−</button><span class="qty-value" data-quantity>${quantity}</span><button type="button" class="qty-btn qty-plus" aria-label="Tambah ${escapeHtml(item.jenis_burung)}" data-change="1" ${liveRemaining === 0 ? 'disabled' : ''}>+</button></div></td><td class="col-total total-cell" data-subtotal>${rupiahTableCell(safeNumber(item.harga) * quantity)}</td>
         </tr>`;
@@ -1533,10 +1532,9 @@
       renderClasses();
       updateTotals();
       const changedRow = document.querySelector(`#classes-body tr[data-id="${item.id}"]`);
-      changedRow?.querySelector('[data-quantity]')?.classList.add('qty-pulse');
-      changedRow?.querySelector('[data-subtotal]')?.classList.add('qty-pulse');
-      document.querySelectorAll('.summary-piece strong').forEach((element) => element.classList.add('qty-pulse'));
-      setTimeout(() => document.querySelectorAll('.qty-pulse').forEach((element) => element.classList.remove('qty-pulse')), 320);
+      const changedTotal = changedRow?.querySelector('[data-subtotal] .rupiah-number');
+      changedTotal?.classList.add('qty-pulse');
+      setTimeout(() => changedTotal?.classList.remove('qty-pulse'), 320);
     });
 
     async function loadNextCode() {
