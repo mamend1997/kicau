@@ -175,6 +175,13 @@ db.exec(`
     attempts INTEGER NOT NULL DEFAULT 0
   );
 `);
+db.exec(`
+  CREATE TABLE IF NOT EXISTS kasera_webhook_events (
+    event_id TEXT PRIMARY KEY,
+    event_type TEXT NOT NULL DEFAULT '',
+    received_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+  );
+`);
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS master_data (
@@ -257,6 +264,10 @@ addOrderColumn('refund_account', "ALTER TABLE pesanan ADD COLUMN refund_account 
 addOrderColumn('refund_admin_note', "ALTER TABLE pesanan ADD COLUMN refund_admin_note TEXT NOT NULL DEFAULT ''");
 addOrderColumn('refund_requested_at', 'ALTER TABLE pesanan ADD COLUMN refund_requested_at TEXT');
 addOrderColumn('refund_updated_at', 'ALTER TABLE pesanan ADD COLUMN refund_updated_at TEXT');
+addOrderColumn('kasera_transaction_id', "ALTER TABLE pesanan ADD COLUMN kasera_transaction_id TEXT NOT NULL DEFAULT ''");
+addOrderColumn('kasera_payreq_id', "ALTER TABLE pesanan ADD COLUMN kasera_payreq_id TEXT NOT NULL DEFAULT ''");
+addOrderColumn('kasera_checkout_url', "ALTER TABLE pesanan ADD COLUMN kasera_checkout_url TEXT NOT NULL DEFAULT ''");
+addOrderColumn('kasera_payment_data', "ALTER TABLE pesanan ADD COLUMN kasera_payment_data TEXT NOT NULL DEFAULT '{}'");
 db.prepare(`
   UPDATE pesanan SET expires_at = (CAST(strftime('%s', created_at) AS INTEGER) + 86400) * 1000
   WHERE expires_at IS NULL
@@ -300,6 +311,15 @@ if (!orderTableSql.includes("'PENDING'") || !orderTableSql.includes("'DITOLAK'")
     FROM pesanan_legacy;
     DROP TABLE pesanan_legacy;
   `);
+}
+const migratedOrderColumns = new Set(db.prepare('PRAGMA table_info(pesanan)').all().map((column) => column.name));
+for (const [name, definition] of [
+  ['kasera_transaction_id', "TEXT NOT NULL DEFAULT ''"],
+  ['kasera_payreq_id', "TEXT NOT NULL DEFAULT ''"],
+  ['kasera_checkout_url', "TEXT NOT NULL DEFAULT ''"],
+  ['kasera_payment_data', "TEXT NOT NULL DEFAULT '{}'" ]
+]) {
+  if (!migratedOrderColumns.has(name)) db.exec(`ALTER TABLE pesanan ADD COLUMN ${name} ${definition}`);
 }
 db.exec('CREATE INDEX IF NOT EXISTS idx_pesanan_event ON pesanan(event_id, id DESC)');
 db.exec('CREATE INDEX IF NOT EXISTS idx_pesanan_user ON pesanan(user_id, id DESC)');
@@ -465,14 +485,109 @@ function archiveExpiredEvents() {
 
 archiveExpiredEvents();
 
-app.use(express.json({ limit: '4mb' }));
+app.use(express.json({ limit: '4mb', verify: (req, _res, buffer) => { req.rawBody = Buffer.from(buffer); } }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/payment-methods', (req, res) => {
   const row = db.prepare("SELECT value FROM app_settings WHERE key = 'payment_methods'").get();
-  if (!row) return res.json({ qris: { enabled: false, image: '', name: '' }, bank: { enabled: false, name: '', account_number: '', account_name: '' }, gateway: { enabled: false, name: 'Kasera', url: '' } });
-  try { res.json(JSON.parse(row.value)); }
+  if (!row) return res.json({ qris: { enabled: false, image: '', name: '' }, bank: { enabled: false, name: '', account_number: '', account_name: '' }, gateway: { enabled: false, name: 'Kasera', url: '' }, kasera: { enabled: false, has_api_key: false, has_webhook_secret: false } });
+  try {
+    const methods = JSON.parse(row.value);
+    res.json({ ...methods, kasera: { enabled: Boolean(methods.kasera?.enabled), has_api_key: Boolean(methods.kasera?.api_key), has_webhook_secret: Boolean(methods.kasera?.webhook_secret) } });
+  }
   catch (error) { res.status(500).json({ error: 'Konfigurasi metode pembayaran tidak valid.' }); }
+});
+
+function readPaymentMethods() {
+  const row = db.prepare("SELECT value FROM app_settings WHERE key = 'payment_methods'").get();
+  if (!row) return {};
+  try { return JSON.parse(row.value); }
+  catch (error) { console.error('Konfigurasi metode pembayaran tidak valid:', error); return {}; }
+}
+
+function kaseraWebhookUrl(req) {
+  const configuredUrl = String(process.env.PUBLIC_APP_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : '')).replace(/\/$/, '');
+  const protocol = process.env.NODE_ENV === 'production' ? 'https' : req.protocol;
+  return `${configuredUrl || `${protocol}://${req.get('host')}`}/api/kasera/webhook`;
+}
+
+function safeKaseraPaymentData(data) {
+  const source = data && typeof data === 'object' ? data : {};
+  const nested = source.payment && typeof source.payment === 'object' ? source.payment : {};
+  const transaction = source.transaction && typeof source.transaction === 'object' ? source.transaction : {};
+  const result = { ...source, ...transaction, ...nested };
+  return {
+    checkout_url: result.checkout_url || result.payment_url || result.redirect_url || '',
+    qris_url: result.qris_url || result.qr_url || result.qr_code_url || '',
+    qris_string: result.qris_string || result.qr_string || result.qr_code || '',
+    payment_number: result.payment_number || result.va_number || result.account_number || '',
+    payment_method: result.payment_method || result.channel || '',
+    expires_at: result.expires_at || ''
+  };
+}
+
+app.post('/api/kasera/webhook', (req, res) => {
+  const secret = readPaymentMethods().kasera?.webhook_secret;
+  const rawBody = req.rawBody;
+  if (!secret || !Buffer.isBuffer(rawBody)) return res.status(503).json({ error: 'Webhook Kasera belum dikonfigurasi.' });
+  const signature = String(req.get('Kasera-Signature-V1') || req.get('Kasera-Signature') || '').trim().replace(/^(sha256|v1)=/i, '');
+  const expected = crypto.createHmac('sha256', secret).update(rawBody).digest();
+  const received = /^[a-f\d]{64}$/i.test(signature) ? Buffer.from(signature, 'hex') : Buffer.alloc(0);
+  if (received.length !== expected.length || !crypto.timingSafeEqual(received, expected)) {
+    return res.status(401).json({ error: 'Signature webhook tidak valid.' });
+  }
+
+  const payload = req.body;
+  const eventType = String(payload?.type || payload?.event || payload?.event_type || '').toLowerCase();
+  const eventData = payload?.data && typeof payload.data === 'object' ? payload.data : payload;
+  const eventId = String(req.get('Kasera-Event-Id') || payload?.id || payload?.event_id || crypto.createHash('sha256').update(rawBody).digest('hex')).slice(0, 200);
+  const transactionId = String(eventData?.transaction_id || eventData?.id || eventData?.transaction?.id || '');
+  const payreqId = String(eventData?.payreq_id || eventData?.payment_request_id || eventData?.transaction?.payreq_id || '');
+  const orderCode = String(eventData?.metadata?.order_code || eventData?.metadata?.kode_pesanan || eventData?.order_code || eventData?.reference || '');
+  const orderId = Number(eventData?.metadata?.order_id || eventData?.order_id || 0);
+  const amountValue = eventData?.amount ?? eventData?.total_amount ?? eventData?.transaction?.amount ?? eventData?.payment?.amount;
+
+  try {
+    const result = db.transaction(() => {
+      if (db.prepare('SELECT event_id FROM kasera_webhook_events WHERE event_id = ?').get(eventId)) return { duplicate: true };
+      db.prepare('INSERT INTO kasera_webhook_events (event_id, event_type) VALUES (?, ?)').run(eventId, eventType);
+      const order = db.prepare(`SELECT * FROM pesanan
+        WHERE (? <> '' AND kasera_transaction_id = ?) OR (? <> '' AND kasera_payreq_id = ?)
+          OR (? <> '' AND kode_urut = ?) OR (? > 0 AND id = ?) LIMIT 1`)
+        .get(transactionId, transactionId, payreqId, payreqId, orderCode, orderCode, orderId, orderId);
+      if (!order) return { ignored: true };
+      if ((transactionId || payreqId) && (order.kasera_transaction_id || order.kasera_payreq_id)
+        && ![order.kasera_transaction_id, order.kasera_payreq_id].some((id) => id && [transactionId, payreqId].includes(id))) return { ignored: true, reason: 'transaction_mismatch' };
+      if (eventType === 'payment.paid' && order.status_bayar !== 'LUNAS') {
+        const receivedAmount = Number(amountValue);
+        if (!Number.isSafeInteger(receivedAmount) || receivedAmount !== Number(order.total_bayar)) return { ignored: true, reason: 'amount_mismatch' };
+        if (['BATAL', 'DITOLAK'].includes(order.status_bayar)) return { ignored: true, reason: 'order_closed' };
+        const detailItems = JSON.parse(order.detail_items || '[]');
+        const allocationItems = detailItems.map((item) => {
+          const eventClass = db.prepare('SELECT id, no_urut, jenis_burung, kelas, harga, gantangan FROM kelas_lomba WHERE id = ? AND event_id = ?').get(Number(item.id), order.event_id);
+          if (!eventClass || !Array.isArray(item.slots) || item.slots.length !== Number(item.quantity)) throw new Error('Data slot pesanan tidak valid.');
+          return { ...eventClass, quantity: Number(item.quantity), slots: item.slots };
+        });
+        const tickets = allocateOrderTickets(order.id, order.event_id, allocationItems);
+        db.prepare(`UPDATE pesanan SET status_bayar = 'LUNAS', payment_state = 'DISETUJUI', payment_rejection_reason = '', nomor_tiket = ?, nomor_gantangan = ? WHERE id = ? AND status_bayar <> 'LUNAS'`)
+          .run(JSON.stringify(tickets), [...new Set(tickets.map((ticket) => ticket.gantangan))].join(', '), order.id);
+        if (order.user_id) db.prepare(`INSERT INTO notifications (user_id, order_id, type, title, message) VALUES (?, ?, 'PAYMENT_CONFIRMED', ?, ?)`)
+          .run(order.user_id, order.id, 'Pembayaran berhasil dikonfirmasi', `Pesanan ${order.kode_urut} sudah LUNAS. Nomor tiket: ${tickets.map((ticket) => ticket.ticket_code).join(', ')}`);
+        writeAudit(null, 'order', order.id, 'ORDER_STATUS_CHANGED', { kode_urut: order.kode_urut, from: order.status_bayar, to: 'LUNAS', source: 'kasera_webhook', ticket_codes: tickets.map((ticket) => ticket.ticket_code) });
+        return { paidOrderId: order.id };
+      }
+      if (['payment.expired', 'payment.failed'].includes(eventType) && order.status_bayar !== 'LUNAS') {
+        db.prepare("UPDATE pesanan SET payment_state = ? WHERE id = ? AND status_bayar NOT IN ('LUNAS', 'BATAL', 'DITOLAK')")
+          .run(eventType === 'payment.expired' ? 'KEDALUWARSA' : 'GAGAL', order.id);
+      }
+      return { accepted: true };
+    })();
+    if (result.paidOrderId) notifyOrderWhatsApp(result.paidOrderId, 'paid');
+    return res.status(200).json({ received: true, ...result });
+  } catch (error) {
+    console.error('Gagal memproses webhook Kasera:', error);
+    return res.status(200).json({ received: true, processing_error: true });
+  }
 });
 
 app.get([
@@ -745,8 +860,12 @@ function notifyOrderWhatsApp(orderId, eventType, extra = {}) {
   const lines = [`RMC ARENA | ${order.event_title || 'Pesanan'}`, `Pesanan: ${order.kode_urut}`, `Nama: ${order.nama_pemesan}`, `Rincian:\n${classes}`, `Jumlah: ${order.total_tiket} tiket`, `Total: Rp${new Intl.NumberFormat('id-ID').format(order.total_bayar)}`];
   let message = '';
   if (eventType === 'order_created') {
-    const proofTimeoutMinutes = getProofUploadTimeoutMinutes();
-    message = [...lines, 'Status: MENUNGGU PEMBAYARAN', `Silakan unggah bukti transfer dalam ${proofTimeoutMinutes} menit agar pesanan tidak dibatalkan otomatis.`].join('\n');
+    if (order.metode_pembayaran === 'kasera') {
+      message = [...lines, 'Status: MENUNGGU PEMBAYARAN', order.kasera_checkout_url ? `Bayar melalui: ${order.kasera_checkout_url}` : 'Pembayaran diproses otomatis oleh Kasera Pay.'].join('\n');
+    } else {
+      const proofTimeoutMinutes = getProofUploadTimeoutMinutes();
+      message = [...lines, 'Status: MENUNGGU PEMBAYARAN', `Silakan unggah bukti transfer dalam ${proofTimeoutMinutes} menit agar pesanan tidak dibatalkan otomatis.`].join('\n');
+    }
   } else if (eventType === 'paid') {
     let tickets = [];
     try { tickets = JSON.parse(order.nomor_tiket || '[]'); } catch (error) { console.error('Kode tiket tidak valid:', error); }
@@ -830,16 +949,28 @@ app.put('/api/admin/app-identity', requireRole('admin'), (req, res) => {
 });
 
 app.put('/api/admin/payment-methods', requireRole('admin'), (req, res) => {
+  const currentMethods = readPaymentMethods();
+  const apiKeyInput = typeof req.body.kasera?.api_key === 'string' ? req.body.kasera.api_key.trim() : '';
+  const webhookSecretInput = typeof req.body.kasera?.webhook_secret === 'string' ? req.body.kasera.webhook_secret.trim() : '';
+  if (apiKeyInput && !/^kp_(test|live)_[A-Za-z0-9_-]+$/.test(apiKeyInput)) return res.status(400).json({ error: 'API Key Kasera harus menggunakan format kp_test_... atau kp_live_... .' });
+  if (req.body.kasera?.enabled && !(apiKeyInput || currentMethods.kasera?.api_key) || req.body.kasera?.enabled && !(webhookSecretInput || currentMethods.kasera?.webhook_secret)) {
+    return res.status(400).json({ error: 'API Key dan Webhook Secret Kasera wajib diisi sebelum metode diaktifkan.' });
+  }
   const methods = {
     qris: { enabled: Boolean(req.body.qris?.enabled), image: typeof req.body.qris?.image === 'string' ? req.body.qris.image : '', name: typeof req.body.qris?.name === 'string' ? req.body.qris.name.trim() : '' },
     bank: { enabled: Boolean(req.body.bank?.enabled), name: typeof req.body.bank?.name === 'string' ? req.body.bank.name.trim() : '', account_number: typeof req.body.bank?.account_number === 'string' ? req.body.bank.account_number.trim() : '', account_name: typeof req.body.bank?.account_name === 'string' ? req.body.bank.account_name.trim() : '' },
-    gateway: { enabled: Boolean(req.body.gateway?.enabled), name: typeof req.body.gateway?.name === 'string' ? req.body.gateway.name.trim() : 'Kasera', url: typeof req.body.gateway?.url === 'string' ? req.body.gateway.url.trim() : '' }
+    gateway: { enabled: Boolean(req.body.gateway?.enabled), name: typeof req.body.gateway?.name === 'string' ? req.body.gateway.name.trim() : 'Kasera', url: typeof req.body.gateway?.url === 'string' ? req.body.gateway.url.trim() : '' },
+    kasera: {
+      enabled: Boolean(req.body.kasera?.enabled),
+      api_key: apiKeyInput || currentMethods.kasera?.api_key || '',
+      webhook_secret: webhookSecretInput || currentMethods.kasera?.webhook_secret || ''
+    }
   };
   db.prepare(`
     INSERT INTO app_settings (key, value, updated_at) VALUES ('payment_methods', ?, datetime('now', 'localtime'))
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
   `).run(JSON.stringify(methods));
-  res.json(methods);
+  res.json({ ...methods, kasera: { enabled: methods.kasera.enabled, has_api_key: Boolean(methods.kasera.api_key), has_webhook_secret: Boolean(methods.kasera.webhook_secret) } });
 });
 
 app.get('/api/order-settings', (_req, res) => {
@@ -1840,13 +1971,56 @@ app.get('/api/pesanan', requireAuth, (req, res) => {
       ...order,
       proof_timeout_minutes: proofTimeoutMinutes,
       proof_deadline: Number.isFinite(createdAt) ? createdAt + proofTimeoutMinutes * 60 * 1000 : null,
+      kasera_payment_data: (() => { try { return JSON.parse(order.kasera_payment_data || '{}'); } catch (error) { return {}; } })(),
       detail_items: detailItems,
       ticket_numbers: ticketNumbers.map((ticket) => ({ ...ticket, ...(checkedByCode.get(ticket.ticket_code) || {}) }))
     };
   }));
 });
 
-app.post('/api/pesanan', requireRole('buyer', 'admin'), (req, res) => {
+async function createKaseraTransaction(order, req) {
+  const kasera = readPaymentMethods().kasera;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  const payload = {
+    amount: order.total_bayar,
+    currency: 'IDR',
+    description: `Pesanan ${order.kode_urut}`,
+    order_id: order.id,
+    order_code: order.kode_urut,
+    metadata: { order_id: order.id, order_code: order.kode_urut, kode_pesanan: order.kode_urut },
+    webhook_url: kaseraWebhookUrl(req)
+  };
+  try {
+    const response = await fetch('https://pay.kasera.id/v1/transactions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${kasera.api_key}`, 'Idempotency-Key': order.kode_urut, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+    const responseText = await response.text();
+    let responseBody;
+    try { responseBody = JSON.parse(responseText); }
+    catch (error) { responseBody = {}; }
+    if (!response.ok) throw new Error(`Kasera merespons HTTP ${response.status}.`);
+    const data = responseBody?.data || responseBody?.result || responseBody;
+    const paymentData = safeKaseraPaymentData(data);
+    const transaction = data?.transaction && typeof data.transaction === 'object' ? data.transaction : {};
+    const transactionId = String(data?.transaction_id || transaction.transaction_id || transaction.id || data?.id || '');
+    const payreqId = String(data?.payreq_id || transaction.payreq_id || data?.payment_request_id || '');
+    const checkoutUrl = String(data?.checkout_url || data?.payment_url || data?.redirect_url || paymentData.checkout_url || '');
+    if (!transactionId && !payreqId && !checkoutUrl && !paymentData.qris_url && !paymentData.qris_string && !paymentData.payment_number) {
+      throw new Error('Respons Kasera tidak berisi data pembayaran yang dapat digunakan.');
+    }
+    db.prepare(`UPDATE pesanan SET kasera_transaction_id = ?, kasera_payreq_id = ?, kasera_checkout_url = ?, kasera_payment_data = ? WHERE id = ?`)
+      .run(transactionId, payreqId, checkoutUrl, JSON.stringify(paymentData), order.id);
+    return { ...order, kasera_transaction_id: transactionId, kasera_payreq_id: payreqId, kasera_checkout_url: checkoutUrl, kasera_payment_data: paymentData };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+app.post('/api/pesanan', requireRole('buyer', 'admin'), async (req, res) => {
   releaseExpiredOrders();
   const eventId = resolveEventId(req.body.event_id);
   if (!eventId) return res.status(404).json({ error: 'Event tidak ditemukan.' });
@@ -1856,8 +2030,10 @@ app.post('/api/pesanan', requireRole('buyer', 'admin'), (req, res) => {
   const afiliasi = typeof req.body.afiliasi === 'string' ? req.body.afiliasi.trim() : '';
   const metodePembayaran = typeof req.body.metode_pembayaran === 'string' ? req.body.metode_pembayaran.trim() : '';
   if (!namaPemesan) return res.status(400).json({ error: 'Nama pemesan wajib diisi manual.' });
-  const allowedPaymentMethods = req.user.role === 'admin' ? ['cash', 'qris', 'bank', 'gateway'] : ['qris', 'bank', 'gateway'];
+  const allowedPaymentMethods = req.user.role === 'admin' ? ['cash', 'qris', 'bank', 'gateway', 'kasera'] : ['qris', 'bank', 'gateway', 'kasera'];
   if (!allowedPaymentMethods.includes(metodePembayaran)) return res.status(400).json({ error: 'Metode pembayaran tidak valid.' });
+  const kaseraSettings = readPaymentMethods().kasera;
+  if (metodePembayaran === 'kasera' && (!kaseraSettings?.enabled || !kaseraSettings.api_key)) return res.status(400).json({ error: 'Kasera Pay belum aktif atau API Key belum dikonfigurasi.' });
 
   const quantities = Array.isArray(req.body.items)
     ? req.body.items.map((item) => [Number(item?.id), Number(item?.quantity)])
@@ -1911,16 +2087,25 @@ app.post('/api/pesanan', requireRole('buyer', 'admin'), (req, res) => {
       const result = db.prepare(`
         INSERT INTO pesanan (event_id, user_id, kode_urut, nama_pemesan, no_wa, afiliasi, total_tiket, total_bayar, detail_items, expires_at, metode_pembayaran, payment_state, status_bayar)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(eventId, req.user.id, kodeUrut, namaPemesan, noWa, afiliasi, totalTiket, totalBayar, JSON.stringify(detailItems), expiresAt, metodePembayaran, isAdminCash ? 'DISETUJUI' : 'BELUM_BAYAR', isAdminCash ? 'LUNAS' : 'BELUM LUNAS');
+      `).run(eventId, req.user.id, kodeUrut, namaPemesan, noWa, afiliasi, totalTiket, totalBayar, JSON.stringify(detailItems), expiresAt, metodePembayaran, isAdminCash ? 'DISETUJUI' : metodePembayaran === 'kasera' ? 'MENUNGGU_PEMBAYARAN' : 'BELUM_BAYAR', isAdminCash ? 'LUNAS' : metodePembayaran === 'kasera' ? 'PENDING' : 'BELUM LUNAS');
       if (req.user.role === 'buyer') db.prepare('UPDATE users SET display_name = ?, no_wa = ? WHERE id = ?').run(namaPemesan, noWa, req.user.id);
       let ticketNumbers = [];
       if (isAdminCash) ticketNumbers = allocateOrderTickets(Number(result.lastInsertRowid), eventId, detailItems);
       if (ticketNumbers.length) db.prepare('UPDATE pesanan SET nomor_tiket = ?, nomor_gantangan = ? WHERE id = ?').run(JSON.stringify(ticketNumbers), [...new Set(ticketNumbers.map((ticket) => ticket.gantangan))].join(', '), Number(result.lastInsertRowid));
       writeAudit(req, 'order', result.lastInsertRowid, 'ORDER_CREATED', { event_id: eventId, kode_urut: kodeUrut, total_tiket: totalTiket, total_bayar: totalBayar, expires_at: expiresAt, status_bayar: isAdminCash ? 'LUNAS' : 'BELUM LUNAS', metode_pembayaran: metodePembayaran });
-      return { id: Number(result.lastInsertRowid), event_id: eventId, event_title: event.title, kode_urut: kodeUrut, nama_pemesan: namaPemesan, no_wa: noWa, afiliasi, total_tiket: totalTiket, total_bayar: totalBayar, status_bayar: isAdminCash ? 'LUNAS' : 'BELUM LUNAS', expires_at: expiresAt, detail_items: detailItems, ticket_numbers: ticketNumbers };
+      return { id: Number(result.lastInsertRowid), event_id: eventId, event_title: event.title, kode_urut: kodeUrut, nama_pemesan: namaPemesan, no_wa: noWa, afiliasi, total_tiket: totalTiket, total_bayar: totalBayar, status_bayar: isAdminCash ? 'LUNAS' : metodePembayaran === 'kasera' ? 'PENDING' : 'BELUM LUNAS', expires_at: expiresAt, metode_pembayaran: metodePembayaran, detail_items: detailItems, ticket_numbers: ticketNumbers };
     });
 
-    const order = createOrder();
+    let order = createOrder();
+    if (metodePembayaran === 'kasera') {
+      try {
+        order = await createKaseraTransaction(order, req);
+      } catch (error) {
+        console.error(`Gagal membuat transaksi Kasera ${order.kode_urut}:`, error);
+        db.prepare("UPDATE pesanan SET payment_state = 'GAGAL' WHERE id = ? AND status_bayar <> 'LUNAS'").run(order.id);
+        return res.status(502).json({ error: `Transaksi Kasera belum dapat dibuat. Periksa riwayat pesanan sebelum mencoba kembali. ${error.message}` });
+      }
+    }
     if (order.status_bayar !== 'LUNAS') notifyOrderWhatsApp(order.id, 'order_created');
     else notifyOrderWhatsApp(order.id, 'paid');
     res.status(201).json(order);
@@ -1945,8 +2130,9 @@ app.post('/api/pesanan/:id/bukti', requireRole('buyer'), (req, res) => {
     return res.status(400).json({ error: 'Bukti harus berupa gambar JPG, PNG, atau WebP maksimal 2 MB.' });
   }
   if (!note && !proof) return res.status(400).json({ error: 'Isi catatan atau pilih gambar bukti transfer.' });
-  const order = db.prepare('SELECT user_id, status_bayar, kode_urut FROM pesanan WHERE id = ?').get(orderId);
+  const order = db.prepare('SELECT user_id, status_bayar, kode_urut, metode_pembayaran FROM pesanan WHERE id = ?').get(orderId);
   if (!order || order.user_id !== req.user.id) return res.status(404).json({ error: 'Pesanan tidak ditemukan.' });
+  if (order.metode_pembayaran === 'kasera') return res.status(409).json({ error: 'Pembayaran Kasera Pay diverifikasi otomatis dan tidak menerima bukti transfer manual.' });
   if (order.status_bayar === 'BATAL') return res.status(409).json({ error: 'Pesanan batal tidak dapat dikonfirmasi.' });
   if (!['BELUM LUNAS', 'PENDING'].includes(order.status_bayar)) return res.status(409).json({ error: 'Bukti transfer hanya dapat dikirim untuk pesanan yang belum lunas.' });
   db.prepare(`

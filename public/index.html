@@ -2541,6 +2541,7 @@
       if (paymentMethods?.bank?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="bank"><div><strong>${escapeHtml(formatBankName(paymentMethods.bank.name, 'BRI'))}</strong><div class="checkout-bank-copy"><small style="display:block;color:#777"><span data-bank-account>${escapeHtml(paymentMethods.bank.account_number)}</span> - ${escapeHtml(paymentMethods.bank.account_name)}</small><button class="checkout-copy-account" type="button" data-copy-bank="${escapeHtml(paymentMethods.bank.account_number)}">Salin rekening</button></div></div></label>`);
       if (isAdminCheckout) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="cash"><div><strong>Cash (Tunai)</strong><small style="display:block;color:#777">Pembayaran lunas langsung</small></div></label>`);
       if (paymentMethods?.gateway?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="gateway"><div><strong>${escapeHtml(paymentMethods.gateway.name || 'Kasera')}</strong><small style="display:block;color:#777">Payment gateway</small></div></label>`);
+      if (paymentMethods?.kasera?.enabled && paymentMethods.kasera.has_api_key) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="kasera"><div><strong>Kasera Pay</strong><small style="display:block;color:#777">Pembayaran otomatis dan terverifikasi</small></div></label>`);
       const ticketRows = selected.map((item) => {
         const quantity = safeNumber(selectedQuantities.get(item.id));
         const price = safeNumber(item.harga);
@@ -2745,7 +2746,14 @@
           printTicket(order);
           return;
         }
-        if (payment.value === 'gateway') {
+        if (payment.value === 'kasera') {
+          const paymentData = order.kasera_payment_data || {};
+          const checkoutUrl = order.kasera_checkout_url || paymentData.checkout_url || '';
+          const qrisUrl = /^https:\/\//i.test(paymentData.qris_url || '') ? paymentData.qris_url : '';
+          const paymentNumber = paymentData.payment_number || '';
+          document.getElementById('pending-order-message').innerHTML = `Pesanan <strong>${escapeHtml(order.kode_urut)}</strong> · Total <strong>${formatRupiah(order.total_bayar)}</strong><br>Bayar sebelum batas waktu pesanan. Status akan diperbarui otomatis setelah pembayaran diterima.${checkoutUrl ? `<p><a class="admin-primary-button" href="${escapeHtml(checkoutUrl)}" target="_blank" rel="noopener">Buka Halaman Pembayaran</a></p>` : ''}${qrisUrl ? `<img src="${escapeHtml(qrisUrl)}" alt="QRIS Kasera" style="display:block;width:min(260px,100%);margin:12px auto">` : paymentData.qris_string ? `<img src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(paymentData.qris_string)}" alt="QRIS Kasera" style="display:block;width:min(260px,100%);margin:12px auto">` : ''}${paymentNumber ? `<p>Nomor pembayaran: <strong>${escapeHtml(paymentNumber)}</strong></p>` : ''}`;
+          document.getElementById('pending-dialog').showModal();
+        } else if (payment.value === 'gateway') {
           const gatewayUrl = paymentMethods.gateway.url;
           if (gatewayUrl) window.open(gatewayUrl, '_blank', 'noopener');
           document.getElementById('pending-order-message').textContent = `Pesanan ${order.kode_urut} dibuat melalui ${paymentMethods.gateway.name || 'Kasera'} dan menunggu konfirmasi.`;
@@ -2986,13 +2994,17 @@
             : '';
           const assignedTickets = order.status_bayar === 'LUNAS' && order.ticket_numbers?.length ? `<div class="proof-review"><b>Nomor gantangan / tiket</b><div>${order.ticket_numbers.map((ticket) => `${escapeHtml(ticket.ticket_code)} · ${escapeHtml(ticket.owner_name || '-')}`).join('<br>')}</div></div>` : '';
           const proofReview = order.catatan_transfer || order.bukti_transfer ? `<div class="proof-review"><b>Konfirmasi transfer</b>${order.catatan_transfer ? `<p>${escapeHtml(order.catatan_transfer)}</p>` : ''}${order.bukti_transfer ? `<a href="${escapeHtml(order.bukti_transfer)}" data-proof-preview><img src="${escapeHtml(order.bukti_transfer)}" alt="Bukti transfer ${escapeHtml(order.kode_urut)}"></a>` : ''}</div>` : '';
+          const kaseraData = order.kasera_payment_data || {};
+          const kaseraUrl = order.metode_pembayaran === 'kasera' && /^https:\/\//i.test(order.kasera_checkout_url || kaseraData.checkout_url || '') ? (order.kasera_checkout_url || kaseraData.checkout_url) : '';
+          const kaseraQrUrl = order.metode_pembayaran === 'kasera' && /^https:\/\//i.test(kaseraData.qris_url || '') ? kaseraData.qris_url : '';
+          const kaseraPayment = order.metode_pembayaran === 'kasera' && order.status_bayar !== 'LUNAS' ? `<div class="proof-review"><b>Kasera Pay · ${escapeHtml(order.payment_state === 'GAGAL' ? 'Perlu diperiksa' : 'Menunggu pembayaran')}</b>${kaseraUrl ? `<p><a class="action-btn" href="${escapeHtml(kaseraUrl)}" target="_blank" rel="noopener">Buka Halaman Pembayaran</a></p>` : ''}${kaseraQrUrl ? `<img src="${escapeHtml(kaseraQrUrl)}" alt="QRIS Kasera" style="display:block;width:min(240px,100%);margin:10px 0">` : kaseraData.qris_string ? `<img src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(kaseraData.qris_string)}" alt="QRIS Kasera" style="display:block;width:min(240px,100%);margin:10px 0">` : ''}${kaseraData.payment_number ? `<p>Nomor pembayaran: <strong>${escapeHtml(kaseraData.payment_number)}</strong></p>` : ''}<small>Status berubah otomatis setelah pembayaran diterima.</small></div>` : '';
           const cancellationReview = order.status_bayar === 'BATAL' ? `<div class="proof-review"><b>Alasan pembatalan</b><p>${escapeHtml(order.catatan_pembatalan || 'Dibatalkan oleh pemesan')}</p></div>` : '';
           const rejectionReview = order.status_bayar === 'DITOLAK' && order.payment_rejection_reason ? `<div class="proof-review"><b>Alasan Penolakan</b><p>${escapeHtml(order.payment_rejection_reason)}</p></div>` : '';
           const canConfirm = ['BELUM LUNAS', 'PENDING'].includes(order.status_bayar);
           const paid = order.status_bayar === 'LUNAS';
           const ownerNames = [...new Set((order.ticket_numbers || []).map((ticket) => String(ticket.owner_name || '')).filter(Boolean))];
           const canCancel = ['BELUM LUNAS', 'PENDING', 'LUNAS'].includes(order.status_bayar);
-          const canUploadProof = !['BATAL', 'LUNAS'].includes(order.status_bayar);
+          const canUploadProof = order.metode_pembayaran !== 'kasera' && !['BATAL', 'LUNAS'].includes(order.status_bayar);
           const adminActions = currentUser.role === 'admin' ? `<div class="admin-status-actions">${paid ? `<button class="action-btn" type="button" data-print-invoice>Cetak Invoice</button>` : ''}${canConfirm ? `<button class="action-btn" data-approve-payment>Konfirmasi</button><button class="action-btn danger" data-reject-payment>Tolak</button>` : ''}${canCancel ? `<button class="action-btn danger" type="button" data-cancel-order>Batalkan Transaksi</button>` : ''}<button class="action-btn danger" data-delete>Hapus</button></div>` : '';
           const adminOwnerQr = currentUser.role === 'admin' && paid && ownerNames.length ? `<div class="owner-qr-options"><span>Cetak QR per Pemilik</span>${ownerNames.map((name) => `<button type="button" class="action-btn" data-print-owner="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}</div>` : '';
           const refundStatus = order.refund_status || 'NONE';
@@ -3008,7 +3020,7 @@
             : '';
           const canRequestRefund = currentUser.role === 'buyer' && ['BATAL', 'DITOLAK'].includes(order.status_bayar) && (hasTransferEvidence || refundStatus === 'PERLU_PENGEMBALIAN') && ['NONE', 'PERLU_PENGEMBALIAN'].includes(refundStatus);
           const buyerActions = currentUser.role === 'buyer' ? `<div class="buyer-order-actions"><button class="action-btn" data-whatsapp>Konfirmasi WhatsApp</button>${paid ? `<button class="action-btn" data-print-ticket>Buka / Cetak Invoice</button><button class="action-btn" data-print-owner-qr>Cetak QR</button>` : ''}${canCancel ? `<button class="action-btn danger" type="button" data-cancel-order>Batalkan Transaksi</button>` : ''}${canRequestRefund ? '<button class="action-btn" type="button" data-refund-request>Ajukan Pengembalian</button>' : ''}${canUploadProof ? `<button class="action-btn" type="button" data-open-proof>Upload Bukti Transfer</button>` : ''}</div>${paid && ownerNames.length ? `<div class="owner-qr-options"><span>Cetak QR per Pemilik</span>${ownerNames.map((name) => `<button type="button" class="action-btn" data-print-owner="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}</div>` : ''}` : '';
-          return `<article class="order-card" data-order-id="${order.id}"><div class="order-top"><div><div class="order-code">${escapeHtml(order.kode_urut)}</div><div class="order-date">${escapeHtml(order.event_title)} · ${escapeHtml(date)}</div></div><span class="status-badge ${statusClass}">${escapeHtml(order.status_bayar)}</span></div><div class="order-person">${escapeHtml(order.nama_pemesan)}${order.afiliasi ? ` · ${escapeHtml(order.afiliasi)}` : ''}${order.no_wa ? ` · ${escapeHtml(order.no_wa)}` : ''}</div><div class="order-lines">${details}<div style="font-weight:800;margin-top:4px">${order.total_tiket} tiket</div></div>${proofCountdown}<div class="order-bottom"><span class="order-total">${formatRupiah(order.total_bayar)}</span>${adminActions}</div>${assignedTickets}${proofReview}${rejectionReview}${cancellationReview}${refundReview}${adminOwnerQr}${buyerActions}</article>`;
+          return `<article class="order-card" data-order-id="${order.id}"><div class="order-top"><div><div class="order-code">${escapeHtml(order.kode_urut)}</div><div class="order-date">${escapeHtml(order.event_title)} · ${escapeHtml(date)}</div></div><span class="status-badge ${statusClass}">${escapeHtml(order.status_bayar)}</span></div><div class="order-person">${escapeHtml(order.nama_pemesan)}${order.afiliasi ? ` · ${escapeHtml(order.afiliasi)}` : ''}${order.no_wa ? ` · ${escapeHtml(order.no_wa)}` : ''}</div><div class="order-lines">${details}<div style="font-weight:800;margin-top:4px">${order.total_tiket} tiket</div></div>${proofCountdown}<div class="order-bottom"><span class="order-total">${formatRupiah(order.total_bayar)}</span>${adminActions}</div>${kaseraPayment}${assignedTickets}${proofReview}${rejectionReview}${cancellationReview}${refundReview}${adminOwnerQr}${buyerActions}</article>`;
         }).join('');
       }
       startOrderProofCountdown();
@@ -3425,6 +3437,11 @@
     function openProofPage(order) {
       if (!order) {
         showToast('Pesanan tidak ditemukan.', 'error');
+        activateView('history');
+        return;
+      }
+      if (order.metode_pembayaran === 'kasera') {
+        showToast('Pembayaran Kasera Pay diverifikasi otomatis, tanpa upload bukti transfer.', 'info');
         activateView('history');
         return;
       }
@@ -4112,7 +4129,13 @@
         const methods = await api('/api/payment-methods');
         document.getElementById('payment-settings-loading').remove();
         target.innerHTML = `<div class="payment-toggle-row"><div><strong>QRIS</strong></div><input id="qris-enabled" type="checkbox" ${methods.qris?.enabled ? 'checked' : ''}></div><div class="payment-method-fields"><label>Nama QRIS<input id="qris-name" value="${escapeHtml(methods.qris?.name || '')}" placeholder="Contoh: QRIS RMC ARENA"></label><label class="payment-method-wide">Gambar QRIS<input id="qris-image" type="file" accept="image/*"></label></div><div class="payment-toggle-row"><div><strong>Nomor Rekening</strong></div><input id="bank-enabled" type="checkbox" ${methods.bank?.enabled ? 'checked' : ''}></div><div class="payment-method-fields"><label>Nama Bank<input id="bank-name" value="${escapeHtml(methods.bank?.name || '')}" placeholder="Contoh: BRI"></label><label>Nama Pemilik<input id="bank-account-name" value="${escapeHtml(methods.bank?.account_name || '')}"></label><label class="payment-method-wide">Nomor Rekening<input id="bank-account-number" value="${escapeHtml(methods.bank?.account_number || '')}" inputmode="numeric"></label></div><div class="payment-toggle-row"><div><strong>Payment Gateway</strong></div><input id="gateway-enabled" type="checkbox" ${methods.gateway?.enabled ? 'checked' : ''}></div><div class="payment-method-fields"><label>Nama Gateway<input id="gateway-name" value="${escapeHtml(methods.gateway?.name || 'Kasera')}"></label><label class="payment-method-wide">URL Pembayaran<input id="gateway-url" value="${escapeHtml(methods.gateway?.url || '')}" type="url" placeholder="https://"></label></div><button class="admin-primary-button" id="save-payment-methods" type="button"><i data-lucide="save"></i>Simpan Metode Pembayaran</button>`;
+        target.insertAdjacentHTML('beforeend', `<div class="payment-toggle-row"><div><strong>Kasera Pay</strong><small>Verifikasi pembayaran otomatis melalui webhook.</small></div><input id="kasera-enabled" type="checkbox" ${methods.kasera?.enabled ? 'checked' : ''}></div><div class="payment-method-fields"><label class="payment-method-wide">API Key Kasera<input id="kasera-api-key" type="password" autocomplete="new-password" placeholder="${methods.kasera?.has_api_key ? 'Tersimpan, isi hanya untuk mengganti' : 'kp_test_... atau kp_live_...'}"></label><label class="payment-method-wide">Webhook Secret<input id="kasera-webhook-secret" type="password" autocomplete="new-password" placeholder="${methods.kasera?.has_webhook_secret ? 'Tersimpan, isi hanya untuk mengganti' : 'Webhook Secret dari dashboard Kasera'}"></label><label class="payment-method-wide">URL Endpoint Webhook<div style="display:flex;gap:8px"><input id="kasera-webhook-url" readonly value="${escapeHtml(`${location.origin}/api/kasera/webhook`)}"><button class="action-btn" type="button" id="copy-kasera-webhook" aria-label="Salin URL webhook">Salin</button></div></label></div>`);
+        target.append(target.querySelector('#save-payment-methods'));
         lucide.createIcons();
+        document.getElementById('copy-kasera-webhook').addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(document.getElementById('kasera-webhook-url').value); showToast('URL webhook Kasera disalin.', 'success'); }
+          catch (error) { document.getElementById('kasera-webhook-url').select(); showToast('Pilih dan salin URL webhook.'); }
+        });
         document.getElementById('save-payment-methods').addEventListener('click', async () => {
           let qrisImage = methods.qris?.image || '';
           const imageInput = document.getElementById('qris-image');
@@ -4120,6 +4143,7 @@
             qrisImage = await new Promise((resolve) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsDataURL(imageInput.files[0]); });
           }
           const payload = { qris: { enabled: document.getElementById('qris-enabled').checked, name: document.getElementById('qris-name').value, image: qrisImage }, bank: { enabled: document.getElementById('bank-enabled').checked, name: document.getElementById('bank-name').value, account_number: document.getElementById('bank-account-number').value, account_name: document.getElementById('bank-account-name').value }, gateway: { enabled: document.getElementById('gateway-enabled').checked, name: document.getElementById('gateway-name').value, url: document.getElementById('gateway-url').value } };
+          payload.kasera = { enabled: document.getElementById('kasera-enabled').checked, api_key: document.getElementById('kasera-api-key').value, webhook_secret: document.getElementById('kasera-webhook-secret').value };
           try { await api('/api/admin/payment-methods', { method: 'PUT', body: JSON.stringify(payload) }); showToast('Metode pembayaran berhasil disimpan.'); } catch (error) { showToast(error.message); }
         });
       } catch (error) {

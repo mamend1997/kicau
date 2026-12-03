@@ -20,3 +20,9 @@ Setup ini melindungi database untuk redeploy berikutnya. Database yang sudah hil
 Untuk membuat akun pembeli demo, set `BUYER_INITIAL_PASSWORD` dan `BUYER_INITIAL_PIN` sebelum database pertama dijalankan.
 
 Untuk tautan invoice pada notifikasi WhatsApp, set `PUBLIC_APP_URL` ke alamat publik aplikasi (contoh `https://tiket.example.com`). Jika berjalan di Railway, aplikasi juga mencoba menggunakan `RAILWAY_PUBLIC_DOMAIN` secara otomatis.
+
+## Kasera Pay
+
+Admin dapat mengaktifkan Kasera Pay di `Pengaturan` -> `Metode Pembayaran`, lalu mengisi API Key (`kp_test_...` atau `kp_live_...`) dan Webhook Secret. Rahasia disimpan di server dan tidak dikirim ke checkout. URL webhook yang perlu didaftarkan di dashboard Kasera adalah `https://<domain-aplikasi>/api/kasera/webhook`.
+
+Pembayaran dibuat melalui `POST https://pay.kasera.id/v1/transactions`. Status pesanan berubah otomatis menjadi `LUNAS` setelah webhook `payment.paid` lolos verifikasi signature dan nominalnya cocok; event `payment.expired` dan `payment.failed` tidak mengubah pesanan yang sudah lunas.
