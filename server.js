@@ -945,6 +945,35 @@ app.post('/api/auth/logout', (req, res) => {
   res.json({ success: true });
 });
 
+const DEFAULT_WA_FAKTUR_TEMPLATE = `Mohon Ijin
+SILAHKAN Dicek kembali FAKTUR
+
+{EVENT}
+{TANGGAL}
+LOKASI : {LOKASI}
+START JAM {JAM}
+
+Rincian Kelas:
+{RINCIAN_KELAS}
+Total Keseluruhan: {TOTAL}
+
+Silahkan transfer sesuai nominal yg tertera
+Silahkan lakukan pembayaran
+Via {BANK} - {NOMOR_REKENING}
+a/n {A/N}
+
+Bukti transfer kirim ke nomor WA ini {NOMOR_WA}
+dan jika dalam 1 x 24 jam tidak konfirmasi/transfer maka pesanan anda kami anggap Batal/Hangus.
+
+Tiket yang sudah dibeli tidak dapat ditukar dan dikembalikan dengan alasan apapun
+harap konfirmasi dahulu jika pembayaran melewati batas transfer
+NO GANTANGAN DI KOCOK 1 SESI SEBELUM NAIK`;
+
+app.get('/api/wa-faktur-template', (_req, res) => {
+  const row = db.prepare("SELECT value FROM app_settings WHERE key = 'wa_faktur_template'").get();
+  res.json({ template: row ? row.value : DEFAULT_WA_FAKTUR_TEMPLATE, default_template: DEFAULT_WA_FAKTUR_TEMPLATE });
+});
+
 app.use('/api', requireAuth);
 app.post('/api/pesanan/:id/kasera-check', requireRole('buyer', 'admin'), async (req, res) => {
   const orderId = Number(req.params.id);
@@ -1149,6 +1178,17 @@ app.post('/api/admin/whatsapp-test', requireRole('admin'), async (req, res) => {
 
 app.get('/api/admin/whatsapp-logs', requireRole('admin'), (_req, res) => {
   res.json(db.prepare('SELECT id, phone, event_type, status, message, response, created_at FROM whatsapp_logs ORDER BY id DESC LIMIT 50').all());
+});
+
+app.put('/api/admin/wa-faktur-template', requireRole('admin'), (req, res) => {
+  const template = typeof req.body?.template === 'string' ? req.body.template.trim() : '';
+  if (!template) return res.status(400).json({ error: 'Template teks WA Faktur tidak boleh kosong.' });
+  if (template.length > 10000) return res.status(400).json({ error: 'Template teks WA Faktur maksimal 10.000 karakter.' });
+  db.prepare(`
+    INSERT INTO app_settings (key, value, updated_at) VALUES ('wa_faktur_template', ?, datetime('now', 'localtime'))
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+  `).run(template);
+  res.json({ template, default_template: DEFAULT_WA_FAKTUR_TEMPLATE });
 });
 
 app.get('/api/app-identity', (_req, res) => {

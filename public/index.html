@@ -242,6 +242,7 @@
     .checkout-modal-footer button{min-height:44px}
     .wa-template-dialog{width:min(94vw,760px)}
     .wa-template-dialog form{max-height:92dvh}.wa-template-dialog .dialog-field{margin:14px}.wa-template-dialog textarea{width:100%;min-height:min(58dvh,520px);resize:vertical;border:1px solid #c9c4c0;border-radius:8px;padding:12px;font:12px/1.55 Consolas,"Courier New",monospace}
+    .wa-template-toolbar{display:flex;gap:6px;margin:0 14px 8px}.wa-template-toolbar button{width:38px;height:34px;border:1px solid #c9c4c0;border-radius:6px;background:#fff;color:#5a292b;display:grid;place-items:center;font-size:14px}.wa-template-toolbar button:hover{background:#fff3f3;border-color:#a80d12}.wa-template-toolbar button i{width:16px;height:16px}.wa-template-variable-note{margin:0 14px;color:#777;font-size:11px;line-height:1.45}.wa-template-settings-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.template-textarea{width:100%;min-height:420px;resize:vertical;border:1px solid #c9c4c0;border-radius:8px;padding:12px;font:12px/1.55 Consolas,"Courier New",monospace}
     .checkout-ticket-class{margin:0 0 7px;border-radius:7px}
     .checkout-ticket-class-head{padding:8px 9px!important}.checkout-ticket-class-head strong{font-size:13px;font-weight:700}.checkout-ticket-class-head small{margin-top:2px;font-size:11px;font-weight:400;color:#777}
     .checkout-ticket-slots{gap:5px!important;padding:6px!important}.checkout-ticket-slot{grid-template-columns:58px minmax(0,1fr) auto!important;gap:7px!important;padding:7px!important}.checkout-slot-number{font-size:11px;font-weight:700}.checkout-slot-main{min-width:0}.checkout-slot-name{font-size:13px;font-weight:500;line-height:1.25}.checkout-slot-meta{margin-top:2px;color:#777;font-size:10px;font-weight:400;line-height:1.25}.checkout-slot-price{font-size:12px;font-weight:700!important}.checkout-slot-edit-button{min-height:32px;border:1px solid #dabfc1;border-radius:5px;background:#fff;color:#8e0b10;padding:0 8px;font-size:11px;font-weight:700}.checkout-slot-editor{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px;padding-top:6px;border-top:1px solid #eee}.checkout-slot-editor label{display:grid;gap:3px;color:#665d5f;font-size:10px;font-weight:500}.checkout-slot-editor input{width:100%;height:36px;border:1px solid #c9c4c0;border-radius:5px;padding:6px 8px;font-size:12px;font-weight:400}.checkout-slot-editor button{height:36px;border:0;border-radius:5px;background:#8e0b10;color:#fff;font-size:11px;font-weight:700}
@@ -842,7 +843,7 @@
     <section class="header-popover notification-popover" id="notification-dropdown" hidden><div class="notification-popover-head"><div class="popover-title">Notifikasi</div><div><button type="button" id="mark-notifications-read">Tandai semua dibaca</button><button type="button" id="clear-notifications">Bersihkan</button></div></div><div id="notification-list"></div></section>
     <dialog class="logout-dialog" id="logout-confirm-dialog"><div class="logout-dialog-content"><i data-lucide="log-out"></i><h2>Keluar dari akun?</h2><p>Sesi akan diakhiri di perangkat ini.</p><div><button id="cancel-logout" type="button">Batal</button><button id="confirm-logout" type="button">Keluar</button></div></div></dialog>
     <dialog class="confirm-action-dialog" id="confirm-action-dialog"><div class="confirm-action-content"><i data-lucide="triangle-alert"></i><h2 id="confirm-action-title">Konfirmasi</h2><p id="confirm-action-message"></p><div class="confirm-action-buttons"><button id="cancel-action-confirm" type="button">Batal</button><button id="accept-action-confirm" class="confirm-danger" type="button">Lanjutkan</button></div></div></dialog>
-    <dialog class="event-dialog wa-template-dialog" id="wa-template-dialog"><form id="wa-template-form"><div class="dialog-head"><div class="dialog-title" id="wa-template-title">Template WA Faktur</div><button class="dialog-close" id="close-wa-template-dialog" type="button" aria-label="Tutup"><i data-lucide="x"></i></button></div><label class="dialog-field"><span>Teks Template</span><textarea id="wa-template-text" maxlength="10000"></textarea></label><div class="dialog-actions"><button class="dialog-cancel" id="dismiss-wa-template" type="button">Tutup</button><button class="dialog-save" id="copy-wa-template" type="button">Salin</button></div></form></dialog>
+    <dialog class="event-dialog wa-template-dialog" id="wa-template-dialog"><form id="wa-template-form"><div class="dialog-head"><div class="dialog-title" id="wa-template-title">Template WA Faktur</div><button class="dialog-close" id="close-wa-template-dialog" type="button" aria-label="Tutup"><i data-lucide="x"></i></button></div><label class="dialog-field"><span>Teks Template</span></label><div class="wa-template-toolbar" aria-label="Format teks WhatsApp"><button type="button" data-wa-format="bold" title="Bold"><i data-lucide="bold"></i></button><button type="button" data-wa-format="italic" title="Italic"><i data-lucide="italic"></i></button></div><div class="wa-template-variable-note">Variabel tersedia: {EVENT}, {TANGGAL}, {LOKASI}, {JAM}, {RINCIAN_KELAS}, {TOTAL}, {BANK}, {NOMOR_REKENING}, {A/N}, {NOMOR_WA}, {NAMA_PEMESAN}, {NOMOR_URUT}</div><textarea id="wa-template-text" maxlength="10000" aria-label="Teks template WhatsApp"></textarea><div class="dialog-actions"><button class="dialog-cancel" id="dismiss-wa-template" type="button">Tutup</button><button class="dialog-save" id="copy-wa-template" type="button">Salin</button></div></form></dialog>
     <dialog class="event-dialog" id="reject-payment-dialog"><form id="reject-payment-form"><div class="dialog-head"><div class="dialog-title">Tolak Pembayaran</div><button class="dialog-close" id="close-reject-payment-dialog" type="button" aria-label="Tutup"><i data-lucide="x"></i></button></div><p id="reject-payment-message"></p><label class="dialog-field"><span>Alasan Penolakan *</span><textarea id="reject-payment-reason" maxlength="1000" required placeholder="Jelaskan alasan pembayaran ditolak"></textarea></label><div class="auth-error" id="reject-payment-error" aria-live="polite"></div><div class="dialog-actions"><button class="dialog-cancel" id="dismiss-reject-payment" type="button">Batal</button><button class="dialog-save" type="submit">Tolak Pembayaran</button></div></form></dialog>
     <dialog class="event-dialog" id="cancel-order-dialog"><form id="cancel-order-form"><div class="dialog-head"><div class="dialog-title">Batalkan Transaksi</div><button class="dialog-close" id="close-cancel-order-dialog" type="button" aria-label="Tutup"><i data-lucide="x"></i></button></div><p id="cancel-order-message"></p><label class="dialog-field"><span>Catatan Pembatalan (opsional)</span><textarea id="cancel-order-note" maxlength="500" placeholder="Dibatalkan karena apa?"></textarea></label><div class="dialog-actions"><button class="dialog-cancel" id="dismiss-cancel-order" type="button">Kembali</button><button class="dialog-save" type="submit">Batalkan Transaksi</button></div></form></dialog>
     <dialog class="event-dialog" id="refund-request-dialog"><form id="refund-request-form"><div class="dialog-head"><div class="dialog-title">Ajukan Pengembalian</div><button class="dialog-close" id="close-refund-request-dialog" type="button" aria-label="Tutup"><i data-lucide="x"></i></button></div><div class="proof-review" id="refund-request-summary"></div><label class="dialog-field"><span>Catatan Pembatalan</span><textarea id="refund-cancellation-note" readonly></textarea></label><label class="dialog-field"><span>Rekening Pengembalian (opsional)</span><input id="refund-account" maxlength="240" placeholder="Bank, nomor rekening, dan nama pemilik"></label><label class="dialog-field"><span>Catatan Pengajuan (opsional)</span><textarea id="refund-note" maxlength="1000" placeholder="Informasi tambahan untuk panitia"></textarea></label><div class="dialog-actions"><button class="dialog-cancel" id="dismiss-refund-request" type="button">Batal</button><button class="dialog-save" type="submit">Kirim Pengajuan</button></div></form></dialog>
@@ -909,7 +910,7 @@
       </section>
 
       <section class="view" id="view-settings">
-        <div class="admin-account-page"><h1>Pengaturan</h1><div class="settings-tabs" role="tablist" aria-label="Kategori Pengaturan"><button class="active" type="button" role="tab" aria-selected="true" data-settings-tab="identity">Identitas Aplikasi</button><button type="button" role="tab" aria-selected="false" data-settings-tab="payment">Metode Pembayaran</button><button type="button" role="tab" aria-selected="false" data-settings-tab="whatsapp">WhatsApp Gateway</button><button type="button" role="tab" aria-selected="false" data-settings-tab="orders">Pengaturan Pesanan</button><button type="button" role="tab" aria-selected="false" data-settings-tab="backup">Backup &amp; Restore</button><button type="button" role="tab" aria-selected="false" data-settings-tab="telegram">Auto Backup Telegram Bot</button><button type="button" role="tab" aria-selected="false" data-settings-tab="trash">Kotak Sampah</button></div><div id="admin-settings-content"></div></div>
+        <div class="admin-account-page"><h1>Pengaturan</h1><div class="settings-tabs" role="tablist" aria-label="Kategori Pengaturan"><button class="active" type="button" role="tab" aria-selected="true" data-settings-tab="identity">Identitas Aplikasi</button><button type="button" role="tab" aria-selected="false" data-settings-tab="payment">Metode Pembayaran</button><button type="button" role="tab" aria-selected="false" data-settings-tab="wa-template">Template Teks WA Faktur</button><button type="button" role="tab" aria-selected="false" data-settings-tab="whatsapp">WhatsApp Gateway</button><button type="button" role="tab" aria-selected="false" data-settings-tab="orders">Pengaturan Pesanan</button><button type="button" role="tab" aria-selected="false" data-settings-tab="backup">Backup &amp; Restore</button><button type="button" role="tab" aria-selected="false" data-settings-tab="telegram">Auto Backup Telegram Bot</button><button type="button" role="tab" aria-selected="false" data-settings-tab="trash">Kotak Sampah</button></div><div id="admin-settings-content"></div></div>
       </section>
 
       <section class="view" id="view-event-form">
@@ -1142,6 +1143,7 @@
     let checkoutOwner = null;
     let checkoutUseForAllSlots = false;
     let paymentMethods = null;
+    let waFakturTemplateConfig = null;
     let proofUploadTimeoutMinutes = 5;
     let eventTransitionLock = false;
     let pendingProfilePhoto = '';
@@ -3582,18 +3584,39 @@
       } catch (error) { showToast(error.message); }
     });
 
-    function openWaTemplateEditor(order) {
+    async function openWaTemplateEditor(order) {
       const dialog = document.getElementById('wa-template-dialog');
       const title = document.getElementById('wa-template-title');
       const textarea = document.getElementById('wa-template-text');
       if (!dialog || !title || !textarea) return;
       const pending = ['PENDING', 'BELUM LUNAS'].includes(order.status_bayar);
       title.textContent = `${pending ? 'Template WA Faktur' : 'Template WA Invoice'} — ${order.kode_urut}`;
+      await syncWaFakturTemplate();
       textarea.value = buildAdminWaTemplate(order);
       if (typeof dialog.showModal === 'function') dialog.showModal();
       else dialog.setAttribute('open', '');
       setTimeout(() => textarea.focus(), 50);
     }
+
+    function applyWhatsAppFormat(textarea, marker) {
+      if (!textarea) return;
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      const selected = textarea.value.slice(start, end);
+      const replacement = `${marker}${selected}${marker}`;
+      textarea.setRangeText(replacement, start, end, 'select');
+      if (selected) textarea.setSelectionRange(start + marker.length, end + marker.length);
+      else textarea.setSelectionRange(start + marker.length, start + marker.length);
+      textarea.focus();
+    }
+
+    document.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-wa-format]');
+      if (!button) return;
+      const textarea = button.closest('.wa-template-dialog')?.querySelector('#wa-template-text')
+        || button.closest('.settings-panel')?.querySelector('#wa-faktur-template-text');
+      applyWhatsAppFormat(textarea, button.dataset.waFormat === 'bold' ? '*' : '_');
+    });
 
     async function copyWaTemplateText() {
       const textarea = document.getElementById('wa-template-text');
@@ -3620,14 +3643,26 @@
       }
     }
 
+    async function syncWaFakturTemplate() {
+      try { waFakturTemplateConfig = await api('/api/wa-faktur-template'); }
+      catch (error) { console.warn('Gagal memuat template WA Faktur:', error); }
+      return waFakturTemplateConfig;
+    }
+
+    function getConfiguredConfirmationWa() {
+      const identity = loadAppIdentity();
+      const wa = String(identity.wa || '').trim();
+      return wa || '+62 857-2165-0006';
+    }
+
     function buildAdminWaTemplate(order) {
       const eventDate = order.event_date
         ? formatWibDate(order.event_date)
         : '-';
       const method = paymentMethods?.bank || {};
       const bankName = method.enabled ? String(method.name || 'BRI').trim() : 'BRI';
-      const accountNumber = method.enabled && method.account_number ? String(method.account_number).trim() : '1234-5678-9012-3456';
-      const accountName = method.enabled && method.account_name ? String(method.account_name).trim() : 'RMC ARENA';
+      const accountNumber = method.enabled && method.account_number ? String(method.account_number).trim() : '';
+      const accountName = method.enabled && method.account_name ? String(method.account_name).trim() : '';
       const classLines = (order.detail_items || []).map((item) => {
         const ownerNames = (item.slots || []).map((slot) => `${slot.nama_pemilik || '-'}${slot.keterangan ? ` (${slot.keterangan})` : ''}`).join(', ');
         const description = [item.kelas, item.gantangan ? `Gantangan ${item.gantangan}` : '', formatTicketClassMetadataText(item).join(', ')].filter(Boolean).join(' - ');
@@ -3635,21 +3670,25 @@
       });
       const rawStartTime = String(order.event_start || order.start_time || order.event_time || order.waktu_mulai || '').trim();
       const startTime = rawStartTime || '07.00 WIB';
-      return [
-        'Mohon Ijin', ['PENDING', 'BELUM LUNAS'].includes(order.status_bayar) ? 'SILAHKAN Dicek kembali FAKTUR' : 'SILAHKAN Dicek kembali INVOICE', '',
-        String(order.event_title || 'RMC ARENA').toUpperCase(), eventDate,
-        `LOKASI : ${order.event_location || order.location || 'RMC ARENA'}`,
-        `START JAM ${startTime}`, '', 'Rincian Kelas:',
-        ...(classLines.length ? classLines : ['-']),
-        `Total Keseluruhan: ${formatRupiah(order.total_bayar)}`, '',
-        'Silahkan transfer sesuai nominal yg tertera', 'Silahkan lakukan pembayaran',
-        `Via ${bankName} – ${accountNumber}`, `a/n ${accountName}`, '',
-        'Bukti transfer kirim ke nomor WA ini 0822-2123-4574',
-        'dan jika dalam 1 x 24 jam tidak konfirmasi/transfer maka  pesanan anda kami anggap Batal/Hangus.', '',
-        'Tiket yang sudah dibeli tidak dapat ditukar dan dikembalikan dengan alasan apapun', '',
-        'harap konfirmasi dahulu jika pembayaran melewati batas transfer',
-        'NO GANTANGAN DI KOCOK 1 SESI SEBELUM NAIK'
-      ].join('\n');
+      const confirmationWa = getConfiguredConfirmationWa();
+      const variables = {
+        '{EVENT}': String(order.event_title || 'RMC ARENA').toUpperCase(),
+        '{TANGGAL}': eventDate,
+        '{LOKASI}': order.event_location || order.location || 'RMC ARENA',
+        '{JAM}': startTime,
+        '{RINCIAN_KELAS}': classLines.length ? classLines.join('\n') : '-',
+        '{TOTAL}': formatRupiah(order.total_bayar),
+        '{BANK}': bankName,
+        '{NOMOR_REKENING}': accountNumber || '-',
+        '{A/N}': accountName || '-',
+        '{NOMOR_WA}': confirmationWa,
+        '{NAMA_PEMESAN}': order.nama_pemesan || '-',
+        '{NOMOR_URUT}': order.kode_urut || '-',
+        '{STATUS}': ['PENDING', 'BELUM LUNAS'].includes(order.status_bayar) ? 'FAKTUR' : 'INVOICE'
+      };
+      let template = waFakturTemplateConfig?.template;
+      if (!template) template = 'Mohon Ijin\nSILAHKAN Dicek kembali FAKTUR\n\n{EVENT}\n{TANGGAL}\nLOKASI : {LOKASI}\nSTART JAM {JAM}\n\nRincian Kelas:\n{RINCIAN_KELAS}\nTotal Keseluruhan: {TOTAL}\n\nSilahkan transfer sesuai nominal yg tertera\nSilahkan lakukan pembayaran\nVia {BANK} - {NOMOR_REKENING}\na/n {A/N}\n\nBukti transfer kirim ke nomor WA ini {NOMOR_WA}';
+      return Object.entries(variables).reduce((text, [key, value]) => text.split(key).join(value), template);
     }
 
     function getTicketClassMetadata(item) {
@@ -3680,9 +3719,9 @@
         return { name: 'Kasera Pay', number: '', accountName: 'RMC ARENA' };
       }
       if (bank.enabled) {
-        return { name: String(bank.name || 'BRI').trim(), number: String(bank.account_number || '').trim(), accountName: String(bank.account_name || 'RMC ARENA').trim() };
+        return { name: String(bank.name || 'BRI').trim(), number: String(bank.account_number || '').trim(), accountName: String(bank.account_name || '').trim() };
       }
-      return { name: 'BRI', number: '1234-5678-9012-3456', accountName: 'RMC ARENA' };
+      return { name: 'BRI', number: '', accountName: '' };
     }
 
     function printReceipt(order) {
@@ -3746,6 +3785,7 @@
       const printWindow = window.open('', '_blank');
       if (!printWindow) return showToast('Izinkan pop-up untuk mencetak faktur.', 'warning');
       const account = getConfiguredPaymentAccount(order);
+      const confirmationWa = getConfiguredConfirmationWa();
       const eventDate = order.event_date
         ? new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'long', year: 'numeric' }).format(parseLocalTimestamp(order.event_date) || new Date())
         : '-';
@@ -3754,7 +3794,7 @@
         const owners = (item.slots || []).map((slot) => slot.nama_pemilik || '-').join(', ');
         return `<tr><td>${escapeHtml(item.jenis_burung)} · ${escapeHtml(item.kelas)}<br><small>${escapeHtml(metadata || `Gantangan ${item.gantangan || '-'}`)}</small></td><td>${escapeHtml(owners || '-')}</td><td>${safeNumber(item.quantity)}</td><td>${formatRupiah(item.harga)}</td><td>${formatRupiah(item.subtotal)}</td></tr>`;
       }).join('');
-      printWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>FAKTUR PEMESANAN TIKET ${escapeHtml(order.kode_urut)}</title><style>body{font:13px Arial,sans-serif;color:#202020;margin:0;padding:24px}.sheet{max-width:760px;margin:auto;border:1px solid #aaa}.brand-head{background:#7d090d;color:#fff;padding:14px 18px;text-align:center;border-bottom:5px solid #d6b54a}.brand-head strong{display:block;font-size:24px}.brand-head small{display:block;color:#ffe6a1;font-weight:700}.ribbon{background:#b51217;color:#fff;text-align:center;padding:9px;font-size:19px;font-weight:900}.body{padding:18px}.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.info-box{border:1px solid #ddd;padding:8px}.info-box.full{grid-column:1/-1}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#8d0b10;color:#fff}.total{background:linear-gradient(90deg,#8d0b10,#d11b20);color:#fff;padding:12px;text-align:right;font-size:18px;font-weight:900}.pay-box{border:2px solid #c8a431;background:#fffdf3;padding:12px;margin:12px 0}.pay-box h3{margin:0 0 8px;color:#8d0b10}.pay-box p{margin:4px 0}.footer{background:#3e0809;color:#fff;text-align:center;padding:10px;font-weight:900}@media print{body{padding:0}.sheet{border:0}}</style></head><body><main class="sheet"><header class="brand-head"><strong>RMC ARENA</strong><small>LOMBA KICAU BURUNG</small></header><div class="ribbon">FAKTUR PEMESANAN TIKET</div><div class="body"><div class="info-grid"><div class="info-box full"><b>Event:</b> ${escapeHtml(order.event_title || '-')}</div><div class="info-box"><b>Tanggal Event:</b><br>${escapeHtml(eventDate)}</div><div class="info-box"><b>Lokasi:</b><br>${escapeHtml(order.event_location || order.location || '-')}</div><div class="info-box full"><b>No. Pendaftaran:</b> ${escapeHtml(order.kode_urut)}<br><b>Nama Peserta:</b> ${escapeHtml(order.nama_pemesan || '-')}<br><b>Alamat / SF / BC:</b> ${escapeHtml(order.afiliasi || '-')}</div></div><h3>Tiket Yang Dipesan</h3><table><thead><tr><th>Kelas / Deskripsi</th><th>Peserta</th><th>Jumlah</th><th>Harga</th><th>Subtotal</th></tr></thead><tbody>${rows}</tbody></table><div class="total">TOTAL: ${formatRupiah(order.total_bayar)}</div><section class="pay-box"><h3>Silahkan Lakukan Pembayaran</h3><p><b>Metode:</b> ${escapeHtml(order.metode_pembayaran === 'kasera' ? 'Kasera Pay' : `Transfer ${account.name}`)}</p>${account.number ? `<p><b>Nomor rekening:</b> ${escapeHtml(account.number)}</p><p><b>a/n:</b> ${escapeHtml(account.accountName)}</p>` : ''}<p><b>Konfirmasi bukti transfer:</b> WhatsApp 0822-2123-4574</p><p>Transfer sesuai nominal yang tertera dan konfirmasi bukti pembayaran melalui WhatsApp.</p><p>Pesanan yang tidak dikonfirmasi dalam 1 x 24 jam akan dianggap batal/hangus.</p><p>Tiket yang sudah dibeli tidak dapat ditukar atau dikembalikan dengan alasan apapun.</p><p>Harap konfirmasi terlebih dahulu jika pembayaran melewati batas transfer.</p></section></div><div class="footer">NO GANTANGAN DI KOCOK 1 SESI SEBELUM NAIK</div></main><script>window.onload=()=>window.print()<\/script></body></html>`);
+      printWindow.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>FAKTUR PEMESANAN TIKET ${escapeHtml(order.kode_urut)}</title><style>body{font:13px Arial,sans-serif;color:#202020;margin:0;padding:24px}.sheet{max-width:760px;margin:auto;border:1px solid #aaa}.brand-head{background:#7d090d;color:#fff;padding:14px 18px;text-align:center;border-bottom:5px solid #d6b54a}.brand-head strong{display:block;font-size:24px}.brand-head small{display:block;color:#ffe6a1;font-weight:700}.ribbon{background:#b51217;color:#fff;text-align:center;padding:9px;font-size:19px;font-weight:900}.body{padding:18px}.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.info-box{border:1px solid #ddd;padding:8px}.info-box.full{grid-column:1/-1}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#8d0b10;color:#fff}.total{background:linear-gradient(90deg,#8d0b10,#d11b20);color:#fff;padding:12px;text-align:right;font-size:18px;font-weight:900}.pay-box{border:2px solid #c8a431;background:#fffdf3;padding:12px;margin:12px 0}.pay-box h3{margin:0 0 8px;color:#8d0b10}.pay-box p{margin:7px 0}.pay-box .highlight-number{display:inline-block;margin-top:4px;padding:7px 12px;border:2px solid #c8a431;border-radius:8px;background:#fff4c7;color:#7d090d;font-size:20px;font-weight:900;line-height:1.2;letter-spacing:.2px}.footer{background:#3e0809;color:#fff;text-align:center;padding:10px;font-weight:900}@media print{body{padding:0}.sheet{border:0}}</style></head><body><main class="sheet"><header class="brand-head"><strong>RMC ARENA</strong><small>LOMBA KICAU BURUNG</small></header><div class="ribbon">FAKTUR PEMESANAN TIKET</div><div class="body"><div class="info-grid"><div class="info-box full"><b>Event:</b> ${escapeHtml(order.event_title || '-')}</div><div class="info-box"><b>Tanggal Event:</b><br>${escapeHtml(eventDate)}</div><div class="info-box"><b>Lokasi:</b><br>${escapeHtml(order.event_location || order.location || '-')}</div><div class="info-box full"><b>No. Pendaftaran:</b> ${escapeHtml(order.kode_urut)}<br><b>Nama Peserta:</b> ${escapeHtml(order.nama_pemesan || '-')}<br><b>Alamat / SF / BC:</b> ${escapeHtml(order.afiliasi || '-')}</div></div><h3>Tiket Yang Dipesan</h3><table><thead><tr><th>Kelas / Deskripsi</th><th>Peserta</th><th>Jumlah</th><th>Harga</th><th>Subtotal</th></tr></thead><tbody>${rows}</tbody></table><div class="total">TOTAL: ${formatRupiah(order.total_bayar)}</div><section class="pay-box"><h3>Silahkan Lakukan Pembayaran</h3><p><b>Metode:</b> ${escapeHtml(order.metode_pembayaran === 'kasera' ? 'Kasera Pay' : `Transfer ${account.name}`)}</p>${account.number ? `<p><b>Nomor rekening:</b><br><span class="highlight-number">${escapeHtml(account.number)}</span></p><p><b>a/n:</b> ${escapeHtml(account.accountName)}</p>` : ''}<p><b>Konfirmasi bukti transfer:</b><br><span class="highlight-number">WhatsApp ${escapeHtml(confirmationWa)}</span></p><p>Transfer sesuai nominal yang tertera dan konfirmasi bukti pembayaran melalui WhatsApp.</p><p>Pesanan yang tidak dikonfirmasi dalam 1 x 24 jam akan dianggap batal/hangus.</p><p>Tiket yang sudah dibeli tidak dapat ditukar atau dikembalikan dengan alasan apapun.</p><p>Harap konfirmasi terlebih dahulu jika pembayaran melewati batas transfer.</p></section></div><div class="footer">NO GANTANGAN DI KOCOK 1 SESI SEBELUM NAIK</div></main><script>window.onload=()=>window.print()<\/script></body></html>`);
       printWindow.document.close();
     }
 
@@ -4569,6 +4609,36 @@
       bindSettingsPanel(tab);
     }
 
+    async function renderWaFakturTemplateSettings() {
+      const target = document.getElementById('admin-settings-content');
+      if (!target) return;
+      let config = null;
+      try { config = await syncWaFakturTemplate(); }
+      catch (error) { showToast(error.message, 'error'); }
+      const template = config?.template || waFakturTemplateConfig?.template || '';
+      const defaultTemplate = config?.default_template || '';
+      target.innerHTML = `<section class="settings-panel"><h2>Template Teks Default WA Faktur</h2><div class="wa-template-toolbar" aria-label="Format teks WhatsApp"><button type="button" data-wa-format="bold" title="Bold"><i data-lucide="bold"></i></button><button type="button" data-wa-format="italic" title="Italic"><i data-lucide="italic"></i></button></div><div class="wa-template-variable-note">Variabel: {EVENT}, {TANGGAL}, {LOKASI}, {JAM}, {RINCIAN_KELAS}, {TOTAL}, {BANK}, {NOMOR_REKENING}, {A/N}, {NOMOR_WA}, {NAMA_PEMESAN}, {NOMOR_URUT}, {STATUS}</div><textarea id="wa-faktur-template-text" class="template-textarea" maxlength="10000">${escapeHtml(template)}</textarea><div class="wa-template-settings-actions"><button class="admin-primary-button" type="button" id="save-wa-faktur-template"><i data-lucide="save"></i>Simpan Template</button><button class="action-btn" type="button" id="reset-wa-faktur-template"><i data-lucide="rotate-ccw"></i>Reset ke bawaan</button></div></section>`;
+      if (window.lucide) lucide.createIcons();
+      document.getElementById('save-wa-faktur-template').addEventListener('click', async () => {
+        const value = document.getElementById('wa-faktur-template-text').value.trim();
+        if (!value) return showToast('Template teks WA Faktur tidak boleh kosong.', 'warning');
+        try {
+          waFakturTemplateConfig = await api('/api/admin/wa-faktur-template', { method: 'PUT', body: JSON.stringify({ template: value }) });
+          showToast('Template teks WA Faktur berhasil disimpan.', 'success');
+        } catch (error) { showToast(error.message, 'error'); }
+      });
+      document.getElementById('reset-wa-faktur-template').addEventListener('click', async () => {
+        try {
+          const response = await api('/api/wa-faktur-template');
+          const defaultValue = response?.default_template || defaultTemplate;
+          if (!defaultValue) throw new Error('Template bawaan tidak tersedia.');
+          waFakturTemplateConfig = await api('/api/admin/wa-faktur-template', { method: 'PUT', body: JSON.stringify({ template: defaultValue }) });
+          document.getElementById('wa-faktur-template-text').value = defaultValue;
+          showToast('Template dikembalikan ke bawaan.', 'success');
+        } catch (error) { showToast(error.message, 'error'); }
+      });
+    }
+
     async function renderPaymentSettings() {
       const target = document.getElementById('payment-settings-form');
       if (!target) return;
@@ -4591,7 +4661,7 @@
           }
           const payload = { qris: { enabled: document.getElementById('qris-enabled').checked, name: document.getElementById('qris-name').value, image: qrisImage }, bank: { enabled: document.getElementById('bank-enabled').checked, name: document.getElementById('bank-name').value, account_number: document.getElementById('bank-account-number').value, account_name: document.getElementById('bank-account-name').value }, gateway: { enabled: document.getElementById('gateway-enabled').checked, name: document.getElementById('gateway-name').value, url: document.getElementById('gateway-url').value } };
           payload.kasera = { enabled: document.getElementById('kasera-enabled').checked, api_key: document.getElementById('kasera-api-key').value, webhook_secret: document.getElementById('kasera-webhook-secret').value };
-          try { await api('/api/admin/payment-methods', { method: 'PUT', body: JSON.stringify(payload) }); showToast('Metode pembayaran berhasil disimpan.'); } catch (error) { showToast(error.message); }
+          try { paymentMethods = await api('/api/admin/payment-methods', { method: 'PUT', body: JSON.stringify(payload) }); showToast('Metode pembayaran berhasil disimpan.'); } catch (error) { showToast(error.message); }
         });
       } catch (error) {
         document.getElementById('payment-settings-loading').textContent = error.message;
@@ -4671,6 +4741,8 @@
     function bindSettingsPanel(tab) {
       if (tab === 'payment') {
         renderPaymentSettings();
+      } else if (tab === 'wa-template') {
+        renderWaFakturTemplateSettings();
       } else if (tab === 'whatsapp') {
         renderWhatsAppSettings();
       } else if (tab === 'orders') {
