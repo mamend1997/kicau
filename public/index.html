@@ -240,6 +240,8 @@
     #checkout-details h3{margin:2px 0 8px;font-size:14px;font-weight:700}
     #checkout-dialog{z-index:1000}.checkout-modal-footer{position:sticky;bottom:0;z-index:50!important;margin:0;padding:10px 14px max(10px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e8e3e1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px;pointer-events:auto!important}.checkout-modal-footer button{position:relative;z-index:51!important;pointer-events:auto!important}
     .checkout-modal-footer button{min-height:44px}
+    .wa-template-dialog{width:min(94vw,760px)}
+    .wa-template-dialog form{max-height:92dvh}.wa-template-dialog .dialog-field{margin:14px}.wa-template-dialog textarea{width:100%;min-height:min(58dvh,520px);resize:vertical;border:1px solid #c9c4c0;border-radius:8px;padding:12px;font:12px/1.55 Consolas,"Courier New",monospace}
     .checkout-ticket-class{margin:0 0 7px;border-radius:7px}
     .checkout-ticket-class-head{padding:8px 9px!important}.checkout-ticket-class-head strong{font-size:13px;font-weight:700}.checkout-ticket-class-head small{margin-top:2px;font-size:11px;font-weight:400;color:#777}
     .checkout-ticket-slots{gap:5px!important;padding:6px!important}.checkout-ticket-slot{grid-template-columns:58px minmax(0,1fr) auto!important;gap:7px!important;padding:7px!important}.checkout-slot-number{font-size:11px;font-weight:700}.checkout-slot-main{min-width:0}.checkout-slot-name{font-size:13px;font-weight:500;line-height:1.25}.checkout-slot-meta{margin-top:2px;color:#777;font-size:10px;font-weight:400;line-height:1.25}.checkout-slot-price{font-size:12px;font-weight:700!important}.checkout-slot-edit-button{min-height:32px;border:1px solid #dabfc1;border-radius:5px;background:#fff;color:#8e0b10;padding:0 8px;font-size:11px;font-weight:700}.checkout-slot-editor{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px;padding-top:6px;border-top:1px solid #eee}.checkout-slot-editor label{display:grid;gap:3px;color:#665d5f;font-size:10px;font-weight:500}.checkout-slot-editor input{width:100%;height:36px;border:1px solid #c9c4c0;border-radius:5px;padding:6px 8px;font-size:12px;font-weight:400}.checkout-slot-editor button{height:36px;border:0;border-radius:5px;background:#8e0b10;color:#fff;font-size:11px;font-weight:700}
@@ -840,6 +842,7 @@
     <section class="header-popover notification-popover" id="notification-dropdown" hidden><div class="notification-popover-head"><div class="popover-title">Notifikasi</div><div><button type="button" id="mark-notifications-read">Tandai semua dibaca</button><button type="button" id="clear-notifications">Bersihkan</button></div></div><div id="notification-list"></div></section>
     <dialog class="logout-dialog" id="logout-confirm-dialog"><div class="logout-dialog-content"><i data-lucide="log-out"></i><h2>Keluar dari akun?</h2><p>Sesi akan diakhiri di perangkat ini.</p><div><button id="cancel-logout" type="button">Batal</button><button id="confirm-logout" type="button">Keluar</button></div></div></dialog>
     <dialog class="confirm-action-dialog" id="confirm-action-dialog"><div class="confirm-action-content"><i data-lucide="triangle-alert"></i><h2 id="confirm-action-title">Konfirmasi</h2><p id="confirm-action-message"></p><div class="confirm-action-buttons"><button id="cancel-action-confirm" type="button">Batal</button><button id="accept-action-confirm" class="confirm-danger" type="button">Lanjutkan</button></div></div></dialog>
+    <dialog class="event-dialog wa-template-dialog" id="wa-template-dialog"><form id="wa-template-form"><div class="dialog-head"><div class="dialog-title" id="wa-template-title">Template WA Faktur</div><button class="dialog-close" id="close-wa-template-dialog" type="button" aria-label="Tutup"><i data-lucide="x"></i></button></div><label class="dialog-field"><span>Teks Template</span><textarea id="wa-template-text" maxlength="10000"></textarea></label><div class="dialog-actions"><button class="dialog-cancel" id="dismiss-wa-template" type="button">Tutup</button><button class="dialog-save" id="copy-wa-template" type="button">Salin</button></div></form></dialog>
     <dialog class="event-dialog" id="reject-payment-dialog"><form id="reject-payment-form"><div class="dialog-head"><div class="dialog-title">Tolak Pembayaran</div><button class="dialog-close" id="close-reject-payment-dialog" type="button" aria-label="Tutup"><i data-lucide="x"></i></button></div><p id="reject-payment-message"></p><label class="dialog-field"><span>Alasan Penolakan *</span><textarea id="reject-payment-reason" maxlength="1000" required placeholder="Jelaskan alasan pembayaran ditolak"></textarea></label><div class="auth-error" id="reject-payment-error" aria-live="polite"></div><div class="dialog-actions"><button class="dialog-cancel" id="dismiss-reject-payment" type="button">Batal</button><button class="dialog-save" type="submit">Tolak Pembayaran</button></div></form></dialog>
     <dialog class="event-dialog" id="cancel-order-dialog"><form id="cancel-order-form"><div class="dialog-head"><div class="dialog-title">Batalkan Transaksi</div><button class="dialog-close" id="close-cancel-order-dialog" type="button" aria-label="Tutup"><i data-lucide="x"></i></button></div><p id="cancel-order-message"></p><label class="dialog-field"><span>Catatan Pembatalan (opsional)</span><textarea id="cancel-order-note" maxlength="500" placeholder="Dibatalkan karena apa?"></textarea></label><div class="dialog-actions"><button class="dialog-cancel" id="dismiss-cancel-order" type="button">Kembali</button><button class="dialog-save" type="submit">Batalkan Transaksi</button></div></form></dialog>
     <dialog class="event-dialog" id="refund-request-dialog"><form id="refund-request-form"><div class="dialog-head"><div class="dialog-title">Ajukan Pengembalian</div><button class="dialog-close" id="close-refund-request-dialog" type="button" aria-label="Tutup"><i data-lucide="x"></i></button></div><div class="proof-review" id="refund-request-summary"></div><label class="dialog-field"><span>Catatan Pembatalan</span><textarea id="refund-cancellation-note" readonly></textarea></label><label class="dialog-field"><span>Rekening Pengembalian (opsional)</span><input id="refund-account" maxlength="240" placeholder="Bank, nomor rekening, dan nama pemilik"></label><label class="dialog-field"><span>Catatan Pengajuan (opsional)</span><textarea id="refund-note" maxlength="1000" placeholder="Informasi tambahan untuk panitia"></textarea></label><div class="dialog-actions"><button class="dialog-cancel" id="dismiss-refund-request" type="button">Batal</button><button class="dialog-save" type="submit">Kirim Pengajuan</button></div></form></dialog>
@@ -2656,7 +2659,30 @@
       });
       document.querySelectorAll('#checkout-details [data-slot-name], #checkout-details [data-slot-note]').forEach((input) => {
         input.addEventListener('input', () => {
-          if (!allSlotsToggle?.checked) return;
+          const card = input.closest('[data-slot-card]');
+          const classId = Number(card?.closest('[data-checkout-class]')?.dataset.checkoutClass);
+          const slotIndex = Number(card?.querySelector('[data-edit-slot]')?.dataset.slotIndex);
+          if (!allSlotsToggle?.checked) {
+            const slots = ticketSlots.get(classId) || [];
+            const slot = normalizeTicketSlot(slots[slotIndex], checkoutOwner?.name || '', checkoutOwner?.phone || '');
+            slot.nama_pemilik = card.querySelector('[data-slot-name]')?.value.trim() || '';
+            slot.nama = slot.nama_pemilik;
+            slot.keterangan = card.querySelector('[data-slot-note]')?.value.trim() || '';
+            slots[slotIndex] = slot;
+            ticketSlots.set(classId, slots);
+            const displayName = card.querySelector('.checkout-slot-name');
+            const displayMeta = card.querySelector('.checkout-slot-meta');
+            if (displayName) displayName.textContent = slot.nama_pemilik || '-';
+            if (displayMeta) displayMeta.textContent = slot.keterangan || 'Peserta tiket';
+            return;
+          }
+          const slots = ticketSlots.get(classId) || [];
+          const stateSlot = normalizeTicketSlot(slots[slotIndex], checkoutOwner?.name || '', checkoutOwner?.phone || '');
+          stateSlot.nama_pemilik = card.querySelector('[data-slot-name]')?.value.trim() || '';
+          stateSlot.nama = stateSlot.nama_pemilik;
+          stateSlot.keterangan = card.querySelector('[data-slot-note]')?.value.trim() || '';
+          slots[slotIndex] = stateSlot;
+          ticketSlots.set(classId, slots);
           allSlotsToggle.checked = false;
           checkoutUseForAllSlots = false;
         });
@@ -2753,6 +2779,10 @@
     });
     document.getElementById('close-checkout-dialog').addEventListener('click', () => closeCheckoutDialog(document.getElementById('checkout-dialog')));
     document.getElementById('cancel-checkout-button').addEventListener('click', () => closeCheckoutDialog(document.getElementById('checkout-dialog')));
+    document.getElementById('close-wa-template-dialog')?.addEventListener('click', () => document.getElementById('wa-template-dialog').close());
+    document.getElementById('dismiss-wa-template')?.addEventListener('click', () => document.getElementById('wa-template-dialog').close());
+    document.getElementById('copy-wa-template')?.addEventListener('click', copyWaTemplateText);
+    document.getElementById('wa-template-form')?.addEventListener('submit', (event) => event.preventDefault());
     document.getElementById('close-owner-dialog').addEventListener('click', () => document.getElementById('owner-dialog').close());
     document.getElementById('cancel-owner-dialog').addEventListener('click', () => document.getElementById('owner-dialog').close());
     document.getElementById('owner-form').addEventListener('submit', (event) => {
@@ -2780,10 +2810,15 @@
         const index = Number(card.querySelector('[data-edit-slot]')?.dataset.slotIndex);
         const nameInput = card.querySelector('[data-slot-name]');
         const noteInput = card.querySelector('[data-slot-note]');
-        const name = String(nameInput?.value || '').trim();
+        const useAllSlots = Boolean(document.getElementById('checkout-use-for-all-slots')?.checked);
+        const stateSlot = (ticketSlots.get(classId) || [])[index] || {};
+        const topName = String(document.getElementById('admin-checkout-name')?.value || '').trim();
+        const topAddress = String(document.getElementById('admin-checkout-affiliation')?.value || '').trim();
+        const name = useAllSlots ? (topName || String(stateSlot.nama_pemilik || stateSlot.nama || '').trim()) : String(nameInput?.value || stateSlot.nama_pemilik || stateSlot.nama || '').trim();
+        const address = useAllSlots ? topAddress : String(noteInput?.value || stateSlot.keterangan || '').trim();
         const slots = ticketSlots.get(classId) || [];
         const existingPhone = String(slots[index]?.nomor_wa || owner.phone || '').replace(/\D+/g, '');
-        slots[index] = normalizeTicketSlot({ ...slots[index], nama_pemilik: name, nomor_wa: existingPhone, keterangan: noteInput?.value || '' }, fallbackName, owner.phone);
+        slots[index] = normalizeTicketSlot({ ...slots[index], nama_pemilik: name, nama: name, nomor_wa: existingPhone, keterangan: address }, fallbackName, owner.phone);
         ticketSlots.set(classId, slots);
         const missingName = !name || name === '-';
         const invalid = missingName;
@@ -3252,7 +3287,7 @@
             : pendingDocument
               ? '<button class="action-btn" type="button" data-print-faktur>Cetak / Unduh Faktur (PNG & PDF)</button>'
               : '';
-          const waTemplateLabel = pendingDocument ? 'Salin Template WA Faktur' : 'Salin Template WA Invoice';
+          const waTemplateLabel = pendingDocument ? 'Template WA Faktur' : 'Template WA Invoice';
           const adminActions = currentUser.role === 'admin' ? `<div class="admin-status-actions">${documentAction}${order.metode_pembayaran === 'kasera' && order.status_bayar === 'PENDING' ? `<button class="action-btn" type="button" data-check-kasera>Cek Status Kasera</button>` : ''}${canConfirm ? `<button class="action-btn" type="button" data-copy-wa-template>${waTemplateLabel}</button><button class="action-btn" data-approve-payment>Konfirmasi</button><button class="action-btn danger" data-reject-payment>Tolak</button>` : ''}${canCancel ? `<button class="action-btn danger" type="button" data-cancel-order>Batalkan Transaksi</button>` : ''}<button class="action-btn danger" data-delete>Hapus</button></div>` : '';
           const adminOwnerQr = currentUser.role === 'admin' && paid && ownerNames.length ? `<div class="owner-qr-options"><span>Cetak QR per Pemilik</span>${ownerNames.map((name) => `<button type="button" class="action-btn" data-print-owner="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}</div>` : '';
           const refundStatus = order.refund_status || 'NONE';
@@ -3453,12 +3488,10 @@
           return;
         }
         if (event.target.closest('[data-copy-wa-template]')) {
-          const template = buildAdminWaTemplate(order);
-          try {
-            await navigator.clipboard.writeText(template);
-            showToast('Template teks WA berhasil disalin.', 'success');
-          } catch (error) {
-            showToast('Salinan gagal. Browser tidak mengizinkan akses clipboard.', 'error');
+          if (['PENDING', 'BELUM LUNAS'].includes(order.status_bayar)) {
+            openWaTemplateEditor(order);
+          } else {
+            openWaTemplateEditor(order);
           }
           return;
         }
@@ -3548,6 +3581,44 @@
         }
       } catch (error) { showToast(error.message); }
     });
+
+    function openWaTemplateEditor(order) {
+      const dialog = document.getElementById('wa-template-dialog');
+      const title = document.getElementById('wa-template-title');
+      const textarea = document.getElementById('wa-template-text');
+      if (!dialog || !title || !textarea) return;
+      const pending = ['PENDING', 'BELUM LUNAS'].includes(order.status_bayar);
+      title.textContent = `${pending ? 'Template WA Faktur' : 'Template WA Invoice'} — ${order.kode_urut}`;
+      textarea.value = buildAdminWaTemplate(order);
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+      setTimeout(() => textarea.focus(), 50);
+    }
+
+    async function copyWaTemplateText() {
+      const textarea = document.getElementById('wa-template-text');
+      if (!textarea) return;
+      const text = textarea.value;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          textarea.select();
+          if (!document.execCommand('copy')) throw new Error('copy-failed');
+          window.getSelection()?.removeAllRanges();
+        }
+        showToast('Template teks WA berhasil disalin.', 'success');
+      } catch (error) {
+        textarea.focus();
+        textarea.select();
+        try {
+          if (!document.execCommand('copy')) throw new Error('copy-failed');
+          showToast('Template teks WA berhasil disalin.', 'success');
+        } catch (fallbackError) {
+          showToast('Salinan gagal. Tekan Ctrl+C pada teks yang dipilih.', 'error');
+        }
+      }
+    }
 
     function buildAdminWaTemplate(order) {
       const eventDate = order.event_date
