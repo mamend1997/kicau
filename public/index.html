@@ -4585,10 +4585,12 @@
       return Number.isFinite(number) ? number : NaN;
     }
 
-    function normalizeImportHeader(value) {
+    function normalizeImportHeader(value) { return String(value ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '').trim(); }
+    /*
       return String(value ?? '').toLowerCase().normalize('NFD').replace(/[ -]*?$/g, '').replace(/[^a-z0-9]/g, '').trim();
     }
 
+    */
     function readImportValue(row, aliases) {
       for (const alias of aliases) {
         if (Object.prototype.hasOwnProperty.call(row, alias)) return row[alias];
