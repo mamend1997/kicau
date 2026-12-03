@@ -93,6 +93,7 @@ db.exec(`
 `);
 
 const eventColumns = db.prepare('PRAGMA table_info(events)').all();
+if (!eventColumns.some((column) => column.name === 'start_time')) db.exec("ALTER TABLE events ADD COLUMN start_time TEXT NOT NULL DEFAULT ''");
 if (!eventColumns.some((column) => column.name === 'is_archived')) db.exec('ALTER TABLE events ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0 CHECK (is_archived IN (0, 1))');
 if (!eventColumns.some((column) => column.name === 'max_tickets_per_order')) db.exec('ALTER TABLE events ADD COLUMN max_tickets_per_order INTEGER NOT NULL DEFAULT 99');
 if (!eventColumns.some((column) => column.name === 'hold_minutes')) db.exec('ALTER TABLE events ADD COLUMN hold_minutes INTEGER NOT NULL DEFAULT 1440');
@@ -1774,6 +1775,7 @@ app.post('/api/events', requireRole('admin'), (req, res) => {
   const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
   const eventDate = typeof req.body.event_date === 'string' ? req.body.event_date.trim() : '';
   const location = typeof req.body.location === 'string' ? req.body.location.trim() : '';
+  const startTime = typeof req.body.start_time === 'string' ? req.body.start_time.trim().slice(0, 40) : '';
   const bannerData = typeof req.body.banner_data === 'string' ? req.body.banner_data : '';
   const posterBrosurData = typeof req.body.poster_brosur_data === 'string' ? req.body.poster_brosur_data : '';
   const posterJadwalData = typeof req.body.poster_jadwal_data === 'string' ? req.body.poster_jadwal_data : '';
@@ -1829,9 +1831,9 @@ app.post('/api/events', requireRole('admin'), (req, res) => {
   try {
     const createEvent = db.transaction(() => {
       const eventResult = db.prepare(`
-        INSERT INTO events (title, event_date, location, is_active, is_archived, max_tickets_per_order, hold_minutes, banner_data, poster_brosur_data, poster_jadwal_data, catatan_event, supporting_images_data)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(title, eventDate, location, initialActive, isPastEvent ? 1 : 0, maxTickets, holdMinutes, bannerData, posterBrosurData, posterJadwalData, eventNote, JSON.stringify(supportingImages));
+        INSERT INTO events (title, event_date, location, start_time, is_active, is_archived, max_tickets_per_order, hold_minutes, banner_data, poster_brosur_data, poster_jadwal_data, catatan_event, supporting_images_data)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(title, eventDate, location, startTime, initialActive, isPastEvent ? 1 : 0, maxTickets, holdMinutes, bannerData, posterBrosurData, posterJadwalData, eventNote, JSON.stringify(supportingImages));
       const insertClass = db.prepare(`
         INSERT INTO kelas_lomba (event_id, no_urut, jenis_burung, kelas, harga, gantangan, kuota_total, kuota_tersisa, is_highlight, sesi, waktu, keterangan)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -1855,6 +1857,7 @@ app.post('/api/events/:id/duplicate', requireRole('admin'), (req, res) => {
   const title = typeof req.body.title === 'string' && req.body.title.trim() ? req.body.title.trim() : `${source.title} - Salinan`;
   const eventDate = typeof req.body.event_date === 'string' && req.body.event_date ? req.body.event_date : source.event_date;
   const location = typeof req.body.location === 'string' && req.body.location.trim() ? req.body.location.trim() : source.location;
+  const startTime = typeof req.body.start_time === 'string' ? req.body.start_time.trim().slice(0, 40) : (source.start_time || '');
   const bannerData = typeof req.body.banner_data === 'string' ? req.body.banner_data : (source.banner_data || '');
   const posterBrosurData = typeof req.body.poster_brosur_data === 'string' ? req.body.poster_brosur_data : (source.poster_brosur_data || '');
   const posterJadwalData = typeof req.body.poster_jadwal_data === 'string' ? req.body.poster_jadwal_data : (source.poster_jadwal_data || '');
@@ -1878,9 +1881,9 @@ app.post('/api/events/:id/duplicate', requireRole('admin'), (req, res) => {
   const duplicate = db.transaction(() => {
     const classes = db.prepare('SELECT * FROM kelas_lomba WHERE event_id = ? ORDER BY no_urut').all(sourceId);
     const result = db.prepare(`
-      INSERT INTO events (title, event_date, location, is_active, is_archived, max_tickets_per_order, hold_minutes, banner_data, poster_brosur_data, poster_jadwal_data, catatan_event, supporting_images_data)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(title, eventDate, location, duplicateStatus === 'ACTIVE' && !isPastEvent ? 1 : 0, isPastEvent ? 1 : 0, maxTickets, holdMinutes, bannerData, posterBrosurData, posterJadwalData, eventNote, JSON.stringify(supportingImages));
+      INSERT INTO events (title, event_date, location, start_time, is_active, is_archived, max_tickets_per_order, hold_minutes, banner_data, poster_brosur_data, poster_jadwal_data, catatan_event, supporting_images_data)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(title, eventDate, location, startTime, duplicateStatus === 'ACTIVE' && !isPastEvent ? 1 : 0, isPastEvent ? 1 : 0, maxTickets, holdMinutes, bannerData, posterBrosurData, posterJadwalData, eventNote, JSON.stringify(supportingImages));
     const insertClass = db.prepare(`
       INSERT INTO kelas_lomba (event_id, no_urut, jenis_burung, kelas, harga, gantangan, kuota_total, kuota_tersisa, is_highlight, sesi, waktu, keterangan)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -1911,6 +1914,7 @@ app.patch('/api/events/:id', requireRole('admin'), (req, res) => {
   if (bannerData && (!/^data:image\/webp;base64,/i.test(bannerData) || bannerData.length > 3_000_000)) return res.status(400).json({ error: 'Banner event tidak valid atau terlalu besar.' });
   const currentEvent = db.prepare('SELECT * FROM events WHERE id = ?').get(eventId);
   if (!currentEvent) return res.status(404).json({ error: 'Event tidak ditemukan.' });
+  const startTime = typeof req.body.start_time === 'string' ? req.body.start_time.trim().slice(0, 40) : (currentEvent.start_time || '');
   const eventStatus = req.body.status === undefined ? null : typeof req.body.status === 'string' ? req.body.status.trim().toUpperCase() : '';
   if (eventStatus !== null && !['ACTIVE', 'INACTIVE'].includes(eventStatus)) return res.status(400).json({ error: 'Status event tidak valid.' });
   const maxTickets = Number(req.body.max_tickets_per_order ?? currentEvent.max_tickets_per_order);
@@ -1967,13 +1971,13 @@ app.patch('/api/events/:id', requireRole('admin'), (req, res) => {
   }
   const before = { title: currentEvent.title, event_date: currentEvent.event_date, location: currentEvent.location, is_active: currentEvent.is_active, max_tickets_per_order: currentEvent.max_tickets_per_order, hold_minutes: currentEvent.hold_minutes };
   const updateEvent = db.transaction(() => {
-    db.prepare(`UPDATE events SET title = ?, event_date = ?, location = ?, max_tickets_per_order = ?, hold_minutes = ?,
+    db.prepare(`UPDATE events SET title = ?, event_date = ?, location = ?, start_time = ?, max_tickets_per_order = ?, hold_minutes = ?,
       banner_data = CASE WHEN ? IS NOT NULL THEN ? ELSE banner_data END,
       poster_brosur_data = CASE WHEN ? IS NOT NULL THEN ? ELSE poster_brosur_data END,
       poster_jadwal_data = CASE WHEN ? IS NOT NULL THEN ? ELSE poster_jadwal_data END,
       catatan_event = CASE WHEN ? IS NOT NULL THEN ? ELSE catatan_event END,
       supporting_images_data = CASE WHEN ? IS NOT NULL THEN ? ELSE supporting_images_data END
-      WHERE id = ?`).run(title, eventDate, location, maxTickets, holdMinutes,
+      WHERE id = ?`).run(title, eventDate, location, startTime, maxTickets, holdMinutes,
       bannerData, bannerData, posterBrosurData, posterBrosurData, posterJadwalData, posterJadwalData,
       eventNote, eventNote,
       supportingImages === null ? null : JSON.stringify(supportingImages), supportingImages === null ? null : JSON.stringify(supportingImages), eventId);
@@ -1993,7 +1997,7 @@ app.patch('/api/events/:id', requireRole('admin'), (req, res) => {
         }
       }
     }
-    const after = { title, event_date: eventDate, location, is_active: eventStatus === null ? currentEvent.is_active : eventStatus === 'ACTIVE' ? 1 : 0, max_tickets_per_order: maxTickets, hold_minutes: holdMinutes };
+    const after = { title, event_date: eventDate, location, start_time: startTime, is_active: eventStatus === null ? currentEvent.is_active : eventStatus === 'ACTIVE' ? 1 : 0, max_tickets_per_order: maxTickets, hold_minutes: holdMinutes };
     writeAudit(req, 'event', eventId, 'EVENT_UPDATED', { before, after, class_count: classRows === undefined ? undefined : normalizedClasses.length });
   });
   updateEvent();
@@ -2206,9 +2210,9 @@ app.get('/api/pesanan', requireAuth, (req, res) => {
 
   const rows = req.user.role === 'admin'
     ? (eventId
-      ? db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date, e.location AS event_location, e.catatan_event AS event_notes, e.banner_data AS event_banner_data FROM pesanan p LEFT JOIN events e ON e.id = p.event_id WHERE p.event_id = ? ORDER BY p.id DESC').all(eventId)
-      : db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date, e.location AS event_location, e.catatan_event AS event_notes, e.banner_data AS event_banner_data FROM pesanan p LEFT JOIN events e ON e.id = p.event_id ORDER BY p.id DESC').all())
-    : db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date, e.location AS event_location, e.catatan_event AS event_notes, e.banner_data AS event_banner_data FROM pesanan p LEFT JOIN events e ON e.id = p.event_id WHERE p.user_id = ? ORDER BY p.id DESC').all(req.user.id);
+      ? db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date, e.location AS event_location, e.start_time AS event_start, e.catatan_event AS event_notes, e.banner_data AS event_banner_data FROM pesanan p LEFT JOIN events e ON e.id = p.event_id WHERE p.event_id = ? ORDER BY p.id DESC').all(eventId)
+      : db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date, e.location AS event_location, e.start_time AS event_start, e.catatan_event AS event_notes, e.banner_data AS event_banner_data FROM pesanan p LEFT JOIN events e ON e.id = p.event_id ORDER BY p.id DESC').all())
+    : db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date, e.location AS event_location, e.start_time AS event_start, e.catatan_event AS event_notes, e.banner_data AS event_banner_data FROM pesanan p LEFT JOIN events e ON e.id = p.event_id WHERE p.user_id = ? ORDER BY p.id DESC').all(req.user.id);
 
   const masterClassMetadata = db.prepare('SELECT sesi, waktu, keterangan FROM kelas_lomba WHERE id = ? AND event_id = ?');
   const resolveMetadata = (...values) => {

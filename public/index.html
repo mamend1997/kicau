@@ -918,7 +918,7 @@
           <div class="admin-page-heading"><div><h1>Tambah Event</h1><p>Isi informasi kegiatan dan daftar kelas beserta kuotanya.</p></div><button class="admin-text-button" type="button" data-back-events><i data-lucide="arrow-left"></i>Kembali ke Event</button></div>
           <form id="new-event-page-form">
             <label id="event-page-status-field" hidden><span>Status Event</span><select name="status"><option value="ACTIVE">Aktif</option><option value="INACTIVE">Belum aktif</option></select></label>
-            <section class="content-panel admin-event-details-form"><h2>Informasi Kegiatan</h2><label><span>Nama Kegiatan</span><input name="title" maxlength="140" required></label><div class="event-input-grid"><label><span>Tanggal Pelaksanaan</span><input name="event_date" type="date" required></label><label><span>Lokasi Kegiatan</span><input name="location" maxlength="220" required></label></div><label class="event-full-field"><span>Catatan Event / Info Jadwal (opsional)</span><textarea name="catatan_event" maxlength="2000" placeholder="Contoh: istirahat 12.00-13.00, pendaftaran ulang pukul 08.00, aturan lomba..."></textarea></label><label class="event-banner-field"><span>Upload Banner Event</span><input id="event-page-banner-input" type="file" accept="image/jpeg,image/png,image/webp"></label><div class="event-banner-preview"><img id="event-page-banner-preview" alt="Pratinjau banner event" hidden></div><div class="event-supporting-section"><div class="event-supporting-head"><h3>Upload Gambar Pendukung</h3><button type="button" class="admin-primary-button" id="event-page-add-supporting"><i data-lucide="plus"></i>Tambah Gambar</button></div><div class="event-supporting-grid" id="event-page-supporting-grid"></div></div></section>
+            <section class="content-panel admin-event-details-form"><h2>Informasi Kegiatan</h2><label><span>Nama Kegiatan</span><input name="title" maxlength="140" required></label><div class="event-input-grid"><label><span>Tanggal Pelaksanaan</span><input name="event_date" type="date" required></label><label><span>Jam Mulai</span><input name="start_time" maxlength="40" placeholder="Contoh: 07.00 WIB"></label><label><span>Lokasi Kegiatan</span><input name="location" maxlength="220" required></label></div><label class="event-full-field"><span>Catatan Event / Info Jadwal (opsional)</span><textarea name="catatan_event" maxlength="2000" placeholder="Contoh: istirahat 12.00-13.00, pendaftaran ulang pukul 08.00, aturan lomba..."></textarea></label><label class="event-banner-field"><span>Upload Banner Event</span><input id="event-page-banner-input" type="file" accept="image/jpeg,image/png,image/webp"></label><div class="event-banner-preview"><img id="event-page-banner-preview" alt="Pratinjau banner event" hidden></div><div class="event-supporting-section"><div class="event-supporting-head"><h3>Upload Gambar Pendukung</h3><button type="button" class="admin-primary-button" id="event-page-add-supporting"><i data-lucide="plus"></i>Tambah Gambar</button></div><div class="event-supporting-grid" id="event-page-supporting-grid"></div></div></section>
             <section class="content-panel admin-event-classes-form"><div class="event-classes-head"><h2>Daftar Kelas dan Kuota</h2><button class="admin-primary-button" id="event-page-add-class" type="button"><i data-lucide="plus"></i>Tambah Kelas</button></div><div id="event-page-class-rows"></div><p class="master-data-hint" id="event-master-data-hint" hidden><span>Tambahkan pilihan terlebih dahulu di menu Master Data.</span><button class="admin-text-button" data-go-master-data type="button">Buka Master Data</button></p></section>
             <div class="event-page-actions"><button class="admin-primary-button" type="submit"><i data-lucide="save"></i>Simpan Event</button></div>
           </form>
@@ -984,6 +984,7 @@
     <dialog class="event-dialog" id="owner-dialog"><form id="owner-form"><div class="dialog-head"><div class="dialog-title">Data Pemilik Tiket</div><button class="dialog-close" id="close-owner-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div class="checkout-owner-grid"><label><span>Nama</span><input id="owner-name" maxlength="120" required></label><label><span>Nomor WA (opsional)</span><input id="owner-phone" inputmode="numeric" maxlength="30"></label><label><span>Alamat (opsional)</span><textarea id="owner-address" maxlength="240"></textarea></label></div><div class="dialog-actions"><button class="dialog-cancel" id="cancel-owner-dialog" type="button">Batal</button><button class="dialog-save" type="submit">Simpan Pemilik</button></div></form></dialog>
     <dialog class="checkout-dialog" id="proof-dialog"><form id="proof-payment-form"><div class="dialog-head"><div class="dialog-title">Upload Bukti Transfer</div><button class="dialog-close" id="close-proof-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div id="proof-payment-detail"></div><label class="dialog-field"><span>Catatan (opsional)</span><textarea id="proof-payment-note" maxlength="2000"></textarea></label><label class="dialog-field"><span>Bukti transfer</span><input id="proof-payment-file" type="file" accept="image/jpeg,image/png,image/webp" required></label><div class="dialog-actions proof-dialog-actions"><button class="dialog-cancel" id="proof-cancel-order" type="button">Batalkan Transaksi</button><button class="dialog-save" type="submit">Kirim Bukti Transfer</button></div></form></dialog>
     <dialog class="checkout-dialog" id="pending-dialog"><form><div class="dialog-head"><div class="dialog-title">Menunggu Konfirmasi</div><button class="dialog-close" id="close-pending-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div class="pending-status-content"><i data-lucide="clock-3"></i><h2>Pembayaran Sedang Diproses</h2><div id="pending-order-message">Pesanan menunggu konfirmasi manual oleh panitia.</div></div><div class="dialog-actions"><button class="dialog-save" id="pending-open-history" type="button">Lihat Riwayat</button></div></form></dialog>
+    <dialog class="checkout-dialog" id="admin-faktur-summary-dialog"><form><div class="dialog-head"><div class="dialog-title">Pesanan Berhasil Dibuat</div><button class="dialog-close" id="close-admin-faktur-summary" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div><div id="admin-faktur-summary-detail" class="pending-status-content"></div><div class="dialog-actions" style="display:grid;grid-template-columns:1fr;gap:8px"><button class="dialog-save" id="admin-summary-print" type="button">Cetak / Unduh Faktur</button><button class="dialog-save" id="admin-summary-wa-template" type="button">Template WA Faktur</button><button class="dialog-cancel" id="admin-summary-back" type="button">Kembali</button></div></form></dialog>
     <dialog class="event-dialog" id="event-dialog">
       <form id="event-form">
         <div class="dialog-head"><div class="dialog-title">Tambah Event</div><button class="dialog-close" id="close-event-dialog" type="button" aria-label="Tutup"><i data-lucide="x" style="width:18px"></i></button></div>
@@ -1736,6 +1737,7 @@
         form.elements.title.value = eventItem.title;
         form.elements.event_date.value = eventItem.event_date;
         form.elements.location.value = eventItem.location;
+        form.elements.start_time.value = eventItem.start_time || '';
         form.elements.status.value = eventItem.is_active ? 'ACTIVE' : 'INACTIVE';
         form.elements.status.querySelector('[value="ACTIVE"]').disabled = Boolean(eventItem.is_archived) || eventItem.event_date < localDateString();
         pendingEventBanner = eventItem.banner_data || '';
@@ -1937,7 +1939,7 @@
       });
       submit.disabled = true;
       try {
-        const eventDetails = { title: formData.get('title').trim(), event_date: formData.get('event_date'), location: formData.get('location').trim(), status: form.elements.status.value, banner_data: pendingEventBanner, poster_brosur_data: pendingSupportingImages[0] || '', poster_jadwal_data: pendingSupportingImages[1] || '', supporting_images_data: pendingSupportingImages, catatan_event: formData.get('catatan_event')?.trim() || '', classes: eventClasses };
+        const eventDetails = { title: formData.get('title').trim(), event_date: formData.get('event_date'), start_time: formData.get('start_time')?.trim() || '', location: formData.get('location').trim(), status: form.elements.status.value, banner_data: pendingEventBanner, poster_brosur_data: pendingSupportingImages[0] || '', poster_jadwal_data: pendingSupportingImages[1] || '', supporting_images_data: pendingSupportingImages, catatan_event: formData.get('catatan_event')?.trim() || '', classes: eventClasses };
         const result = eventFormMode === 'edit'
           ? await api(`/api/events/${eventFormEventId}`, { method: 'PATCH', body: JSON.stringify(eventDetails) })
           : await api('/api/events', { method: 'POST', body: JSON.stringify(eventDetails) });
@@ -2894,6 +2896,10 @@
           if (gatewayUrl) window.open(gatewayUrl, '_blank', 'noopener');
           document.getElementById('pending-order-message').textContent = `Pesanan ${order.kode_urut} dibuat melalui ${paymentMethods.gateway.name || 'Kasera'} dan menunggu konfirmasi.`;
           document.getElementById('pending-dialog').showModal();
+        } else if (currentUser.role === 'admin' && payment.value === 'bank') {
+          document.getElementById('admin-faktur-summary-detail').innerHTML = `<h2>Pesanan berhasil dibuat</h2><p><b>Kode pesanan:</b> ${escapeHtml(order.kode_urut)}</p><p><b>Total:</b> ${formatRupiah(order.total_bayar)}</p><p><b>Rekening tujuan:</b><br>${escapeHtml(formatBankName(paymentMethods.bank.name, 'BRI'))}<br><strong>${escapeHtml(paymentMethods.bank.account_number)}</strong><br>a/n ${escapeHtml(paymentMethods.bank.account_name)}</p>`;
+          document.getElementById('admin-faktur-summary-dialog').dataset.orderId = String(order.id);
+          document.getElementById('admin-faktur-summary-dialog').showModal();
         } else {
           document.getElementById('proof-payment-detail').innerHTML = payment.value === 'qris'
             ? `${paymentMethods.qris.image ? `<img src="${paymentMethods.qris.image}" alt="QRIS" style="display:block;width:min(280px,100%);margin:0 auto 12px">` : ''}<p>Pesanan <strong>${escapeHtml(order.kode_urut)}</strong> · Total <strong>${formatRupiah(order.total_bayar)}</strong></p>`
@@ -2982,6 +2988,32 @@
     });
     document.getElementById('close-pending-dialog').addEventListener('click', () => document.getElementById('pending-dialog').close());
     document.getElementById('pending-open-history').addEventListener('click', () => { document.getElementById('pending-dialog').close(); activateView('history'); });
+    async function getAdminSummaryOrder() {
+      const dialog = document.getElementById('admin-faktur-summary-dialog');
+      const orderId = Number(dialog?.dataset.orderId || 0);
+      if (!orderId) return null;
+      const orders = await api('/api/pesanan');
+      return orders.find((item) => Number(item.id) === orderId) || null;
+    }
+    document.getElementById('close-admin-faktur-summary')?.addEventListener('click', () => document.getElementById('admin-faktur-summary-dialog').close());
+    document.getElementById('admin-summary-print')?.addEventListener('click', async () => {
+      try {
+        const order = await getAdminSummaryOrder();
+        if (!order) throw new Error('Pesanan faktur tidak ditemukan.');
+        printFaktur(order);
+      } catch (error) { showToast(error.message, 'error'); }
+    });
+    document.getElementById('admin-summary-wa-template')?.addEventListener('click', async () => {
+      try {
+        const order = await getAdminSummaryOrder();
+        if (!order) throw new Error('Pesanan faktur tidak ditemukan.');
+        openWaTemplateEditor(order);
+      } catch (error) { showToast(error.message, 'error'); }
+    });
+    document.getElementById('admin-summary-back')?.addEventListener('click', () => {
+      document.getElementById('admin-faktur-summary-dialog').close();
+      activateView('order');
+    });
 
     function normalizeRecapDate(value) {
       if (!value) return '';
