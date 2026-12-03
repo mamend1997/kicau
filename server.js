@@ -523,10 +523,15 @@ function safeKaseraPaymentData(data) {
 app.post('/api/kasera/webhook', (req, res) => {
   const secret = readPaymentMethods().kasera?.webhook_secret;
   const rawBody = req.rawBody;
-  if (!secret || !Buffer.isBuffer(rawBody)) return res.status(503).json({ error: 'Webhook Kasera belum dikonfigurasi.' });
+  if (!secret) return res.status(200).json({ received: true, ignored: true, reason: 'webhook_secret_not_configured' });
+  if (!Buffer.isBuffer(rawBody)) return res.status(400).json({ error: 'Raw body webhook tidak tersedia.' });
   const signature = String(req.get('Kasera-Signature-V1') || req.get('Kasera-Signature') || '').trim().replace(/^(sha256|v1)=/i, '');
   const expected = crypto.createHmac('sha256', secret).update(rawBody).digest();
-  const received = /^[a-f\d]{64}$/i.test(signature) ? Buffer.from(signature, 'hex') : Buffer.alloc(0);
+  let received = /^[a-f\d]{64}$/i.test(signature) ? Buffer.from(signature, 'hex') : Buffer.alloc(0);
+  if (received.length !== expected.length && /^[A-Za-z\d+/]+={0,2}$/.test(signature)) {
+    const base64Digest = Buffer.from(signature, 'base64');
+    if (base64Digest.length === expected.length && base64Digest.toString('base64').replace(/=+$/, '') === signature.replace(/=+$/, '')) received = base64Digest;
+  }
   if (received.length !== expected.length || !crypto.timingSafeEqual(received, expected)) {
     return res.status(401).json({ error: 'Signature webhook tidak valid.' });
   }
@@ -537,7 +542,9 @@ app.post('/api/kasera/webhook', (req, res) => {
   const eventId = String(req.get('Kasera-Event-Id') || payload?.id || payload?.event_id || crypto.createHash('sha256').update(rawBody).digest('hex')).slice(0, 200);
   const transactionId = String(eventData?.transaction_id || eventData?.id || eventData?.transaction?.id || '');
   const payreqId = String(eventData?.payreq_id || eventData?.payment_request_id || eventData?.transaction?.payreq_id || '');
-  const orderCode = String(eventData?.metadata?.order_code || eventData?.metadata?.kode_pesanan || eventData?.order_code || eventData?.reference || '');
+  const description = String(eventData?.description || eventData?.transaction?.description || '');
+  const descriptionOrderCode = description.match(/^Pesanan\s+(.+)$/i)?.[1]?.trim() || '';
+  const orderCode = String(eventData?.metadata?.order_code || eventData?.metadata?.kode_pesanan || eventData?.order_code || eventData?.reference || descriptionOrderCode);
   const orderId = Number(eventData?.metadata?.order_id || eventData?.order_id || 0);
   const amountValue = eventData?.amount ?? eventData?.total_amount ?? eventData?.transaction?.amount ?? eventData?.payment?.amount;
 
@@ -1993,19 +2000,17 @@ function describeKaseraError(responseBody, responseText) {
 async function createKaseraTransaction(order) {
   const kasera = readPaymentMethods().kasera;
   const amount = Number(order.total_bayar);
-  const orderId = Number(order.id);
   const orderCode = typeof order.kode_urut === 'string' ? order.kode_urut.trim() : '';
   const description = orderCode ? `Pesanan ${orderCode}` : '';
   if (!Number.isInteger(amount) || amount <= 0) throw new Error('Nominal transaksi Kasera harus berupa angka bulat positif.');
-  if (!Number.isSafeInteger(orderId) || orderId <= 0 || !orderCode || !description.trim()) {
-    throw new Error('ID, kode, dan deskripsi pesanan wajib valid sebelum dikirim ke Kasera.');
+  if (!orderCode || !description.trim()) {
+    throw new Error('Kode dan deskripsi pesanan wajib valid sebelum dikirim ke Kasera.');
   }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 20000);
   const payload = {
     amount,
-    description,
-    metadata: { order_id: orderId, order_code: orderCode }
+    description
   };
   const payloadJson = JSON.stringify(payload);
   const payloadFingerprint = crypto.createHash('sha256').update(payloadJson).digest('hex').slice(0, 24);
