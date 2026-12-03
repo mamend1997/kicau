@@ -22,6 +22,8 @@ console.log(`SQLite database: ${databasePath}`);
 
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
+db.pragma('busy_timeout = 5000');
+db.pragma('synchronous = NORMAL');
 db.exec(`
   CREATE TABLE IF NOT EXISTS kelas_lomba (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1852,11 +1854,12 @@ app.post('/api/events', requireRole('admin'), (req, res) => {
       `);
       normalizedClasses.forEach((item, index) => insertClass.run(eventResult.lastInsertRowid, index + 1, item.bird, item.className, item.price, item.gantangan, item.quota, item.quota, item.highlight, item.sesi, item.waktu, item.keterangan));
       const insertMasterData = db.prepare('INSERT OR IGNORE INTO master_data (category, name) VALUES (?, ?)');
-      for (const item of normalizedClasses) {
-        insertMasterData.run('bird', item.bird);
-        insertMasterData.run('class', item.className);
-        insertMasterData.run('gantangan', item.gantangan);
-      }
+      const masterValues = {
+        bird: [...new Set(normalizedClasses.map((item) => item.bird))],
+        class: [...new Set(normalizedClasses.map((item) => item.className))],
+        gantangan: [...new Set(normalizedClasses.map((item) => item.gantangan))]
+      };
+      for (const [category, names] of Object.entries(masterValues)) for (const name of names) insertMasterData.run(category, name);
       const created = db.prepare('SELECT * FROM events WHERE id = ?').get(eventResult.lastInsertRowid);
       writeAudit(req, 'event', created.id, 'EVENT_CREATED', { title, class_count: normalizedClasses.length, max_tickets_per_order: maxTickets, hold_minutes: holdMinutes });
       return created;
@@ -2015,11 +2018,12 @@ app.patch('/api/events/:id', requireRole('admin'), (req, res) => {
         }
       }
       const insertMasterData = db.prepare('INSERT OR IGNORE INTO master_data (category, name) VALUES (?, ?)');
-      for (const item of normalizedClasses) {
-        insertMasterData.run('bird', item.bird);
-        insertMasterData.run('class', item.className);
-        insertMasterData.run('gantangan', item.gantangan);
-      }
+      const masterValues = {
+        bird: [...new Set(normalizedClasses.map((item) => item.bird))],
+        class: [...new Set(normalizedClasses.map((item) => item.className))],
+        gantangan: [...new Set(normalizedClasses.map((item) => item.gantangan))]
+      };
+      for (const [category, names] of Object.entries(masterValues)) for (const name of names) insertMasterData.run(category, name);
     }
     const after = { title, event_date: eventDate, location, start_time: startTime, is_active: eventStatus === null ? currentEvent.is_active : eventStatus === 'ACTIVE' ? 1 : 0, max_tickets_per_order: maxTickets, hold_minutes: holdMinutes };
     writeAudit(req, 'event', eventId, 'EVENT_UPDATED', { before, after, class_count: classRows === undefined ? undefined : normalizedClasses.length });

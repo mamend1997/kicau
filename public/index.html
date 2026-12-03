@@ -1132,6 +1132,7 @@
     let orderProofCountdownTimer = null;
     let kaseraCountdownTimer = null;
     let kaseraAutoSyncInProgress = false;
+    let selectedCheckoutPayment = '';
     let lastKaseraFocusSyncAt = 0;
     let refreshingExpiredProofOrders = false;
     const authStorageKey = 'rmc_auth_session';
@@ -2031,9 +2032,32 @@
         const result = eventFormMode === 'edit'
           ? await api(`/api/events/${eventFormEventId}`, { method: 'PATCH', body: JSON.stringify(eventDetails) })
           : await api('/api/events', { method: 'POST', body: JSON.stringify(eventDetails) });
-        await fetchMasterData();
-        await loadActiveEventData();
-        await Promise.all([loadAdminEvents(), loadAdminDashboard()]);
+        for (const category of ['bird', 'class', 'gantangan']) {
+          const names = eventClasses.map((row) => category === 'bird' ? row.jenis_burung : category === 'class' ? row.kelas : row.gantangan).filter(Boolean);
+          const existing = masterData[category] || [];
+          const knownNames = new Set(existing.map((item) => item.name));
+          names.forEach((name) => {
+            if (!knownNames.has(name)) {
+              existing.push({ id: Number.MIN_SAFE_INTEGER + existing.length, name, category });
+              knownNames.add(name);
+            }
+          });
+          masterData[category] = existing;
+        }
+        renderEventPageMasterDatalists();
+        activeEvent = result;
+        classes = (result?.classes || result?.detail || eventClasses).map((item, index) => ({
+          id: item.id || 0,
+          no_urut: index + 1,
+          jenis_burung: item.jenis_burung || item.bird || '',
+          kelas: item.kelas || item.className || '',
+          gantangan: item.gantangan || '',
+          harga: item.harga || item.price || 0,
+          kuota_total: item.kuota || item.kuota_total || 0,
+          kuota_tersisa: item.kuota || item.kuota_tersisa || 0
+        }));
+        renderClasses();
+        await loadAdminDashboard().catch(() => {});
         activateView('order');
         showToast(eventFormMode === 'edit' ? 'Event berhasil diperbarui.' : `Event aktif: ${result.title}`);
       } catch (error) { showToast(error.message); }
@@ -2666,7 +2690,18 @@
       navigateCheckoutEvent(distance < 0 ? 1 : -1);
     });
 
-    async function loadPaymentMethods() {
+    async function loadPaymentMethods({ force = false } = {}) {
+      if (!paymentMethods) {
+        try { paymentMethods = JSON.parse(localStorage.getItem('rmc_payment_methods_cache') || 'null'); } catch (error) {}
+      }
+      if (!force && paymentMethods) {
+        api('/api/payment-methods').then((methods) => {
+          paymentMethods = methods;
+          try { localStorage.setItem('rmc_payment_methods_cache', JSON.stringify(methods)); } catch (error) {}
+          if (document.getElementById('checkout-dialog')?.open) renderCheckoutPaymentOptions();
+        }).catch(() => {});
+        return paymentMethods;
+      }
       try {
         paymentMethods = await api('/api/payment-methods');
         try { localStorage.setItem('rmc_payment_methods_cache', JSON.stringify(paymentMethods)); } catch (error) {}
@@ -2685,6 +2720,23 @@
       setTimeout(() => { dialog.classList.remove('is-closing'); dialog.close(); }, 180);
     }
 
+    function renderCheckoutPaymentOptions() {
+      const container = document.getElementById('checkout-payment-options');
+      if (!container) return;
+      const enabledOptions = [];
+      const isAdminCheckout = currentUser?.role === 'admin';
+      if (paymentMethods?.qris?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="qris" ${selectedCheckoutPayment === 'qris' ? 'checked' : ''}><div><strong>QRIS${paymentMethods.qris.name ? ` - ${escapeHtml(paymentMethods.qris.name)}` : ''}</strong>${paymentMethods.qris.image ? `<img src="${paymentMethods.qris.image}" alt="QRIS" style="display:block;max-width:220px;max-height:220px;margin-top:8px">` : ''}</div></label>`);
+      if (paymentMethods?.bank?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="bank" ${selectedCheckoutPayment === 'bank' ? 'checked' : ''}><div><strong>${escapeHtml(formatBankName(paymentMethods.bank.name, 'BRI'))}</strong><div class="checkout-bank-copy"><small style="display:block;color:#777"><span data-bank-account>${escapeHtml(paymentMethods.bank.account_number)}</span> - ${escapeHtml(paymentMethods.bank.account_name)}</small><button class="checkout-copy-account" type="button" data-copy-bank="${escapeHtml(paymentMethods.bank.account_number)}">Salin rekening</button></div></div></label>`);
+      if (isAdminCheckout) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="cash" ${selectedCheckoutPayment === 'cash' ? 'checked' : ''}><div><strong>Cash (Tunai)</strong><small style="display:block;color:#777">Pembayaran lunas langsung</small></div></label>`);
+      if (paymentMethods?.gateway?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="gateway" ${selectedCheckoutPayment === 'gateway' ? 'checked' : ''}><div><strong>${escapeHtml(paymentMethods.gateway.name || 'Kasera')}</strong><small style="display:block;color:#777">Payment gateway</small></div></label>`);
+      if (paymentMethods?.kasera?.enabled && paymentMethods.kasera.has_api_key) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="kasera" ${selectedCheckoutPayment === 'kasera' ? 'checked' : ''}><div><strong>Kasera Pay</strong><small style="display:block;color:#777">Pembayaran otomatis dan terverifikasi</small></div></label>`);
+      enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="bayar-nanti" ${selectedCheckoutPayment === 'bayar-nanti' ? 'checked' : ''}><div><strong>Bayar Nanti</strong><small style="display:block;color:#777">Pembayaran di lokasi / hari H (transfer atau cash)</small></div></label>`);
+      container.innerHTML = enabledOptions.join('');
+      container.querySelectorAll('input[name="checkout-payment"]').forEach((radio) => {
+        radio.addEventListener('change', () => { selectedCheckoutPayment = radio.value; });
+      });
+    }
+
     function renderCheckoutDetails() {
       const selected = classes.filter((item) => Number(selectedQuantities.get(item.id) || 0) > 0);
       const total = selected.reduce((sum, item) => {
@@ -2696,12 +2748,12 @@
       const activeOwner = checkoutOwner || { name: isAdminCheckout ? '' : (document.getElementById('customer-name')?.value.trim() || currentUser?.display_name || ''), phone: isAdminCheckout ? '' : (currentUser?.no_wa || ''), address: '' };
       const enabledOptions = [];
       const adminOwnerFields = isAdminCheckout ? `<div class="admin-checkout-owner-fields"><label>Nama<input id="admin-checkout-name" type="text" maxlength="120" value="${escapeHtml(activeOwner.name || '')}"></label><label>Alamat / SF / BC<input id="admin-checkout-affiliation" type="text" maxlength="160" value="${escapeHtml(activeOwner.address || '')}"></label><label class="admin-checkout-all-slots"><input id="checkout-use-for-all-slots" type="checkbox" role="switch" aria-label="Pakai untuk semua slot" aria-checked="${checkoutUseForAllSlots}" ${checkoutUseForAllSlots ? 'checked' : ''}><span class="admin-checkout-switch" aria-hidden="true"></span><span>Pakai untuk semua slot</span><span class="admin-checkout-toggle-state" data-toggle-state>${checkoutUseForAllSlots ? 'ON' : 'OFF'}</span></label></div>` : '';
-      if (paymentMethods?.qris?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="qris"><div><strong>QRIS${paymentMethods.qris.name ? ` - ${escapeHtml(paymentMethods.qris.name)}` : ''}</strong>${paymentMethods.qris.image ? `<img src="${paymentMethods.qris.image}" alt="QRIS" style="display:block;max-width:220px;max-height:220px;margin-top:8px">` : ''}</div></label>`);
-      if (paymentMethods?.bank?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="bank"><div><strong>${escapeHtml(formatBankName(paymentMethods.bank.name, 'BRI'))}</strong><div class="checkout-bank-copy"><small style="display:block;color:#777"><span data-bank-account>${escapeHtml(paymentMethods.bank.account_number)}</span> - ${escapeHtml(paymentMethods.bank.account_name)}</small><button class="checkout-copy-account" type="button" data-copy-bank="${escapeHtml(paymentMethods.bank.account_number)}">Salin rekening</button></div></div></label>`);
-      if (isAdminCheckout) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="cash"><div><strong>Cash (Tunai)</strong><small style="display:block;color:#777">Pembayaran lunas langsung</small></div></label>`);
-      if (paymentMethods?.gateway?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="gateway"><div><strong>${escapeHtml(paymentMethods.gateway.name || 'Kasera')}</strong><small style="display:block;color:#777">Payment gateway</small></div></label>`);
-      if (paymentMethods?.kasera?.enabled && paymentMethods.kasera.has_api_key) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="kasera"><div><strong>Kasera Pay</strong><small style="display:block;color:#777">Pembayaran otomatis dan terverifikasi</small></div></label>`);
-      enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="bayar-nanti"><div><strong>Bayar Nanti</strong><small style="display:block;color:#777">Pembayaran di lokasi / hari H (transfer atau cash)</small></div></label>`);
+      if (paymentMethods?.qris?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="qris" ${selectedCheckoutPayment === 'qris' ? 'checked' : ''}><div><strong>QRIS${paymentMethods.qris.name ? ` - ${escapeHtml(paymentMethods.qris.name)}` : ''}</strong>${paymentMethods.qris.image ? `<img src="${paymentMethods.qris.image}" alt="QRIS" style="display:block;max-width:220px;max-height:220px;margin-top:8px">` : ''}</div></label>`);
+      if (paymentMethods?.bank?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="bank" ${selectedCheckoutPayment === 'bank' ? 'checked' : ''}><div><strong>${escapeHtml(formatBankName(paymentMethods.bank.name, 'BRI'))}</strong><div class="checkout-bank-copy"><small style="display:block;color:#777"><span data-bank-account>${escapeHtml(paymentMethods.bank.account_number)}</span> - ${escapeHtml(paymentMethods.bank.account_name)}</small><button class="checkout-copy-account" type="button" data-copy-bank="${escapeHtml(paymentMethods.bank.account_number)}">Salin rekening</button></div></div></label>`);
+      if (isAdminCheckout) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="cash" ${selectedCheckoutPayment === 'cash' ? 'checked' : ''}><div><strong>Cash (Tunai)</strong><small style="display:block;color:#777">Pembayaran lunas langsung</small></div></label>`);
+      if (paymentMethods?.gateway?.enabled) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="gateway" ${selectedCheckoutPayment === 'gateway' ? 'checked' : ''}><div><strong>${escapeHtml(paymentMethods.gateway.name || 'Kasera')}</strong><small style="display:block;color:#777">Payment gateway</small></div></label>`);
+      if (paymentMethods?.kasera?.enabled && paymentMethods.kasera.has_api_key) enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="kasera" ${selectedCheckoutPayment === 'kasera' ? 'checked' : ''}><div><strong>Kasera Pay</strong><small style="display:block;color:#777">Pembayaran otomatis dan terverifikasi</small></div></label>`);
+      enabledOptions.push(`<label class="checkout-payment-option"><input type="radio" name="checkout-payment" value="bayar-nanti" ${selectedCheckoutPayment === 'bayar-nanti' ? 'checked' : ''}><div><strong>Bayar Nanti</strong><small style="display:block;color:#777">Pembayaran di lokasi / hari H (transfer atau cash)</small></div></label>`);
       const ticketRows = selected.map((item) => {
         const quantity = safeNumber(selectedQuantities.get(item.id));
         const price = safeNumber(item.harga);
@@ -2718,7 +2770,8 @@
           return `<article class="checkout-ticket-slot" data-slot-card="${item.id}-${index}"><strong class="checkout-slot-number">Slot ${index + 1}</strong><div class="checkout-slot-main"><div class="checkout-slot-name">${escapeHtml(name)}</div><div class="checkout-slot-meta">${note ? escapeHtml(note) : 'Peserta tiket'}</div></div><button class="checkout-slot-edit-button" type="button" data-edit-slot="${item.id}" data-slot-index="${index}">Edit</button><div class="checkout-slot-editor" data-slot-editor="${item.id}-${index}" hidden><label>Nama<input type="text" maxlength="120" data-slot-name value="${escapeHtml(name === '-' ? '' : name)}"></label><label>Alamat / SF / BC<input type="text" maxlength="160" data-slot-note value="${escapeHtml(note)}" placeholder="Alamat / SF / BC"></label><button type="button" data-save-slot="${item.id}" data-slot-index="${index}">Selesai</button></div></article>`;
         }).join('')}</div></section>`;
       }).join('');
-      document.getElementById('checkout-details').innerHTML = `${adminOwnerFields}<h3>Rincian Pemilik Tiket</h3>${ticketRows}<div class="checkout-detail-row"><strong>Total Keseluruhan</strong><strong>${formatRupiah(total)}</strong></div><h3 style="margin-top:14px">Pilih Metode Pembayaran</h3><div class="checkout-payment-options">${enabledOptions.join('') || '<div class="admin-account-empty">Belum ada metode pembayaran aktif.</div>'}</div>`;
+      document.getElementById('checkout-details').innerHTML = `${adminOwnerFields}<h3>Rincian Pemilik Tiket</h3>${ticketRows}<div class="checkout-detail-row"><strong>Total Keseluruhan</strong><strong>${formatRupiah(total)}</strong></div><h3 style="margin-top:14px">Pilih Metode Pembayaran</h3><div class="checkout-payment-options" id="checkout-payment-options"></div>`;
+      renderCheckoutPaymentOptions();
       const syncAdminHeaderToSlots = () => {
         const name = document.getElementById('admin-checkout-name')?.value.trim() || '';
         const address = document.getElementById('admin-checkout-affiliation')?.value.trim() || '';
@@ -2864,8 +2917,8 @@
         return { id: Number(id), quantity: safeQuantity };
       }).filter((item) => item.quantity > 0);
       if (!items.length) return showToast('Pilih setidaknya satu tiket.');
-      await loadPaymentMethods();
       checkoutUseForAllSlots = false;
+      selectedCheckoutPayment = '';
       if (currentUser?.role === 'admin' && !checkoutOwner) checkoutOwner = { name: '', phone: '', address: '' };
       renderCheckoutDetails();
       const payButton = document.getElementById('checkout-pay-button');
@@ -2873,6 +2926,9 @@
       payButton.textContent = 'Bayar Sekarang';
       isSubmittingOrder = false;
       document.getElementById('checkout-dialog').showModal();
+      loadPaymentMethods().then(() => {
+        if (document.getElementById('checkout-dialog')?.open) renderCheckoutPaymentOptions();
+      }).catch(() => {});
     });
 
     document.getElementById('checkout-pay-button').addEventListener('click', (event) => {
