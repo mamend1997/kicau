@@ -410,6 +410,7 @@
     .trash-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;padding:10px 4px;border-bottom:1px solid #eee}.trash-toolbar label,.trash-item-check{display:flex!important;align-items:flex-start!important;gap:8px!important;font-size:12px!important;font-weight:700!important}.trash-toolbar input,.trash-item-check input{width:16px!important;height:16px!important;min-height:16px!important;accent-color:#a80d14}.trash-toolbar>div{display:flex;gap:6px}.trash-item-check span{display:block}.trash-item-check strong,.trash-item-check small{display:block}.settings-grid input[type=checkbox]{width:18px;height:18px;min-height:18px;accent-color:#a80d14}.settings-grid input[type=time]{font-variant-numeric:tabular-nums}
     .event-full-field{grid-column:1/-1;width:100%}.admin-event-details-form .event-full-field{display:block!important}.admin-event-details-form .event-full-field textarea{width:100%!important;min-height:96px;height:96px;resize:vertical;border:1px solid #cbd2dc;border-radius:6px;padding:10px 12px;background:#fff;font:inherit;font-size:13px}.event-supporting-section{grid-column:1/-1;margin-top:12px}.event-supporting-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.event-supporting-head h3{margin:0;font-size:14px}.event-supporting-head button{min-height:36px!important}.event-supporting-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.event-supporting-slot{min-width:0;border:1px solid #e4dedb;border-radius:7px;padding:10px;background:#fafafa}.event-supporting-slot label{display:grid;gap:6px;font-size:12px;font-weight:700}.event-supporting-slot input{width:100%;min-height:40px;border:1px solid #cbd2dc;border-radius:6px;padding:6px;background:#fff}.event-supporting-preview{display:block;width:100%;height:220px;margin-top:8px;object-fit:contain;border:1px solid #dedede;border-radius:6px;background:#111827}.event-supporting-remove{width:100%;min-height:34px;margin-top:8px;border:1px solid #e1b8b8;border-radius:6px;background:#fff;color:#a10c10;font-size:12px;font-weight:800}@media(max-width:600px){.event-supporting-grid{grid-template-columns:1fr}.event-supporting-preview{height:260px}}
     .notification-item-icon{flex:none!important;align-self:start;width:36px!important;height:36px!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important}.notification-item-icon svg{width:17px!important;height:17px!important}#proof-payment-note{width:100%!important;min-height:96px!important;box-sizing:border-box;border:1px solid #bfc4ca!important;border-radius:12px!important;padding:10px 14px!important;resize:vertical}.notification-popover-head>div:last-child button{min-height:32px!important;padding:6px 9px!important;border-radius:7px!important;white-space:nowrap}.proof-note-field textarea{width:100%!important;min-height:96px!important;border:1px solid #bfc4ca!important;border-radius:12px!important;padding:10px 14px!important;resize:vertical!important}.event-lightbox-stage{aspect-ratio:16/9;height:min(72dvh,720px)!important}.event-lightbox-arrow{position:absolute;z-index:8;top:50%;width:44px;height:44px;border:1px solid #ffffff55;border-radius:50%;background:#111827cc;color:#fff;display:flex;align-items:center;justify-content:center;transform:translateY(-50%);cursor:pointer}.event-lightbox-arrow svg{width:22px;height:22px}.event-lightbox-prev{left:14px}.event-lightbox-next{right:14px}
+    .event-import-dialog{width:min(96vw,1180px)}.event-import-dialog form{max-height:92dvh}.event-import-body{padding:14px}.event-import-file{display:grid;gap:6px;font-size:12px;font-weight:800}.event-import-file input{min-height:42px;padding:6px;border:1px solid #cbc4c1;border-radius:7px;background:#fff}.event-import-summary{margin:10px 0;padding:9px 11px;border-radius:7px;background:#f7f5f2;font-size:12px}.event-import-preview-wrap{max-height:55dvh;overflow:auto;border:1px solid #e0dcd8;border-radius:7px}.event-import-preview{width:100%;min-width:1180px;border-collapse:collapse;font-size:11px}.event-import-preview th{position:sticky;top:0;z-index:2;background:#991b1b!important}.event-import-preview th,.event-import-preview td{height:auto;padding:6px;border:1px solid #ddd;white-space:normal;vertical-align:top}.event-import-preview input{width:100%;min-width:86px;height:32px;border:1px solid #d1ccc8;border-radius:5px;padding:5px;font-size:11px}.event-import-preview tr.import-invalid{background:#fff1f1}.event-import-preview tr.import-invalid input{border-color:#d6a1a1}.event-import-preview .import-errors{display:block;margin-top:4px;color:#a10c10;font-weight:800}.event-import-empty{text-align:center;color:#777;padding:24px!important}
     .settings-panel{background:#fff;border:1px solid #e4dedb;border-radius:6px;padding:18px}
     #refund-note{width:100%;min-height:96px;padding:10px 14px;border:1px solid #bfc4ca;border-radius:8px;outline:none;resize:vertical}
     #refund-note:focus{border-color:#a80d12;box-shadow:0 0 0 2px #a80d1233}
@@ -844,6 +845,7 @@
     <section class="header-popover notification-popover" id="notification-dropdown" hidden><div class="notification-popover-head"><div class="popover-title">Notifikasi</div><div><button type="button" id="mark-notifications-read">Tandai semua dibaca</button><button type="button" id="clear-notifications">Bersihkan</button></div></div><div id="notification-list"></div></section>
     <dialog class="logout-dialog" id="logout-confirm-dialog"><div class="logout-dialog-content"><i data-lucide="log-out"></i><h2>Keluar dari akun?</h2><p>Sesi akan diakhiri di perangkat ini.</p><div><button id="cancel-logout" type="button">Batal</button><button id="confirm-logout" type="button">Keluar</button></div></div></dialog>
     <dialog class="confirm-action-dialog" id="confirm-action-dialog"><div class="confirm-action-content"><i data-lucide="triangle-alert"></i><h2 id="confirm-action-title">Konfirmasi</h2><p id="confirm-action-message"></p><div class="confirm-action-buttons"><button id="cancel-action-confirm" type="button">Batal</button><button id="accept-action-confirm" class="confirm-danger" type="button">Lanjutkan</button></div></div></dialog>
+    <dialog class="event-dialog event-import-dialog" id="event-import-dialog"><form id="event-import-form"><div class="dialog-head"><div class="dialog-title">Import Event dari Excel</div><button class="dialog-close" id="close-event-import" type="button" aria-label="Tutup"><i data-lucide="x"></i></button></div><div class="event-import-body"><label class="event-import-file"><span>Pilih file .xlsx atau .csv</span><input id="event-import-file" type="file" accept=".xlsx,.xls,.csv" required></label><div class="event-import-summary" id="event-import-summary">Belum ada file dipilih.</div><div class="event-import-preview-wrap"><table class="event-import-preview"><thead><tr><th>Baris</th><th>Status</th><th>Nama Kegiatan</th><th>Tanggal</th><th>Jam Mulai</th><th>Lokasi</th><th>Status Event</th><th>Jenis Burung</th><th>Nama Kelas</th><th>Harga</th><th>Kuota</th><th>Gantangan</th><th>Sesi</th><th>Keterangan</th><th>Lewati</th></tr></thead><tbody id="event-import-preview-body"><tr><td colspan="15" class="event-import-empty">Preview akan muncul setelah file dipilih.</td></tr></tbody></table></div></div><div class="dialog-actions"><button class="dialog-cancel" id="cancel-event-import" type="button">Batal</button><button class="dialog-save" id="save-event-import" type="button" disabled>Simpan Event Valid</button></div></form></dialog>
     <dialog class="event-dialog wa-template-dialog" id="wa-template-dialog"><form id="wa-template-form"><div class="dialog-head"><div class="dialog-title" id="wa-template-title">Template WA Faktur</div><button class="dialog-close" id="close-wa-template-dialog" type="button" aria-label="Tutup"><i data-lucide="x"></i></button></div><label class="dialog-field"><span>Teks Template</span></label><div class="wa-template-toolbar" aria-label="Format teks WhatsApp"><button type="button" data-wa-format="bold" title="Bold"><i data-lucide="bold"></i></button><button type="button" data-wa-format="italic" title="Italic"><i data-lucide="italic"></i></button></div><div class="wa-template-variable-note">Variabel tersedia: {EVENT}, {TANGGAL}, {LOKASI}, {JAM}, {RINCIAN_KELAS}, {TOTAL}, {BANK}, {NOMOR_REKENING}, {A/N}, {NOMOR_WA}, {NAMA_PEMESAN}, {NOMOR_URUT}</div><textarea id="wa-template-text" maxlength="10000" aria-label="Teks template WhatsApp"></textarea><div class="dialog-actions"><button class="dialog-cancel" id="dismiss-wa-template" type="button">Tutup</button><button class="dialog-save" id="copy-wa-template" type="button">Salin</button></div></form></dialog>
     <dialog class="event-dialog" id="reject-payment-dialog"><form id="reject-payment-form"><div class="dialog-head"><div class="dialog-title">Tolak Pembayaran</div><button class="dialog-close" id="close-reject-payment-dialog" type="button" aria-label="Tutup"><i data-lucide="x"></i></button></div><p id="reject-payment-message"></p><label class="dialog-field"><span>Alasan Penolakan *</span><textarea id="reject-payment-reason" maxlength="1000" required placeholder="Jelaskan alasan pembayaran ditolak"></textarea></label><div class="auth-error" id="reject-payment-error" aria-live="polite"></div><div class="dialog-actions"><button class="dialog-cancel" id="dismiss-reject-payment" type="button">Batal</button><button class="dialog-save" type="submit">Tolak Pembayaran</button></div></form></dialog>
     <dialog class="event-dialog" id="cancel-order-dialog"><form id="cancel-order-form"><div class="dialog-head"><div class="dialog-title">Batalkan Transaksi</div><button class="dialog-close" id="close-cancel-order-dialog" type="button" aria-label="Tutup"><i data-lucide="x"></i></button></div><p id="cancel-order-message"></p><label class="dialog-field"><span>Catatan Pembatalan (opsional)</span><textarea id="cancel-order-note" maxlength="500" placeholder="Dibatalkan karena apa?"></textarea></label><div class="dialog-actions"><button class="dialog-cancel" id="dismiss-cancel-order" type="button">Kembali</button><button class="dialog-save" type="submit">Batalkan Transaksi</button></div></form></dialog>
@@ -875,7 +877,7 @@
       <section class="view" id="view-order">
         <section class="admin-events-page" id="admin-events-page" hidden>
           <div class="admin-page-heading"><div><h1>Daftar Event</h1></div></div>
-          <div class="admin-events-toolbar"><label class="admin-select-all"><input id="select-all-events" type="checkbox"><span>Pilih semua</span></label><div><button class="admin-danger-button" id="delete-selected-events" type="button" disabled><i data-lucide="trash-2"></i>Hapus terpilih</button><button class="admin-primary-button" id="add-event-list" type="button"><i data-lucide="plus"></i>Tambahkan event</button></div></div>
+          <div class="admin-events-toolbar"><label class="admin-select-all"><input id="select-all-events" type="checkbox"><span>Pilih semua</span></label><div><button class="admin-danger-button" id="delete-selected-events" type="button" disabled><i data-lucide="trash-2"></i>Hapus terpilih</button><button class="action-btn" id="download-event-template" type="button"><i data-lucide="download"></i>Unduh Template Excel</button><button class="action-btn" id="import-event-button" type="button"><i data-lucide="file-spreadsheet"></i>Import Excel</button><button class="admin-primary-button" id="add-event-list" type="button"><i data-lucide="plus"></i>Tambahkan event</button></div></div>
           <div class="admin-event-table-wrap"><table class="admin-event-table"><thead><tr><th class="select-column"><span class="sr-only">Pilih</span></th><th>No</th><th>Nama event</th><th>Tanggal</th><th>Lokasi</th><th>Kelas</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="admin-events-list"></tbody></table></div>
         </section>
         <section class="checkout-event-card" id="checkout-event-card" aria-label="Informasi event"><img id="checkout-event-image" src="/event-poster.png" alt="Poster event RMC ARENA" role="button" tabindex="0"><button type="button" class="checkout-photo-arrow checkout-photo-prev" id="checkout-photo-prev" aria-label="Foto sebelumnya"><i data-lucide="chevron-left"></i></button><button type="button" class="checkout-photo-arrow checkout-photo-next" id="checkout-photo-next" aria-label="Foto berikutnya"><i data-lucide="chevron-right"></i></button><div class="checkout-event-details"><strong id="checkout-event-title">SEPTEMBER CERIA - RMC ARENA</strong><span><i data-lucide="calendar-days"></i><span id="checkout-event-date">20 September 2026</span></span><span><i data-lucide="map-pin"></i><span id="checkout-event-location">Gunung Cupu Sindangkasih Jawa Barat</span></span></div><button class="checkout-event-arrow checkout-event-arrow-prev" type="button" data-event-step="-1" aria-label="Event sebelumnya"><i data-lucide="chevron-left"></i></button><button class="checkout-event-arrow checkout-event-arrow-next" type="button" data-event-step="1" aria-label="Event berikutnya"><i data-lucide="chevron-right"></i></button><div class="checkout-event-dots" id="checkout-event-dots" aria-label="Pilihan event"></div></section>
@@ -4520,6 +4522,196 @@
       } catch (error) { showToast(error.message, 'error'); }
     });
     document.getElementById('add-event-list').addEventListener('click', openNewEventPage);
+
+    let eventImportRows = [];
+
+    function normalizeImportDate(value) {
+      if (value instanceof Date && !Number.isNaN(value.getTime())) {
+        return `${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;
+      }
+      if (typeof value === 'number' && window.XLSX?.SSF?.parse_date_code) {
+        const date = XLSX.SSF.parse_date_code(value);
+        if (date) return `${date.y}-${String(date.m).padStart(2,'0')}-${String(date.d).padStart(2,'0')}`;
+      }
+      const text = String(value ?? '').trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+      let match = text.match(/^([0-2]?\d|3[01])[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (match) return `${match[3]}-${match[2].padStart(2,'0')}-${match[1].padStart(2,'0')}`;
+      match = text.match(/^\d{4}[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+      if (match) return `${text.slice(0,4)}-${match[1].padStart(2,'0')}-${match[2].padStart(2,'0')}`;
+      const parsed = new Date(text);
+      if (!Number.isNaN(parsed.getTime())) return `${parsed.getFullYear()}-${String(parsed.getMonth()+1).padStart(2,'0')}-${String(parsed.getDate()).padStart(2,'0')}`;
+      return '';
+    }
+
+    function normalizeImportInteger(value) {
+      const text = String(value ?? '').trim();
+      if (!text) return 0;
+      const digits = text.replace(/[^0-9-]/g, '').replace(/(?!^)-/g, '');
+      const number = Number(digits);
+      return Number.isFinite(number) ? number : NaN;
+    }
+
+    function normalizeImportHeader(value) {
+      return String(value ?? '').toLowerCase().normalize('NFD').replace(/[ -]*?$/g, '').replace(/[^a-z0-9]/g, '').trim();
+    }
+
+    function readImportValue(row, aliases) {
+      for (const alias of aliases) {
+        if (Object.prototype.hasOwnProperty.call(row, alias)) return row[alias];
+        const key = normalizeImportHeader(alias);
+        const found = Object.keys(row).find((header) => normalizeImportHeader(header) === key);
+        if (found !== undefined) return row[found];
+      }
+      return '';
+    }
+
+    function validateEventImportRow(row) {
+      const errors = [];
+      if (!String(row.title || '').trim()) errors.push('Nama kegiatan wajib diisi');
+      if (row.event_date.length !== 10) errors.push('Tanggal tidak valid');
+      else if (!/^\d{4}-\d{2}-\d{2}$/.test(row.event_date)) errors.push('Tanggal harus YYYY-MM-DD');
+      if (!String(row.location || '').trim()) errors.push('Lokasi wajib diisi');
+      if (!String(row.bird || '').trim()) errors.push('Jenis burung wajib diisi');
+      if (!String(row.class_name || '').trim()) errors.push('Nama kelas wajib diisi');
+      if (!String(row.gantangan || '').trim()) errors.push('Gantangan wajib diisi');
+      if (!Number.isSafeInteger(row.harga) || row.harga < 0) errors.push('Harga harus angka >= 0');
+      if (!Number.isSafeInteger(row.kuota) || row.kuota < 0) errors.push('Kuota harus angka >= 0');
+      const status = String(row.status || '').trim().toUpperCase();
+      if (status && !['ACTIVE','INACTIVE','AKTIF','BELUM AKTIF','AKTIFKAN','NONAKTIF'].includes(status)) errors.push('Status hanya ACTIVE/INACTIVE');
+      return errors;
+    }
+
+    function renderEventImportPreview() {
+      const body = document.getElementById('event-import-preview-body');
+      if (!body) return;
+      if (!eventImportRows.length) {
+        body.innerHTML = '<tr><td colspan="15" class="event-import-empty">Preview akan muncul setelah file dipilih.</td></tr>';
+        document.getElementById('save-event-import').disabled = true;
+        return;
+      }
+      body.innerHTML = eventImportRows.map((row, index) => {
+        const errors = validateEventImportRow(row);
+        row.errors = errors;
+        const statusText = errors.length ? `<strong>Invalid</strong><span class="import-errors">${escapeHtml(errors.join('; '))}</span>` : '<strong>Valid</strong>';
+        const field = (key, value, type='text') => `<input type="${type}" data-import-field="${key}" data-import-index="${index}" value="${escapeHtml(value ?? '')}">`;
+        return `<tr class="${errors.length ? 'import-invalid' : ''}" data-import-row="${index}"><td>${index + 1}</td><td>${statusText}</td><td>${field('title',row.title)}</td><td>${field('event_date',row.event_date)}</td><td>${field('start_time',row.start_time)}</td><td>${field('location',row.location)}</td><td>${field('status',row.status || 'ACTIVE')}</td><td>${field('bird',row.bird)}</td><td>${field('class_name',row.class_name)}</td><td>${field('harga',row.hargaInput)}</td><td>${field('kuota',row.kuotaInput)}</td><td>${field('gantangan',row.gantangan)}</td><td>${field('sesi',row.sesi)}</td><td>${field('keterangan',row.keterangan)}</td><td><input type="checkbox" data-import-skip="${index}" ${row.skip ? 'checked' : ''}></td></tr>`;
+      }).join('');
+      body.querySelectorAll('[data-import-field]').forEach((input) => input.addEventListener('input', () => {
+        const index = Number(input.dataset.importIndex);
+        const key = input.dataset.importField;
+        const row = eventImportRows[index];
+        if (key === 'event_date') row.event_date = normalizeImportDate(input.value);
+        else if (key === 'harga') { row.hargaInput = input.value; row.harga = normalizeImportInteger(input.value); }
+        else if (key === 'kuota') { row.kuotaInput = input.value; row.kuota = normalizeImportInteger(input.value); }
+        else row[key] = input.value;
+        renderEventImportPreview();
+      }));
+      body.querySelectorAll('[data-import-skip]').forEach((input) => input.addEventListener('change', () => {
+        eventImportRows[Number(input.dataset.importSkip)].skip = input.checked;
+        updateEventImportSummary();
+      }));
+      updateEventImportSummary();
+    }
+
+    function updateEventImportSummary() {
+      const valid = eventImportRows.filter((row) => validateEventImportRow(row).length === 0 && !row.skip).length;
+      const invalid = eventImportRows.filter((row) => validateEventImportRow(row).length > 0).length;
+      const skipped = eventImportRows.filter((row) => row.skip).length;
+      document.getElementById('event-import-summary').textContent = `${valid} baris valid siap disimpan · ${invalid} baris tidak valid · ${skipped} dilewati`;
+      document.getElementById('save-event-import').disabled = valid === 0;
+    }
+
+    function downloadEventTemplate() {
+      if (!window.XLSX) return showToast('Pustaka Excel belum tersedia. Periksa koneksi internet.', 'error');
+      const headers = ['Nama Kegiatan','Tanggal Pelaksanaan','Jam Mulai','Lokasi Kegiatan','Status Event','Catatan / Info Jadwal','Jenis Burung','Nama Kelas','Harga','Kuota','Gantangan','Sesi','Waktu / Jadwal','Keterangan / Hadiah','Sorot Kelas'];
+      const examples = [
+        ['SEPTEMBER CERIA - RMC ARENA','2026-09-20','07.00 WIB','RMC Arena - Gunung Cupu','ACTIVE','Pendaftaran ulang pukul 06.30','CUCAK HIJAU','KOMUNITAS','55000','50','G24','Sesi 1','07.00-12.00 WIB','Juara 1 sampai 3','TRUE'],
+        ['SEPTEMBER CERIA - RMC ARENA','2026-09-20','07.00 WIB','RMC Arena - Gunung Cupu','ACTIVE','Pendaftaran ulang pukul 06.30','KACER','PASI LOG','85000','30','G24','Sesi 1','07.00-12.00 WIB','Juara 1 sampai 3','FALSE']
+      ];
+      const sheet = XLSX.utils.aoa_to_sheet([headers, ...examples]);
+      sheet['!cols'] = headers.map((_, index) => ({ wch: index === 5 || index === 13 ? 28 : 20 }));
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, sheet, 'Template Event');
+      XLSX.writeFile(workbook, 'template-import-event-rmc-arena.xlsx');
+      showToast('Template Excel Event berhasil diunduh.', 'success');
+    }
+
+    document.getElementById('download-event-template')?.addEventListener('click', downloadEventTemplate);
+    document.getElementById('import-event-button')?.addEventListener('click', () => document.getElementById('event-import-dialog').showModal());
+    document.getElementById('close-event-import')?.addEventListener('click', () => document.getElementById('event-import-dialog').close());
+    document.getElementById('cancel-event-import')?.addEventListener('click', () => document.getElementById('event-import-dialog').close());
+
+    document.getElementById('event-import-file')?.addEventListener('change', async (event) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (!window.XLSX) return showToast('Pustaka Excel belum tersedia. Periksa koneksi internet.', 'error');
+      try {
+        const buffer = await file.arrayBuffer();
+        const workbook = XLSX.read(buffer, { type: 'array', cellDates: true });
+        const sheetName = workbook.SheetNames[0];
+        if (!sheetName) throw new Error('File tidak memiliki sheet data.');
+        const rawRows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: '', raw: true });
+        if (!rawRows.length) throw new Error('Tidak ada baris data pada file Excel.');
+        eventImportRows = rawRows.map((raw) => {
+          const hargaInput = String(readImportValue(raw, ['Harga','Harga Tiket','Harga Kelas']) ?? '').trim();
+          const kuotaInput = String(readImportValue(raw, ['Kuota','Kuota Kelas','Kuota Tiket']) ?? '').trim();
+          const statusRaw = String(readImportValue(raw, ['Status Event','Status','Status Kegiatan']) ?? 'ACTIVE').trim();
+          const status = ['AKTIF','ACTIVE','AKTIFKAN','1','TRUE'].includes(statusRaw.toUpperCase()) ? 'ACTIVE' : ['BELUM AKTIF','INACTIVE','NONAKTIF','0','FALSE'].includes(statusRaw.toUpperCase()) ? 'INACTIVE' : statusRaw;
+          return {
+            title: String(readImportValue(raw, ['Nama Kegiatan','Nama Event','Judul Event','Event','Title']) ?? '').trim(),
+            event_date: normalizeImportDate(readImportValue(raw, ['Tanggal Pelaksanaan','Tanggal Event','Tanggal'])),
+            start_time: String(readImportValue(raw, ['Jam Mulai','Start Time','Jam']) ?? '').trim(),
+            location: String(readImportValue(raw, ['Lokasi Kegiatan','Lokasi Event','Lokasi','Location']) ?? '').trim(),
+            status,
+            catatan_event: String(readImportValue(raw, ['Catatan / Info Jadwal','Catatan Event','Info Jadwal','Catatan']) ?? '').trim(),
+            bird: String(readImportValue(raw, ['Jenis Burung','Burung','Jenis']) ?? '').trim(),
+            class_name: String(readImportValue(raw, ['Nama Kelas','Kelas','Nama Kelas Lomba']) ?? '').trim(),
+            hargaInput,
+            harga: normalizeImportInteger(hargaInput),
+            kuotaInput,
+            kuota: normalizeImportInteger(kuotaInput),
+            gantangan: String(readImportValue(raw, ['Gantangan','G']) ?? '').trim(),
+            sesi: String(readImportValue(raw, ['Sesi']) ?? '').trim(),
+            waktu: String(readImportValue(raw, ['Waktu / Jadwal','Waktu','Jadwal']) ?? '').trim(),
+            keterangan: String(readImportValue(raw, ['Keterangan / Hadiah','Keterangan','Hadiah','Catatan Kelas']) ?? '').trim(),
+            is_highlight: /^true|1|ya|y$/i.test(String(readImportValue(raw, ['Sorot Kelas','Highlight','Sorot']) ?? '')),
+            skip: false,
+            errors: []
+          };
+        });
+        renderEventImportPreview();
+        document.getElementById('event-import-summary').textContent = `${rawRows.length} baris dibaca dari ${file.name}`;
+      } catch (error) {
+        eventImportRows = [];
+        renderEventImportPreview();
+        showToast(error.message || 'File Excel tidak dapat dibaca.', 'error');
+      }
+    });
+
+    document.getElementById('save-event-import')?.addEventListener('click', async () => {
+      const rows = eventImportRows.filter((row) => !row.skip && validateEventImportRow(row).length === 0);
+      if (!rows.length) return showToast('Tidak ada baris valid untuk disimpan.', 'warning');
+      const groups = new Map();
+      rows.forEach((row) => {
+        const key = [row.title,row.event_date,row.location,row.start_time,row.status,row.catatan_event].join('|');
+        if (!groups.has(key)) groups.set(key, { title: row.title, event_date: row.event_date, location: row.location, start_time: row.start_time, status: ['INACTIVE','BELUM AKTIF','NONAKTIF'].includes(String(row.status).toUpperCase()) ? 'INACTIVE' : 'ACTIVE', catatan_event: row.catatan_event, classes: [] });
+        const group = groups.get(key);
+        group.classes.push({ jenis_burung: row.bird, kelas: row.class_name, gantangan: row.gantangan, harga: row.harga, kuota: row.kuota, is_highlight: row.is_highlight, sesi: row.sesi, waktu: row.waktu, keterangan: row.keterangan });
+      });
+      const button = document.getElementById('save-event-import');
+      button.disabled = true;
+      let saved = 0;
+      try {
+        for (const details of groups.values()) {
+          await api('/api/events', { method: 'POST', body: JSON.stringify({ ...details, max_tickets_per_order: 99, hold_minutes: 1440, supporting_images_data: [] }) });
+          saved += 1;
+        }
+        await Promise.all([loadAdminEvents(), loadAdminDashboard()]);
+        document.getElementById('event-import-dialog').close();
+        showToast(`${saved} Event berhasil diimpor.`, 'success');
+      } catch (error) { showToast(error.message || 'Sebagian event gagal diimpor.', 'error'); button.disabled = false; }
+    });
     document.querySelectorAll('[data-back-events]').forEach((button) => button.addEventListener('click', () => activateView('order')));
     document.getElementById('dashboard-open-report').addEventListener('click', () => activateView('history'));
     document.getElementById('duplicate-event-button').addEventListener('click', () => openEventDialog('duplicate'));
