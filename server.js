@@ -510,17 +510,18 @@ function readPaymentMethods() {
 function safeKaseraPaymentData(data) {
   const queue = [{ value: data, path: '', depth: 0 }];
   const visited = new Set();
-  const paymentData = { checkout_url: '', qris_url: '', qris_string: '', payment_number: '', payment_method: '', expires_at: '' };
-  const urlKeys = new Set(['checkout_url', 'payment_url', 'redirect_url']);
-  const qrUrlKeys = new Set(['qris_url', 'qr_url', 'qr_code_url', 'qr_image_url', 'payment_qr_url', 'qrcode_url', 'qrcode_image']);
-  const qrStringKeys = new Set(['qris', 'qr', 'qris_string', 'qr_string', 'qris_content', 'qr_content', 'qr_payload', 'qr_code', 'qrcode', 'qr_data', 'qrdata', 'payment_qr']);
+  const paymentData = { payment_url: '', checkout_url: '', qris_url: '', qris_string: '', payment_number: '', payment_method: '', expires_at: '' };
+  const urlKeys = new Set(['checkout_url', 'checkouturl', 'payment_url', 'paymenturl', 'redirect_url', 'redirecturl', 'url']);
+  const qrUrlKeys = new Set(['qris_url', 'qrisurl', 'qr_url', 'qrurl', 'qr_code_url', 'qrcode_url', 'qrimageurl', 'qr_image_url', 'payment_qr_url', 'qrcode_image', 'image_url']);
+  const qrStringKeys = new Set(['qris', 'qr', 'qris_string', 'qrisstring', 'qr_string', 'qrstring', 'qris_content', 'qriscontent', 'qr_content', 'qrcontent', 'qr_payload', 'qrpayload', 'qr_code', 'qrcode', 'qr_data', 'qrdata', 'payment_qr']);
   const isImageOrUrl = (value) => /^(https?:\/\/|data:image\/)/i.test(value.trim());
 
-  while (queue.length && visited.size < 100) {
+  while (queue.length && visited.size < 200) {
     const current = queue.shift();
-    if (!current.value || typeof current.value !== 'object' || current.depth > 5 || visited.has(current.value)) continue;
+    if (!current.value || typeof current.value !== 'object' || current.depth > 8 || visited.has(current.value)) continue;
     visited.add(current.value);
-    for (const [rawKey, value] of Object.entries(current.value)) {
+    const entries = Array.isArray(current.value) ? current.value.map((value, index) => [String(index), value]) : Object.entries(current.value);
+    for (const [rawKey, value] of entries) {
       const key = String(rawKey).toLowerCase().replace(/[^a-z0-9_]/g, '');
       const fieldPath = current.path ? `${current.path}.${key}` : key;
       if (value && typeof value === 'object') {
@@ -531,7 +532,10 @@ function safeKaseraPaymentData(data) {
       const text = String(value).trim();
       if (!text) continue;
       const qrContext = /(?:qr|qris)/i.test(fieldPath);
-      if (!paymentData.checkout_url && urlKeys.has(key) && isImageOrUrl(text)) paymentData.checkout_url = text;
+      if (urlKeys.has(key) && isImageOrUrl(text)) {
+        if (!paymentData.payment_url && ['payment_url', 'paymenturl', 'redirect_url', 'redirecturl', 'url'].includes(key)) paymentData.payment_url = text;
+        if (!paymentData.checkout_url && ['checkout_url', 'checkouturl', 'payment_url', 'paymenturl', 'redirect_url', 'redirecturl', 'url'].includes(key)) paymentData.checkout_url = text;
+      }
       if (!paymentData.qris_url && (qrUrlKeys.has(key) || (qrStringKeys.has(key) && isImageOrUrl(text)) || (qrContext && ['url', 'image', 'image_url'].includes(key))) && isImageOrUrl(text)) paymentData.qris_url = text;
       if (!paymentData.qris_string && (qrStringKeys.has(key) || (qrContext && ['data', 'content', 'payload', 'value'].includes(key))) && !isImageOrUrl(text)) paymentData.qris_string = text;
       if (!paymentData.payment_number && ['payment_number', 'va_number', 'account_number'].includes(key)) paymentData.payment_number = text;
@@ -541,9 +545,21 @@ function safeKaseraPaymentData(data) {
   }
   return {
     ...paymentData,
+    payment_url: paymentData.payment_url || paymentData.checkout_url,
+    checkout_url: paymentData.checkout_url || paymentData.payment_url,
     qris_url: paymentData.qris_url || (isImageOrUrl(paymentData.qris_string) ? paymentData.qris_string : ''),
     qris_string: isImageOrUrl(paymentData.qris_string) ? '' : paymentData.qris_string
   };
+}
+
+function redactKaseraResponse(value, depth = 0) {
+  if (depth > 6) return '[max depth]';
+  if (Array.isArray(value)) return value.slice(0, 40).map((item) => redactKaseraResponse(item, depth + 1));
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).slice(0, 80).map(([key, child]) => [
+    key,
+    /api.?key|secret|token|authorization|password/i.test(key) ? '[REDACTED]' : redactKaseraResponse(child, depth + 1)
+  ]));
 }
 
 function summarizeKaseraResponseFields(value) {
@@ -2150,9 +2166,9 @@ app.get('/api/pesanan', requireAuth, (req, res) => {
 
   const rows = req.user.role === 'admin'
     ? (eventId
-      ? db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date FROM pesanan p LEFT JOIN events e ON e.id = p.event_id WHERE p.event_id = ? ORDER BY p.id DESC').all(eventId)
-      : db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date FROM pesanan p LEFT JOIN events e ON e.id = p.event_id ORDER BY p.id DESC').all())
-    : db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date FROM pesanan p LEFT JOIN events e ON e.id = p.event_id WHERE p.user_id = ? ORDER BY p.id DESC').all(req.user.id);
+      ? db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date, e.location AS event_location, e.catatan_event AS event_notes, e.banner_data AS event_banner_data FROM pesanan p LEFT JOIN events e ON e.id = p.event_id WHERE p.event_id = ? ORDER BY p.id DESC').all(eventId)
+      : db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date, e.location AS event_location, e.catatan_event AS event_notes, e.banner_data AS event_banner_data FROM pesanan p LEFT JOIN events e ON e.id = p.event_id ORDER BY p.id DESC').all())
+    : db.prepare('SELECT p.*, e.title AS event_title, e.event_date AS event_date, e.location AS event_location, e.catatan_event AS event_notes, e.banner_data AS event_banner_data FROM pesanan p LEFT JOIN events e ON e.id = p.event_id WHERE p.user_id = ? ORDER BY p.id DESC').all(req.user.id);
 
   const masterClassMetadata = db.prepare('SELECT sesi, waktu, keterangan FROM kelas_lomba WHERE id = ? AND event_id = ?');
   const resolveMetadata = (...values) => {
@@ -2240,6 +2256,10 @@ async function createKaseraTransaction(order) {
     let responseBody;
     try { responseBody = JSON.parse(responseText); }
     catch (error) { responseBody = null; }
+    if (responseBody) {
+      const safeResponseJson = JSON.stringify(redactKaseraResponse(responseBody));
+      console.info(`Respons JSON Kasera untuk ${orderCode}:`, safeResponseJson.slice(0, 10000));
+    }
     if (!response.ok) {
       const detail = describeKaseraError(responseBody, responseText);
       console.error(`Kasera merespons HTTP ${response.status} untuk pesanan ${orderCode}:`, detail || '(tanpa detail respons)');
@@ -2251,7 +2271,7 @@ async function createKaseraTransaction(order) {
     const transactionId = String(data?.transaction_id || transaction.transaction_id || transaction.id || data?.id || responseBody?.transaction_id || responseBody?.id || '');
     const payreqId = String(data?.payreq_id || transaction.payreq_id || data?.payment_request_id || responseBody?.payreq_id || '');
     const externalId = String(data?.external_id || transaction.external_id || responseBody?.external_id || '');
-    const checkoutUrl = String(data?.checkout_url || data?.payment_url || data?.redirect_url || paymentData.checkout_url || '');
+    const checkoutUrl = String(data?.checkout_url || data?.payment_url || data?.redirect_url || data?.url || paymentData.payment_url || paymentData.checkout_url || '');
     if (!transactionId && !payreqId && !checkoutUrl && !paymentData.qris_url && !paymentData.qris_string && !paymentData.payment_number) {
       throw new Error('Respons Kasera tidak berisi data pembayaran yang dapat digunakan.');
     }
@@ -2270,7 +2290,7 @@ app.post('/api/pesanan', requireRole('buyer', 'admin'), async (req, res) => {
 
   const namaPemesan = typeof req.body.nama_pemesan === 'string' ? req.body.nama_pemesan.trim() : '';
   const noWa = typeof req.body.no_wa === 'string' ? req.body.no_wa.trim() : '';
-  const afiliasi = typeof req.body.afiliasi === 'string' ? req.body.afiliasi.trim() : '';
+  const afiliasi = typeof req.body.afiliasi === 'string' ? req.body.afiliasi.trim() : typeof req.body.alamat === 'string' ? req.body.alamat.trim() : '';
   const metodePembayaran = typeof req.body.metode_pembayaran === 'string' ? req.body.metode_pembayaran.trim() : '';
   if (!namaPemesan) return res.status(400).json({ error: 'Nama pemesan wajib diisi manual.' });
   const allowedPaymentMethods = req.user.role === 'admin' ? ['cash', 'qris', 'bank', 'gateway', 'kasera'] : ['qris', 'bank', 'gateway', 'kasera'];
