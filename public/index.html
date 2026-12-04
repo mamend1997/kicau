@@ -1062,21 +1062,29 @@
         const numeric = Number(raw);
         if (Number.isFinite(numeric)) return new Date(numeric < 100000000000 ? numeric * 1000 : numeric);
       }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return new Date(`${raw}T00:00:00+07:00`);
       if (/([zZ]|[+-]\d{2}:?\d{2})$/.test(raw)) return new Date(raw);
-      if (/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)?$/.test(raw)) {
-        return new Date(raw.replace(' ', 'T') + (/T\d{2}:\d{2}$/.test(raw.replace(' ', 'T')) ? ':00+07:00' : (raw.includes(':') ? '+07:00' : 'T00:00:00+07:00')));
-      }
+      if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(raw)) return new Date(`${raw.replace(' ', 'T')}Z`);
       const parsed = new Date(raw);
       return Number.isNaN(parsed.getTime()) ? null : parsed;
     }
 
-    function formatWibDateTime(value, seconds = true) {
+    function formatWaktuWIB(value) {
       const date = parseLocalTimestamp(value);
       if (!date) return '-';
-      const formattedDate = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric' }).format(date);
-      const formattedTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: seconds ? '2-digit' : undefined, hour12: false }).format(date).replace(/:/g, ':');
-      return `${formattedDate}, ${formattedTime} WIB`;
+      const parts = new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).formatToParts(date);
+      const part = (type) => parts.find((item) => item.type === type).value;
+      return `${part('day')} ${part('month')} ${part('year')}, ${part('hour')}:${part('minute')} WIB`;
     }
+    const formatWibDateTime = formatWaktuWIB;
 
     function formatWibDate(value) {
       const date = parseLocalTimestamp(value);
@@ -3193,9 +3201,10 @@
     });
 
     function normalizeRecapDate(value) {
-      if (!value) return '';
-      const date = new Date(String(value).replace(' ', 'T'));
-      return Number.isNaN(date.getTime()) ? '' : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      const date = parseLocalTimestamp(value);
+      if (!date) return '';
+      const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
+      return `${parts.find((part) => part.type === 'year').value}-${parts.find((part) => part.type === 'month').value}-${parts.find((part) => part.type === 'day').value}`;
     }
 
     function matchesRecapFilters(order) {
@@ -3223,8 +3232,8 @@
 
     function applyRecapSorting(orders) {
       return [...orders].sort((a, b) => {
-        const timeA = new Date(String(a.created_at).replace(' ', 'T')).getTime() || 0;
-        const timeB = new Date(String(b.created_at).replace(' ', 'T')).getTime() || 0;
+        const timeA = parseLocalTimestamp(a.created_at)?.getTime() || 0;
+        const timeB = parseLocalTimestamp(b.created_at)?.getTime() || 0;
         return recapFilterState.sort === 'oldest' ? timeA - timeB || a.id - b.id : timeB - timeA || b.id - a.id;
       });
     }
@@ -3270,8 +3279,7 @@
       const text = String(value).trim();
       const numeric = /^\d+(?:\.\d+)?$/.test(text) ? Number(text) : NaN;
       if (Number.isFinite(numeric) && numeric > 0) return numeric < 100_000_000_000 ? numeric * 1000 : numeric;
-      const parsed = Date.parse(text);
-      return Number.isFinite(parsed) ? parsed : null;
+      return parseLocalTimestamp(text)?.getTime() ?? null;
     }
 
     function getKaseraExpiry(order, paymentData = {}) {
@@ -3501,7 +3509,7 @@
           const statusClass = order.status_bayar === 'LUNAS' ? 'status-paid' : ['BATAL', 'DITOLAK'].includes(order.status_bayar) ? 'status-cancelled' : 'status-unpaid';
           const configuredProofMinutes = Number(order.proof_timeout_minutes);
           const proofTimeoutMinutes = Number.isSafeInteger(configuredProofMinutes) && configuredProofMinutes >= 1 ? configuredProofMinutes : proofUploadTimeoutMinutes;
-          const fallbackDeadline = new Date(String(order.created_at || '').replace(' ', 'T')).getTime() + proofTimeoutMinutes * 60 * 1000;
+          const fallbackDeadline = (parseLocalTimestamp(order.created_at)?.getTime() || NaN) + proofTimeoutMinutes * 60 * 1000;
           const proofDeadline = Number(order.proof_deadline) > 0 ? Number(order.proof_deadline) : fallbackDeadline;
           const proofCountdown = order.status_bayar === 'BELUM LUNAS' && !order.bukti_transfer && Number.isFinite(proofDeadline)
             ? `<div class="proof-countdown" data-proof-deadline="${proofDeadline}"><span>Unggah bukti transfer dalam</span><strong data-proof-countdown-value>${String(proofTimeoutMinutes).padStart(2, '0')}:00</strong><small>Batas waktu ${proofTimeoutMinutes} menit sejak pesanan dibuat. Pesanan dibatalkan otomatis jika waktu habis.</small></div>`

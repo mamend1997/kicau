@@ -593,7 +593,8 @@ function parseKaseraExpiryTimestamp(value) {
   const text = String(value).trim();
   const numeric = /^\d+(?:\.\d+)?$/.test(text) ? Number(text) : NaN;
   if (Number.isFinite(numeric) && numeric > 0) return numeric < 100_000_000_000 ? numeric * 1000 : numeric;
-  const parsed = Date.parse(text);
+  const timestamp = /([zZ]|[+-]\d{2}:?\d{2})$/.test(text) ? text : `${text.replace(' ', 'T')}Z`;
+  const parsed = Date.parse(timestamp);
   return Number.isFinite(parsed) ? parsed : null;
 }
 
@@ -1729,6 +1730,7 @@ function releaseExpiredOrders() {
     const expiredOrders = db.prepare(`
       SELECT id, event_id, kode_urut, detail_items, status_bayar, bukti_transfer, catatan_transfer FROM pesanan
       WHERE (status_bayar = 'BELUM LUNAS' AND COALESCE(bukti_transfer, '') = '' AND datetime(created_at, '+' || ? || ' minutes') <= datetime('now', 'localtime'))
+          WHERE (status_bayar = 'BELUM LUNAS' AND COALESCE(bukti_transfer, '') = '' AND datetime(created_at, '+' || ? || ' minutes') <= datetime('now'))
         OR (status_bayar = 'PENDING' AND expires_at <= ?)
     `).all(proofTimeoutMinutes, now);
     const restoreQuota = db.prepare(`
@@ -2254,7 +2256,9 @@ app.get('/api/pesanan', requireAuth, (req, res) => {
     const ticketNumbers = JSON.parse(order.nomor_tiket || '[]');
     const checkedTickets = db.prepare('SELECT ticket_code, owner_name, checked_in_at, checked_in_by FROM class_tickets WHERE order_id = ?').all(order.id);
     const checkedByCode = new Map(checkedTickets.map((ticket) => [ticket.ticket_code, ticket]));
-    const createdAt = new Date(String(order.created_at || '').replace(' ', 'T')).getTime();
+    const createdAtValue = String(order.created_at || '').trim();
+    const createdAtTimestamp = /([zZ]|[+-]\d{2}:?\d{2})$/.test(createdAtValue) ? createdAtValue : `${createdAtValue.replace(' ', 'T')}Z`;
+    const createdAt = new Date(createdAtTimestamp).getTime();
     let kaseraPaymentData = {};
     try { kaseraPaymentData = JSON.parse(order.kasera_payment_data || '{}'); } catch (error) { kaseraPaymentData = {}; }
     const kaseraExpiryDeadline = order.metode_pembayaran === 'kasera'
@@ -2426,9 +2430,9 @@ app.post('/api/pesanan', requireRole('buyer', 'admin'), async (req, res) => {
       const isAdminCash = req.user.role === 'admin' && metodePembayaran === 'cash' && !bayarNanti;
       const isBayarNanti = bayarNanti === true;
       const result = db.prepare(`
-        INSERT INTO pesanan (event_id, user_id, kode_urut, nama_pemesan, no_wa, afiliasi, total_tiket, total_bayar, detail_items, expires_at, metode_pembayaran, payment_state, status_bayar)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(eventId, req.user.id, kodeUrut, namaPemesan, noWa, afiliasi, totalTiket, totalBayar, JSON.stringify(detailItems), expiresAt, metodePembayaran, isBayarNanti ? 'MENUNGGU_BAYAR_NANTI' : isAdminCash ? 'DISETUJUI' : metodePembayaran === 'kasera' ? 'MENUNGGU_PEMBAYARAN' : 'BELUM_BAYAR', isBayarNanti ? 'PENDING' : isAdminCash ? 'LUNAS' : metodePembayaran === 'kasera' ? 'PENDING' : 'BELUM LUNAS');
+        INSERT INTO pesanan (event_id, user_id, kode_urut, nama_pemesan, no_wa, afiliasi, total_tiket, total_bayar, detail_items, expires_at, metode_pembayaran, payment_state, status_bayar, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(eventId, req.user.id, kodeUrut, namaPemesan, noWa, afiliasi, totalTiket, totalBayar, JSON.stringify(detailItems), expiresAt, metodePembayaran, isBayarNanti ? 'MENUNGGU_BAYAR_NANTI' : isAdminCash ? 'DISETUJUI' : metodePembayaran === 'kasera' ? 'MENUNGGU_PEMBAYARAN' : 'BELUM_BAYAR', isBayarNanti ? 'PENDING' : isAdminCash ? 'LUNAS' : metodePembayaran === 'kasera' ? 'PENDING' : 'BELUM LUNAS', new Date().toISOString());
       if (req.user.role === 'buyer') db.prepare('UPDATE users SET display_name = ?, no_wa = ? WHERE id = ?').run(namaPemesan, noWa, req.user.id);
       let ticketNumbers = [];
       if (isAdminCash) ticketNumbers = allocateOrderTickets(Number(result.lastInsertRowid), eventId, detailItems);
