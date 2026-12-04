@@ -1729,8 +1729,7 @@ function releaseExpiredOrders() {
     const expiredOrderIds = [];
     const expiredOrders = db.prepare(`
       SELECT id, event_id, kode_urut, detail_items, status_bayar, bukti_transfer, catatan_transfer FROM pesanan
-      WHERE (status_bayar = 'BELUM LUNAS' AND COALESCE(bukti_transfer, '') = '' AND datetime(created_at, '+' || ? || ' minutes') <= datetime('now', 'localtime'))
-          WHERE (status_bayar = 'BELUM LUNAS' AND COALESCE(bukti_transfer, '') = '' AND datetime(created_at, '+' || ? || ' minutes') <= datetime('now'))
+      WHERE (status_bayar = 'BELUM LUNAS' AND COALESCE(bukti_transfer, '') = '' AND datetime(created_at, '+' || ? || ' minutes') <= datetime('now'))
         OR (status_bayar = 'PENDING' AND expires_at <= ?)
     `).all(proofTimeoutMinutes, now);
     const restoreQuota = db.prepare(`
@@ -1762,8 +1761,17 @@ function releaseExpiredOrders() {
   return expiredOrderIds.length;
 }
 
-releaseExpiredOrders();
-const expiryTimer = setInterval(releaseExpiredOrders, 60_000);
+function safelyReleaseExpiredOrders() {
+  try {
+    return releaseExpiredOrders();
+  } catch (error) {
+    console.error('Gagal menjalankan cleanup pesanan kedaluwarsa:', error);
+    return 0;
+  }
+}
+
+safelyReleaseExpiredOrders();
+const expiryTimer = setInterval(safelyReleaseExpiredOrders, 60_000);
 expiryTimer.unref();
 
 function resolveEventId(value) {
